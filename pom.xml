@@ -15,7 +15,7 @@
 		<jetty.version>12.1.15</jetty.version>
 		<lucene.version>10.6.0</lucene.version>
 		<modules-framework.version>1.5.1</modules-framework.version>
-		<mockito.version>5.24.0</mockito.version>
+		<mockito.version>5.25.0</mockito.version>
 		<cyclonedx-maven-plugin.version>2.9.3</cyclonedx-maven-plugin.version>
 	</properties>
 	<modules>
@@ -252,12 +252,12 @@
 			<dependency>
 				<groupId>org.graalvm.polyglot</groupId>
 				<artifactId>polyglot</artifactId> 
-				<version>25.5.5.0.3</version>
+				<version>25.6.5.1</version>
 			</dependency>
 			<dependency>
 				<groupId>org.graalvm.polyglot</groupId>
 				<artifactId>js-community</artifactId>
-				<version>25.5.5.0.3</version>
+				<version>25.6.5.1</version>
 				<type>pom</type>
 			</dependency>
 			<dependency>

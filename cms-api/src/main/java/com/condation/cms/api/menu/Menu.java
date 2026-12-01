@@ -26,7 +26,11 @@ import java.util.List;
 /**
  * A named navigation menu. The id is also used as the YAML file name.
  */
-public record Menu(String id, String name, List<MenuItem> items) {
+public record Menu(String id, String name, List<MenuItem> items, boolean apiEnabled) {
+
+	public Menu(String id, String name, List<MenuItem> items) {
+		this(id, name, items, false);
+	}
 
 	public Menu {
 		items = items == null ? List.of() : List.copyOf(items);

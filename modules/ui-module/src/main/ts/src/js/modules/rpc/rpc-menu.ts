@@ -37,6 +37,7 @@ export interface Menu {
 	id: string;
 	name: string;
 	items: MenuItem[];
+	apiEnabled: boolean;
 }
 
 export const listMenus = async (): Promise<Menu[]> => {

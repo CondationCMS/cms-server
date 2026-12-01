@@ -21,30 +21,47 @@ package com.condation.cms.hooksystem.registry;
  * #L%
  */
 
+import com.condation.cms.api.hooks.ContentTypeHooks;
 import com.condation.cms.api.hooks.FilterFunction;
 import com.condation.cms.hooksystem.FilterHook;
 import com.google.common.collect.ArrayListMultimap;
 import com.google.common.collect.Multimap;
 import java.util.Comparator;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicBoolean;
+import lombok.extern.slf4j.Slf4j;
 
 /**
  * Stores and provides sorted access to registered filter hooks.
  *
  * @author t.marx
  */
+@Slf4j
 public class FilterRegistry {
 
+    private static final AtomicBoolean LEGACY_CONTENT_TYPE_WARNING_LOGGED = new AtomicBoolean();
     private final Multimap<String, FilterHook> hooks = ArrayListMultimap.create();
 
     public <T> void register(String name, FilterFunction<T> function, int priority) {
-        hooks.put(name, new FilterHook<>(name, priority, function));
+        String registeredName = canonicalName(name);
+        if (ContentTypeHooks.REGISTER_LEGACY.equals(name)
+                && LEGACY_CONTENT_TYPE_WARNING_LOGGED.compareAndSet(false, true)) {
+            log.warn("Hook '{}' is deprecated; register content types with '{}' instead",
+                    ContentTypeHooks.REGISTER_LEGACY, ContentTypeHooks.REGISTER);
+        }
+        hooks.put(registeredName, new FilterHook<>(registeredName, priority, function));
     }
 
     public List<FilterHook> get(String name) {
-        return hooks.get(name).stream()
+        return hooks.get(canonicalName(name)).stream()
                 .sorted(Comparator.comparingInt(FilterHook::priority))
                 .toList();
+    }
+
+    private static String canonicalName(String name) {
+        return ContentTypeHooks.REGISTER_LEGACY.equals(name)
+                ? ContentTypeHooks.REGISTER
+                : name;
     }
 
     public void putAll(FilterRegistry source) {

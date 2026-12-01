@@ -60,6 +60,8 @@ class ContentTypesTest {
 				"contentFolder", "content",
 				"createButton", false,
 				"forms", Map.of("settings", settings)));
+		List<String> apiFields = new ArrayList<>(List.of("title", "seo.description"));
+		input.put("api", Map.of("fields", apiFields));
 		Map<String, Object> collectionInput = new HashMap<>(Map.of(
 				"name", "blog",
 				"label", "Blog posts",
@@ -70,6 +72,9 @@ class ContentTypesTest {
 		contentTypes.registerCollection(collectionInput);
 
 		PageTemplate pageTemplate = contentTypes.getPageTemplate("StartPage").orElseThrow();
+		apiFields.add("secret");
+		assertThat(pageTemplate.api().fields()).containsExactly("title", "seo.description");
+		assertThat(contentTypes.getPageTemplateByTemplate("start.html")).contains(pageTemplate);
 		assertThat(pageTemplate).isInstanceOf(PageTemplate.class);
 		assertThat(pageTemplate.template()).isEqualTo("start.html");
 		assertThat(pageTemplate.contentFolder()).isEqualTo("content");

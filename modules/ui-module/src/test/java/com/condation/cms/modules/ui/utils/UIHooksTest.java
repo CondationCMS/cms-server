@@ -21,12 +21,17 @@ package com.condation.cms.modules.ui.utils;
  * #L%
  */
 import com.condation.cms.api.hooks.FilterContext;
+import com.condation.cms.api.hooks.ContentTypeHooks;
 import com.condation.cms.api.hooks.HookSystem;
+import com.condation.cms.api.ui.elements.CollectionType;
+import com.condation.cms.api.ui.elements.ContentTypes;
+import com.condation.cms.api.ui.elements.PageTemplate;
 import com.condation.cms.api.ui.elements.Menu;
 import com.condation.cms.api.ui.elements.MenuEntry;
 import com.condation.cms.hooksystem.CMSHookSystem;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.Test;
 
@@ -35,6 +40,32 @@ import org.junit.jupiter.api.Test;
  * @author thorstenmarx
  */
 public class UIHooksTest {
+
+	@Test
+	void contentTypesRegisteredWithBothHookNamesAreAvailable() {
+		HookSystem hookSystem = new CMSHookSystem();
+		List<String> invocationOrder = new ArrayList<>();
+		hookSystem.registerFilter(ContentTypeHooks.REGISTER_LEGACY, (FilterContext<ContentTypes> context) -> {
+			invocationOrder.add("legacy");
+			context.value().registerCollection(new CollectionType("legacy", Map.of()));
+			return context.value();
+		}, 20);
+		hookSystem.registerFilter(ContentTypeHooks.REGISTER, (FilterContext<ContentTypes> context) -> {
+			invocationOrder.add("modern");
+			context.value().registerPageTemplate(new PageTemplate("modern", "modern.html"));
+			return context.value();
+		}, 10);
+
+		ContentTypes contentTypes = new UIHooks(hookSystem).contentTypes();
+
+		Assertions.assertThat(contentTypes.getPageTemplate("modern")).isPresent();
+		Assertions.assertThat(contentTypes.getCollection("legacy")).isPresent();
+		Assertions.assertThat(invocationOrder).containsExactly("modern", "legacy");
+
+		ContentTypes legacyInvocation = hookSystem.doFilter(ContentTypeHooks.REGISTER_LEGACY, new ContentTypes());
+		Assertions.assertThat(legacyInvocation.getPageTemplate("modern")).isPresent();
+		Assertions.assertThat(legacyInvocation.getCollection("legacy")).isPresent();
+	}
 
 	@Test
 	public void registerMenuEntry() {

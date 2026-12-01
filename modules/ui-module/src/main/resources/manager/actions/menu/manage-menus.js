@@ -161,7 +161,7 @@ class MenuManager {
             return;
         }
         this.isNew = true;
-        this.menu = { id, name: nameInput.value.trim() || id, items: [] };
+        this.menu = { id, name: nameInput.value.trim() || id, items: [], apiEnabled: false };
         this.originalMenu = clone(this.menu);
         this.showEditor();
     }
@@ -214,6 +214,10 @@ class MenuManager {
 						</label>
 						<code>${escapeHtml(this.menu.id)}.yaml</code>
 					</div>
+				<label class="form-check-label d-flex align-items-center gap-2">
+					<input class="form-check-input" type="checkbox" data-menu-api-enabled ${this.menu.apiEnabled ? 'checked' : ''}>
+					Public API
+				</label>
 					<div class="cms-menu-builder__actions">
 						<button class="btn btn-outline-secondary" type="button" data-menu-json>
 							<span aria-hidden="true">{ }</span> JSON
@@ -516,6 +520,7 @@ class MenuManager {
             return;
         const input = this.root.querySelector('[data-menu-name]');
         this.menu.name = input.value.trim() || this.menu.id;
+        this.menu.apiEnabled = this.root.querySelector('[data-menu-api-enabled]').checked;
     }
     async save() {
         if (!this.menu)

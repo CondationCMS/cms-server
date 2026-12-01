@@ -22,25 +22,35 @@ package com.condation.cms.modules.system.api.services;
  */
 
 import com.condation.cms.api.db.ContentNode;
+import com.condation.cms.api.Constants;
 import com.condation.cms.api.repository.ContentRepository;
+import com.condation.cms.api.ui.elements.ContentTypes;
 import com.condation.cms.modules.system.api.helpers.NodeHelper;
 import com.condation.cms.modules.system.api.helpers.WhitelistFilter;
-import java.util.HashMap;
-import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
-import lombok.RequiredArgsConstructor;
 import org.eclipse.jetty.server.Request;
 
 /**
  *
  * @author thorstenmarx
  */
-@RequiredArgsConstructor
 public class ContentService {
 
 	private final ContentRepository contentRepository;
-	private final Set<String> metaWhiteList;
+	private final ContentTypes contentTypes;
+	private final Set<String> legacyMetaWhiteList;
+
+	public ContentService(ContentRepository contentRepository, Set<String> legacyMetaWhiteList) {
+		this(contentRepository, new ContentTypes(), legacyMetaWhiteList);
+	}
+
+	public ContentService(ContentRepository contentRepository, ContentTypes contentTypes,
+			Set<String> legacyMetaWhiteList) {
+		this.contentRepository = contentRepository;
+		this.contentTypes = contentTypes;
+		this.legacyMetaWhiteList = Set.copyOf(legacyMetaWhiteList);
+	}
 	
 	public Optional<ApiContentNode> resolve (String uri, Request request) {
 		var resolved = resolveContentNode(uri);
@@ -53,8 +63,18 @@ public class ContentService {
 		return Optional.of(new ApiContentNode(
 				uri, 
 				NodeHelper.getLinks(node, request), 
-				WhitelistFilter.applyWhitelist(node.data(), metaWhiteList)
+				WhitelistFilter.applyWhitelist(node.data(), publishedFields(node))
 		));
+	}
+
+	private Set<String> publishedFields(ContentNode node) {
+		if (node.data().get(Constants.MetaFields.TEMPLATE) instanceof String template) {
+			var pageTemplate = contentTypes.getPageTemplateByTemplate(template);
+			if (pageTemplate.isPresent() && pageTemplate.get().api() != null) {
+				return Set.copyOf(pageTemplate.get().api().fields());
+			}
+		}
+		return legacyMetaWhiteList;
 	}
 	
 	private Optional<ContentNode> resolveContentNode(String uri) {

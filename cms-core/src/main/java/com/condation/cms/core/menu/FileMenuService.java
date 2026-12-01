@@ -128,7 +128,7 @@ public class FileMenuService implements MenuService {
 		}
 		validateId(menu.id());
 		String name = menu.name() == null || menu.name().isBlank() ? menu.id() : menu.name().trim();
-		return new Menu(menu.id(), name, menu.items());
+		return new Menu(menu.id(), name, menu.items(), menu.apiEnabled());
 	}
 
 	private void validateId(String id) {
@@ -155,7 +155,11 @@ public class FileMenuService implements MenuService {
 			throw new IOException("Menu id does not match file name: " + menuFile.getFileName());
 		}
 		String name = stringValue(document.get("name"), id);
-		return new Menu(id, name, readItems(document.get("items"), menuFile));
+		boolean apiEnabled = false;
+		if (document.get("api") instanceof Map<?, ?> api) {
+			apiEnabled = booleanValue(api.get("enabled"), false);
+		}
+		return new Menu(id, name, readItems(document.get("items"), menuFile), apiEnabled);
 	}
 
 	private List<MenuItem> readItems(Object value, Path menuFile) throws IOException {
@@ -203,6 +207,7 @@ public class FileMenuService implements MenuService {
 		Map<String, Object> document = new LinkedHashMap<>();
 		document.put("id", menu.id());
 		document.put("name", menu.name());
+		document.put("api", Map.of("enabled", menu.apiEnabled()));
 		List<Map<String, Object>> items = new ArrayList<>();
 		menu.items().forEach(item -> items.add(toDocument(item)));
 		document.put("items", items);

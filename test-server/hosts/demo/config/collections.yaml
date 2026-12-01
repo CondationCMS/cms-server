@@ -4,6 +4,8 @@ collections:
       route: /blog/{publish_date:yyyy}/{publish_date:MM}/{id}
       template: collections/blog-detail.html
   authors:
+    api:
+      enabled: false
     detail:
       route: /collections/authors/{slug}
       template: collections/author-detail.html

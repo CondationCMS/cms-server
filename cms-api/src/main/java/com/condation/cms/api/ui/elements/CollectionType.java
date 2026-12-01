@@ -23,11 +23,12 @@ package com.condation.cms.api.ui.elements;
 
 import java.util.Map;
 
-/** A collection editor type registered with the manager UI. */
+/** A collection type shared by the Manager UI and the read-only API. */
 public record CollectionType(
 		String name,
 		String label,
-		Map<String, FormDefinition> forms) {
+		Map<String, FormDefinition> forms,
+		ApiDefinition api) {
 
 	public CollectionType {
 		name = ContentTypeDefinitionMapper.string(name, "<no name>");
@@ -36,7 +37,11 @@ public record CollectionType(
 	}
 
 	public CollectionType(String name, Map<String, FormDefinition> forms) {
-		this(name, name, forms);
+		this(name, name, forms, null);
+	}
+
+	public CollectionType(String name, String label, Map<String, FormDefinition> forms) {
+		this(name, label, forms, null);
 	}
 
 	static CollectionType fromMap(Map<String, Object> collectionType) {
@@ -44,7 +49,8 @@ public record CollectionType(
 		return new CollectionType(
 				name,
 				ContentTypeDefinitionMapper.string(collectionType.get("label"), name),
-				ContentTypeDefinitionMapper.forms(collectionType.get("forms")));
+				ContentTypeDefinitionMapper.forms(collectionType.get("forms")),
+				ApiDefinition.fromMap(collectionType.get("api")));
 	}
 
 	public FormDefinition getForm(String name) {

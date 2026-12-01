@@ -28,7 +28,8 @@ import java.util.regex.Pattern;
 /**
  * Configuration of one named collection.
  */
-public record CollectionDefinition(String name, String site, CollectionDetailConfiguration detail) {
+public record CollectionDefinition(String name, String site, CollectionDetailConfiguration detail,
+		boolean apiEnabled) {
 
 	private static final Pattern VALID_NAME_PATTERN = Pattern.compile("[a-zA-Z0-9][a-zA-Z0-9_-]*");
 
@@ -46,7 +47,11 @@ public record CollectionDefinition(String name, String site, CollectionDetailCon
 	}
 
 	public CollectionDefinition(String name, CollectionDetailConfiguration detail) {
-		this(name, null, detail);
+		this(name, null, detail, true);
+	}
+
+	public CollectionDefinition(String name, String site, CollectionDetailConfiguration detail) {
+		this(name, site, detail, true);
 	}
 
 	public Optional<CollectionDetailConfiguration> detailPage() {

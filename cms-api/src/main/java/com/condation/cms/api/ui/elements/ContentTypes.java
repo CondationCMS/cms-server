@@ -29,7 +29,7 @@ import java.util.Optional;
 import java.util.Set;
 
 /**
- * Registry populated by the manager content type hook.
+ * Registry populated by the content type registration hook.
  *
  * JavaScript extensions can keep passing object literals to the map overloads.
  * The values are converted at that boundary, so consumers of this registry
@@ -82,6 +82,18 @@ public class ContentTypes {
 
 	public Optional<PageTemplate> getPageTemplate(String name) {
 		return pageTemplates.stream().filter(template -> template.name().equals(name)).findFirst();
+	}
+
+	/** Finds a unique page definition by the template stored in page metadata. */
+	public Optional<PageTemplate> getPageTemplateByTemplate(String template) {
+		if (template == null) {
+			return Optional.empty();
+		}
+		var matches = pageTemplates.stream()
+				.filter(pageTemplate -> pageTemplate.template().equals(template))
+				.limit(2)
+				.toList();
+		return matches.size() == 1 ? Optional.of(matches.getFirst()) : Optional.empty();
 	}
 
 	public void registerPageTemplate(PageTemplate pageTemplate) {

@@ -78,4 +78,19 @@ class FileMenuServiceTest {
 		Assertions.assertThatThrownBy(() -> service.create(menu))
 				.isInstanceOf(IllegalArgumentException.class);
 	}
+
+	@Test
+	void menuApiPublicationDefaultsToHiddenAndSurvivesUpdates() throws Exception {
+		var service = new FileMenuService(siteDirectory);
+		service.create(new Menu("private", "Private", List.of()));
+		Assertions.assertThat(service.get("private").orElseThrow().apiEnabled()).isFalse();
+
+		service.create(new Menu("public", "Public", List.of(), true));
+		Path menuFile = siteDirectory.resolve("config/menus/public.yaml");
+		Assertions.assertThat(Files.readString(menuFile)).contains("api:", "enabled: true");
+		Assertions.assertThat(service.get("public").orElseThrow().apiEnabled()).isTrue();
+
+		service.update(new Menu("public", "Renamed", List.of(), true));
+		Assertions.assertThat(service.get("public").orElseThrow().apiEnabled()).isTrue();
+	}
 }

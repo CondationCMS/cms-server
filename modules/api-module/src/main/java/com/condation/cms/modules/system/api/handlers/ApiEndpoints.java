@@ -23,12 +23,22 @@ package com.condation.cms.modules.system.api.handlers;
 
 import com.condation.cms.api.annotations.Experimental;
 import com.condation.cms.api.configuration.configs.SiteConfiguration;
+import com.condation.cms.api.configuration.configs.CollectionConfiguration;
 import com.condation.cms.modules.system.api.handlers.v1.ContentHandler;
+import com.condation.cms.modules.system.api.handlers.v1.CollectionHandler;
+import com.condation.cms.modules.system.api.handlers.v1.MenuHandler;
 import com.condation.cms.api.extensions.http.APIHandlerExtensionPoint;
 import com.condation.cms.api.extensions.http.PathMapping;
 import com.condation.cms.api.feature.features.ConfigurationFeature;
+import com.condation.cms.api.feature.features.HookSystemFeature;
+import com.condation.cms.api.feature.features.InjectorFeature;
 import com.condation.cms.api.feature.features.RepositoryFeature;
+import com.condation.cms.api.hooks.ContentTypeHooks;
+import com.condation.cms.api.ui.elements.ContentTypes;
 import com.condation.cms.modules.system.api.services.ContentService;
+import com.condation.cms.modules.system.api.services.CollectionService;
+import com.condation.cms.modules.system.api.services.MenuApiService;
+import com.condation.cms.api.menu.MenuService;
 import com.condation.cms.modules.system.api.handlers.v1.NavigationHandler;
 import com.condation.cms.modules.system.api.handlers.v1.QueryHandler;
 import com.condation.modules.api.annotation.Extension;
@@ -51,11 +61,14 @@ public class ApiEndpoints extends APIHandlerExtensionPoint {
 		var siteProperties = getContext().get(ConfigurationFeature.class).configuration().get(SiteConfiguration.class).siteProperties();
 		var whitelist = siteProperties.getOrDefault("api.whitelist", List.of(""));
 		var contentRepository = getRequestContext().get(RepositoryFeature.class).contentRepository();
+		var contentTypes = getRequestContext().get(HookSystemFeature.class)
+				.hookSystem().doFilter(ContentTypeHooks.REGISTER, new ContentTypes());
 		
 		mapping.add(PathSpec.from("/v1/content/*"), 
 				"GET", 
 				new ContentHandler(new ContentService(
 						contentRepository,
+						contentTypes,
 						new HashSet<>(whitelist)
 				))
 		);
@@ -69,6 +82,19 @@ public class ApiEndpoints extends APIHandlerExtensionPoint {
 				"POST",
 				new QueryHandler(contentRepository)
 		);
+
+		var collectionHandler = new CollectionHandler(new CollectionService(
+				getRequestContext().get(RepositoryFeature.class).collectionRepository(),
+				contentTypes,
+				getContext().get(ConfigurationFeature.class).configuration().get(CollectionConfiguration.class)));
+		mapping.add(PathSpec.from("/v1/collections"), "GET", collectionHandler);
+		mapping.add(PathSpec.from("/v1/collections/*"), "GET", collectionHandler);
+
+		var menuHandler = new MenuHandler(new MenuApiService(
+				getRequestContext().get(InjectorFeature.class).injector().getInstance(MenuService.class),
+				getRequestContext().get(HookSystemFeature.class).hookSystem()));
+		mapping.add(PathSpec.from("/v1/menus"), "GET", menuHandler);
+		mapping.add(PathSpec.from("/v1/menus/*"), "GET", menuHandler);
 
 		return mapping;
 	}

@@ -25,9 +25,14 @@ import com.condation.cms.api.Constants;
 import com.condation.cms.api.SiteProperties;
 import com.condation.cms.api.configuration.Configuration;
 import com.condation.cms.api.configuration.configs.SiteConfiguration;
+import com.condation.cms.api.db.ContentNode;
 import com.condation.cms.api.db.cms.ReadOnlyFile;
 import com.condation.cms.api.feature.features.ConfigurationFeature;
+import com.condation.cms.api.repository.ContentRepository;
 import com.condation.cms.api.request.RequestContext;
+import com.condation.cms.api.ui.elements.ApiDefinition;
+import com.condation.cms.api.ui.elements.ContentTypes;
+import com.condation.cms.api.ui.elements.PageTemplate;
 import com.condation.cms.content.DefaultContentParser;
 import com.condation.cms.core.eventbus.DefaultEventBus;
 import com.condation.cms.filesystem.FileDB;
@@ -35,6 +40,9 @@ import com.condation.cms.filesystem.FileSystemContentRepository;
 import com.condation.cms.filesystem.FileSystemContentStore;
 import com.condation.cms.filesystem.NIOReadOnlyFile;
 import java.nio.file.Path;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import org.assertj.core.api.Assertions;
 import org.eclipse.jetty.server.Request;
@@ -120,5 +128,45 @@ public class ContentServiceTest {
 		var content = contentService.resolve("sub", request);
 		
 		Assertions.assertThat(content).isEmpty();
+	}
+
+	@Test
+	void registeredApiFieldsOverrideLegacyWhitelist() {
+		ContentRepository repository = Mockito.mock(ContentRepository.class);
+		ContentNode node = new ContentNode("article.md", "/article", "article", Map.of(
+				"template", "article.html",
+				"status", "published",
+				"title", "Public title",
+				"secret", "Private value"));
+		Mockito.when(repository.findByUrl("/article")).thenReturn(Optional.of(node));
+		Mockito.when(repository.isVisible(node)).thenReturn(true);
+
+		ContentTypes contentTypes = new ContentTypes();
+		contentTypes.registerPageTemplate(new PageTemplate(
+				"Article", "article.html", Map.of(), "", true,
+				new ApiDefinition(List.of("title"))));
+		ContentService service = new ContentService(repository, contentTypes, Set.of("secret"));
+
+		var content = service.resolve("article", request);
+		Assertions.assertThat(content).isPresent();
+		Assertions.assertThat(content.orElseThrow().data()).containsOnlyKeys("title");
+	}
+
+	@Test
+	void emptyApiFieldsPublishNoMetadataEvenWithLegacyWhitelist() {
+		ContentRepository repository = Mockito.mock(ContentRepository.class);
+		ContentNode node = new ContentNode("article.md", "/article", "article", Map.of(
+				"template", "article.html",
+				"title", "Private title"));
+		Mockito.when(repository.findByUrl("/article")).thenReturn(Optional.of(node));
+		Mockito.when(repository.isVisible(node)).thenReturn(true);
+
+		ContentTypes contentTypes = new ContentTypes();
+		contentTypes.registerPageTemplate(new PageTemplate(
+				"Article", "article.html", Map.of(), "", true,
+				new ApiDefinition(List.of())));
+		ContentService service = new ContentService(repository, contentTypes, Set.of("title"));
+
+		Assertions.assertThat(service.resolve("article", request).orElseThrow().data()).isEmpty();
 	}
 }

@@ -30,6 +30,7 @@ public final class ContentTypeHooks {
 	 * @deprecated Register filters with {@link #REGISTER} instead. The legacy
 	 * hook name remains an alias during migration.
 	 */
+	@SuppressWarnings("java:S1133") // The compatibility alias must remain during the migration period.
 	@Deprecated(since = "8.4.0", forRemoval = false)
 	public static final String REGISTER_LEGACY = "manager/contentTypes/register";
 

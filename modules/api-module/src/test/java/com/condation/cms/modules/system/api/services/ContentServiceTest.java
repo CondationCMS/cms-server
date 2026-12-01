@@ -150,6 +150,9 @@ public class ContentServiceTest {
 		var content = service.resolve("article", request);
 		Assertions.assertThat(content).isPresent();
 		Assertions.assertThat(content.orElseThrow().data()).containsOnlyKeys("title");
+		var queryProjection = service.project(node, request);
+		Assertions.assertThat(queryProjection.data()).containsOnlyKeys("title");
+		Assertions.assertThat(queryProjection.path()).isEqualTo("/article");
 	}
 
 	@Test

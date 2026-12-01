@@ -115,9 +115,11 @@ The base address consists of the site's `baseurl`, its `context_path`, and `/api
 | `GET /collections/{id}` | A page of visible collection entries. Each item contains its `id` and selected metadata in `data`. |
 | `GET /menus` | A `menus` array containing the `id` and `name` of each published YAML menu. |
 | `GET /menus/{id}` | A published menu with its nested enabled items. Optional `current=/path` marks matching internal links as current. |
-| `POST /query` | A content query with a JSON request body. Results can be unpaginated when `page` is omitted. |
+| `POST /query` | A paginated content query. Each result contains `path`, `_links`, and the selected metadata in `data`. |
 
 Collection pagination uses `page` (default `1`) and `size` (default `20`, maximum `100`) as query parameters. Both must be positive integers. The response has `totalItems`, `pageSize`, `totalPages`, `page`, and `items`. Unknown or unpublished collections return `404`; invalid pagination parameters return `400`.
+
+For `POST /query`, put pagination in the JSON body as `"page": {"number": 1, "size": 20}`. If omitted, the API returns the first 20 results. The maximum size is 100; page numbers and sizes must be positive integers. Invalid query bodies or pagination values return `400`. Query results use the same `api.fields` or legacy `api.whitelist` projection as `GET /content/{path}`.
 
 Unknown or unpublished menus return `404`. The menu detail response includes `id`, `name`, and `items`; each item includes `id`, `type`, `label`, `url`, `target`, `enabled`, `children`, and `current`. Without `current`, every item has `current: false`. `current` must be a single internal path beginning with `/`; invalid values return `400`. This parameter does not change template rendering, which still determines the current page from the request.
 
@@ -159,6 +161,6 @@ curl -i http://localhost:2020/collections/authors/thorsten
 
 ## Current limitations
 
-- The `api.fields` projection and legacy `api.whitelist` fallback apply **only** to `GET /content/{path}`. `POST /query` currently returns repository results directly, including their metadata. Before enabling the API on a publicly reachable site, check whether those data may be exposed. The API module itself does not require a Manager login for its endpoints.
+- The API module does not require a Manager login for its endpoints. Review published fields before enabling the API on a publicly reachable site.
 - Individual collection entries do not yet have JSON detail endpoints in this module.
 - The old `manager/contentTypes/register` hook remains available as a deprecated alias for `system/contentTypes/register`. New registrations should use the new name.

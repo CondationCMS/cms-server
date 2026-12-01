@@ -24,7 +24,7 @@ package com.condation.cms.server.handler.http;
 import com.condation.cms.api.Constants;
 import com.condation.cms.api.configuration.configs.SiteConfiguration;
 import com.condation.cms.api.extensions.http.APIHandlerExtensionPoint;
-import com.condation.cms.api.extensions.http.PathMapping;
+import com.condation.cms.api.extensions.http.HttpHandler;
 import com.condation.cms.api.feature.features.ConfigurationFeature;
 
 import com.condation.cms.api.request.RequestContext;
@@ -91,16 +91,15 @@ public class APIHandler extends AbstractHandler {
         String apiRoute = getApiRoute(request);
         var method = request.getMethod();
 
-        Optional<PathMapping> firstMatch = moduleManager.extensions(APIHandlerExtensionPoint.class)
+        Optional<HttpHandler> firstMatch = moduleManager.extensions(APIHandlerExtensionPoint.class)
                 .stream()
-                .filter(extension -> extension.getMapping().getMatchingHandler(apiRoute, method).isPresent())
-                .map(extension -> extension.getMapping())
+                .map(APIHandlerExtensionPoint::getMapping)
+                .map(mapping -> mapping.getMatchingHandler(apiRoute, method))
+                .flatMap(Optional::stream)
                 .findFirst();
 
         if (firstMatch.isPresent()) {
-            var mapping = firstMatch.get();
-            var handler = mapping.getMatchingHandler(apiRoute, method).get();
-            return handler.handle(request, response, callback);
+            return firstMatch.get().handle(request, response, callback);
         }
 
         return false;

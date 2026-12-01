@@ -63,14 +63,11 @@ public class ApiEndpoints extends APIHandlerExtensionPoint {
 		var contentRepository = getRequestContext().get(RepositoryFeature.class).contentRepository();
 		var contentTypes = getRequestContext().get(HookSystemFeature.class)
 				.hookSystem().doFilter(ContentTypeHooks.REGISTER, new ContentTypes());
+		var contentService = new ContentService(contentRepository, contentTypes, new HashSet<>(whitelist));
 		
 		mapping.add(PathSpec.from("/v1/content/*"), 
 				"GET", 
-				new ContentHandler(new ContentService(
-						contentRepository,
-						contentTypes,
-						new HashSet<>(whitelist)
-				))
+				new ContentHandler(contentService)
 		);
 		
 		mapping.add(PathSpec.from("/v1/navigation/*"), 
@@ -80,7 +77,7 @@ public class ApiEndpoints extends APIHandlerExtensionPoint {
 		
 		mapping.add(PathSpec.from("/v1/query"),
 				"POST",
-				new QueryHandler(contentRepository)
+				new QueryHandler(contentRepository, contentService)
 		);
 
 		var collectionHandler = new CollectionHandler(new CollectionService(

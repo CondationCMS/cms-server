@@ -72,7 +72,7 @@ public class CollectionHandler implements HttpHandler {
 			} else {
 				write(response, callback, result.get());
 			}
-		} catch (IllegalArgumentException exception) {
+		} catch (IllegalArgumentException _) {
 			error(response, callback, 400, "Invalid page or size parameter");
 		}
 		return true;

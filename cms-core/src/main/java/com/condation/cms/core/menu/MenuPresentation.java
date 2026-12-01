@@ -40,7 +40,7 @@ public final class MenuPresentation {
 		if (hooks != null) {
 			items = hooks.doFilter(Hooks.MENU_FILTER.hook(menu.id()), items);
 		}
-		return new Menu(menu.id(), menu.name(), enabledItems(items), menu.apiEnabled());
+		return new Menu(menu.id(), menu.name(), enabledItems(copyItems(items, currentUrls)), menu.apiEnabled());
 	}
 
 	private static List<MenuItem> enabledItems(List<MenuItem> items) {
@@ -75,8 +75,14 @@ public final class MenuPresentation {
 		}
 		int queryIndex = normalized.indexOf('?');
 		int fragmentIndex = normalized.indexOf('#');
-		int suffixIndex = queryIndex < 0 ? fragmentIndex
-				: fragmentIndex < 0 ? queryIndex : Math.min(queryIndex, fragmentIndex);
+		int suffixIndex;
+		if (queryIndex < 0) {
+			suffixIndex = fragmentIndex;
+		} else if (fragmentIndex < 0) {
+			suffixIndex = queryIndex;
+		} else {
+			suffixIndex = Math.min(queryIndex, fragmentIndex);
+		}
 		if (suffixIndex >= 0) {
 			normalized = normalized.substring(0, suffixIndex);
 		}

@@ -24,6 +24,7 @@ package com.condation.cms.modules.system.api.handlers.v1;
 import com.condation.cms.api.extensions.http.HttpHandler;
 import com.condation.cms.api.utils.HTTPUtil;
 import com.condation.cms.api.utils.RequestUtil;
+import com.condation.cms.core.menu.MenuPresentation;
 import static com.condation.cms.core.configuration.GSONProvider.GSON;
 import com.condation.cms.modules.system.api.services.MenuApiService;
 import java.util.List;
@@ -60,23 +61,36 @@ public class MenuHandler implements HttpHandler {
 			return true;
 		}
 
-		Map<String, List<String>> parameters = HTTPUtil.queryParameters(request.getHttpURI().getQuery());
-		List<String> values = parameters.get("current");
-		if (values != null && (values.size() != 1 || values.getFirst() == null)) {
+		String current;
+		try {
+			current = currentParameter(request.getHttpURI().getQuery());
+		} catch (IllegalArgumentException _) {
 			error(response, callback, 400, "Invalid current parameter");
 			return true;
 		}
-		try {
-			var menu = service.get(id, values == null ? null : values.getFirst());
-			if (menu.isPresent()) {
-				write(response, callback, menu.get());
-			} else {
-				error(response, callback, 404, "Menu not found");
-			}
-		} catch (IllegalArgumentException exception) {
-			error(response, callback, 400, "Invalid current parameter");
+		var menu = service.get(id, current);
+		if (menu.isPresent()) {
+			write(response, callback, menu.get());
+		} else {
+			error(response, callback, 404, "Menu not found");
 		}
 		return true;
+	}
+
+	static String currentParameter(String query) {
+		Map<String, List<String>> parameters = HTTPUtil.queryParameters(query);
+		List<String> values = parameters.get("current");
+		if (values == null) {
+			return null;
+		}
+		if (values.size() != 1 || values.getFirst() == null) {
+			throw new IllegalArgumentException("Invalid current parameter");
+		}
+		String current = values.getFirst();
+		if (!current.trim().startsWith("/") || MenuPresentation.normalizeInternalUrl(current) == null) {
+			throw new IllegalArgumentException("Invalid current parameter");
+		}
+		return current;
 	}
 
 	private static void error(Response response, Callback callback, int status, String message) {

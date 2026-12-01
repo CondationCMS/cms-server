@@ -60,11 +60,17 @@ public class ContentService {
 		
 		final ContentNode node = resolved.get();
 		
-		return Optional.of(new ApiContentNode(
-				uri, 
-				NodeHelper.getLinks(node, request), 
-				WhitelistFilter.applyWhitelist(node.data(), publishedFields(node))
-		));
+		return Optional.of(project(node, uri, request));
+	}
+
+	/** Applies the public field policy to a node returned by any API endpoint. */
+	public ApiContentNode project(ContentNode node, Request request) {
+		return project(node, NodeHelper.getPath(node), request);
+	}
+
+	private ApiContentNode project(ContentNode node, String path, Request request) {
+		return new ApiContentNode(path, NodeHelper.getLinks(node, request),
+				WhitelistFilter.applyWhitelist(node.data(), publishedFields(node)));
 	}
 
 	private Set<String> publishedFields(ContentNode node) {

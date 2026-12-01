@@ -80,6 +80,6 @@ class MenuApiServiceTest {
 
 		var result = new MenuApiService(menus, hooks).get("main", "/added").orElseThrow();
 		Assertions.assertThat(result.items()).extracting(MenuItem::id).containsExactly("added");
-		Assertions.assertThat(result.items().getFirst().current()).isFalse();
+		Assertions.assertThat(result.items().getFirst().current()).isTrue();
 	}
 }

@@ -54,6 +54,8 @@ contentTypes.registerCollection({
 
 Collections without an `api` section are absent from the public list and return `404` on the collection endpoint. An empty `api.fields` list publishes entry IDs without metadata. The old site-wide `api.whitelist` does not apply to collections.
 
+A `collections/<id>/` directory is enough for the repository to discover a collection. Add an entry in `hosts/<site>/config/collections.yaml` when the collection needs an HTML detail route, a source site, or a site-specific API visibility override. API publication still requires `api.fields` in the content type hook.
+
 To explicitly hide a collection from the API for one site, add `api.enabled: false` to its existing entry in `hosts/<site>/config/collections.yaml`:
 
 ```yaml

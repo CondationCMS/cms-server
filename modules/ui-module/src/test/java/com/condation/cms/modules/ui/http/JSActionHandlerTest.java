@@ -21,7 +21,7 @@ package com.condation.cms.modules.ui.http;
  * #L%
  */
 
-import java.nio.file.FileSystems;
+import java.nio.file.Path;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -32,7 +32,7 @@ class JSActionHandlerTest {
 	@Test
 	void loadsNestedCollectionActionFromBundledResources() {
 		var handler = new JSActionHandler(
-				FileSystems.getDefault(),
+				Path.of("manager", "actions"),
 				"/manager/actions",
 				mock(com.condation.cms.api.module.SiteModuleContext.class));
 

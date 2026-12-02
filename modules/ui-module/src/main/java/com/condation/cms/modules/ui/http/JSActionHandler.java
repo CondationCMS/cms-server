@@ -26,8 +26,8 @@ import com.condation.cms.api.ui.extensions.UIScriptActionSourceExtension;
 import com.google.common.base.Strings;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.FileSystem;
 import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -47,7 +47,7 @@ import org.eclipse.jetty.util.Callback;
 public class JSActionHandler extends JettyHandler {
 	private static final String JAVASCRIPT_EXTENSION = ".js";
 
-	private final FileSystem fileSystem;
+	private final Path resourceRoot;
 	private final String base;
 	private final SiteModuleContext context;
 	
@@ -99,8 +99,7 @@ public class JSActionHandler extends JettyHandler {
 
 	private Optional<String> getScriptFromFileSystem(String resourceName) {
 		var resourceFile = scriptResourceName(resourceName);
-		var files = fileSystem.getPath(base);
-		var path = files.resolve(resourceFile);
+		var path = resourceRoot.resolve(resourceFile);
 		if (!Files.exists(path)) {
 			return Optional.empty();
 		}

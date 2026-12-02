@@ -36,7 +36,7 @@ $hooks.registerFilter("system/contentTypes/register", (contentTypes) => {
     }
   });
   return contentTypes;
-});
+}); 
 ```
 
 The API matches a page to its definition using the page's stored `template` metadata. The template must identify one registered page definition. `api.fields` takes precedence over the old site-wide `api.whitelist`. An empty `api.fields` list publishes no metadata fields. If a page has no matching definition or its definition has no `api` section, `api.whitelist` remains a compatibility fallback; without either setting, the `data` object is empty.

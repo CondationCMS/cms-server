@@ -52,10 +52,11 @@ import java.net.URI;
 import java.net.URISyntaxException;
 import java.net.URL;
 import java.nio.file.FileSystem;
+import java.nio.file.FileSystemAlreadyExistsException;
 import java.nio.file.FileSystemNotFoundException;
 import java.nio.file.FileSystems;
+import java.nio.file.Path;
 import java.time.Duration;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -70,43 +71,63 @@ import org.eclipse.jetty.http.pathmap.PathSpec;
 @Slf4j
 public class UIJettyHttpHandlerExtension extends HttpRoutesExtensionPoint {
 
-	private static FileSystem managerFileSystem = null;
+	private static volatile Path managerResourceRoot;
 
+	@Deprecated
 	public static FileSystem createFileSystem(String base) {
-		// Schneller Pfad: bereits initialisiert
-		if (managerFileSystem != null && managerFileSystem.isOpen()) {
-			return managerFileSystem;
+		URL resource = UIJettyHttpHandlerExtension.class.getResource(base);
+		if (resource == null) {
+			throw new IllegalStateException("Resource '" + base + "' not found");
+		}
+		try {
+			return resourcePath(resource.toURI()).getFileSystem();
+		} catch (URISyntaxException | IOException ex) {
+			throw new IllegalStateException("Could not resolve resource '" + base + "'", ex);
+		}
+	}
+
+	private static Path getManagerResourceRoot() {
+		if (managerResourceRoot == null) {
+			synchronized (UIJettyHttpHandlerExtension.class) {
+				if (managerResourceRoot == null) {
+					URL resource = UIJettyHttpHandlerExtension.class.getResource("/manager");
+					if (resource == null) {
+						throw new IllegalStateException("Resource '/manager' not found");
+					}
+					try {
+						managerResourceRoot = resourcePath(resource.toURI());
+					} catch (URISyntaxException | IOException ex) {
+						throw new IllegalStateException("Could not resolve manager resources", ex);
+					}
+				}
+			}
+		}
+		return managerResourceRoot;
+	}
+
+	static Path resourcePath(URI uri) throws IOException {
+		if ("file".equalsIgnoreCase(uri.getScheme())) {
+			return Path.of(uri);
+		}
+		if (!"jar".equalsIgnoreCase(uri.getScheme())) {
+			throw new IllegalArgumentException("Unsupported manager resource URI: " + uri);
 		}
 
-		synchronized (UIJettyHttpHandlerExtension.class) {
-			// Doppelte Prüfung, falls zwei Threads gleichzeitig reinlaufen
-			if (managerFileSystem != null && managerFileSystem.isOpen()) {
-				return managerFileSystem;
-			}
-
+		int separator = uri.toString().indexOf("!/");
+		if (separator < 0) {
+			throw new IllegalArgumentException("Invalid manager resource URI: " + uri);
+		}
+		URI archiveUri = URI.create(uri.toString().substring(0, separator));
+		try {
+			FileSystems.getFileSystem(archiveUri);
+		} catch (FileSystemNotFoundException ex) {
 			try {
-				URL resource = UIJettyHttpHandlerExtension.class.getResource(base);
-				if (resource == null) {
-					throw new IllegalStateException("Resource '" + base + "' not found");
-				}
-
-				String[] array = resource.toURI().toString().split("!");
-				URI uri = URI.create(array[0]);
-
-				try {
-					managerFileSystem = FileSystems.getFileSystem(uri);
-				} catch (FileSystemNotFoundException e) {
-					final Map<String, String> env = new HashMap<>();
-					managerFileSystem = FileSystems.newFileSystem(uri, env);
-				}
-
-			} catch (URISyntaxException | IOException ex) {
-				log.error("Fehler beim Erstellen des FileSystems", ex);
-				throw new RuntimeException(ex);
+				FileSystems.newFileSystem(archiveUri, Map.of());
+			} catch (FileSystemAlreadyExistsException ignored) {
+				// Another caller opened the archive after the lookup.
 			}
-
-			return managerFileSystem;
 		}
+		return Path.of(uri);
 	}
 
 	@Override
@@ -138,6 +159,7 @@ public class UIJettyHttpHandlerExtension extends HttpRoutesExtensionPoint {
 		remoteCallService.init(moduleManager);
 
 		try {
+			Path managerRoot = getManagerResourceRoot();
 
             mapping.add(PathSpec.from("/manager/refresh"), new RefreshTokenHandler(getContext(), getRequestContext()));
 			mapping.add(PathSpec.from("/manager/login"), new LoginResourceHandler(getContext(), getRequestContext()));
@@ -182,14 +204,13 @@ public class UIJettyHttpHandlerExtension extends HttpRoutesExtensionPoint {
 			mapping.add(PathSpec.from("/manager/actions/*"),
 					new CompositeHttpHandler(List.of(
 							new UIAuthHandler(getContext(), getRequestContext()),
-							new JSActionHandler(createFileSystem("/manager/actions"), "/manager/actions", getContext())
+							new JSActionHandler(managerRoot.resolve("actions"), "/manager/actions", getContext())
 					)));
 
 			mapping.add(PathSpec.from("/manager/bootstrap/*"),
 					new PublicResourceHandler(
 							getContext(),
-							createFileSystem("/manager"),
-							"/manager",
+							managerRoot,
 							List.of(
 									"bootstrap/bootstrap.bundle.min.js",
 									"bootstrap/bootstrap.bundle.min.js.map",
@@ -205,8 +226,7 @@ public class UIJettyHttpHandlerExtension extends HttpRoutesExtensionPoint {
 			mapping.add(PathSpec.from("/manager/public/*"),
 					new PublicResourceHandler(
 							getContext(),
-							createFileSystem("/manager"),
-							"/manager",
+							managerRoot,
 							List.of(
 									"public/manager-login.js",
 									"public/apps/menu-manager.svg",
@@ -220,7 +240,7 @@ public class UIJettyHttpHandlerExtension extends HttpRoutesExtensionPoint {
 					new CompositeHttpHandler(
 							List.of(
 									new UIAuthRedirectHandler(getContext(), getRequestContext()),
-									new ResourceHandler(createFileSystem("/manager"), "/manager", getContext(), getRequestContext())
+									new ResourceHandler(managerRoot, getContext(), getRequestContext())
 							)
 					)
 			);

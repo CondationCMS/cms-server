@@ -73,7 +73,6 @@ public class UIJettyHttpHandlerExtension extends HttpRoutesExtensionPoint {
 
 	private static volatile Path managerResourceRoot;
 
-	@Deprecated
 	public static FileSystem createFileSystem(String base) {
 		URL resource = UIJettyHttpHandlerExtension.class.getResource(base);
 		if (resource == null) {
@@ -120,10 +119,10 @@ public class UIJettyHttpHandlerExtension extends HttpRoutesExtensionPoint {
 		URI archiveUri = URI.create(uri.toString().substring(0, separator));
 		try {
 			FileSystems.getFileSystem(archiveUri);
-		} catch (FileSystemNotFoundException ex) {
+		} catch (FileSystemNotFoundException _) {
 			try {
 				FileSystems.newFileSystem(archiveUri, Map.of());
-			} catch (FileSystemAlreadyExistsException ignored) {
+			} catch (FileSystemAlreadyExistsException _) {
 				// Another caller opened the archive after the lookup.
 			}
 		}

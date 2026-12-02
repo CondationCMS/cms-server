@@ -31,7 +31,7 @@ public final class ContentTypeHooks {
 	 * hook name remains an alias during migration.
 	 */
 	@SuppressWarnings("java:S1133") // The compatibility alias must remain during the migration period.
-	@Deprecated(since = "8.4.0", forRemoval = false)
+	@Deprecated(since = "8.5.0", forRemoval = false)
 	public static final String REGISTER_LEGACY = "manager/contentTypes/register";
 
 	private ContentTypeHooks() {

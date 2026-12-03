@@ -34,7 +34,6 @@ import com.condation.cms.api.ServerProperties;
 import com.condation.cms.api.SiteProperties;
 import com.condation.cms.api.cache.CacheManager;
 import com.condation.cms.api.cache.ICache;
-import com.condation.cms.api.configuration.Configuration;
 import com.condation.cms.api.injector.Injector;
 import com.condation.cms.api.theme.Theme;
 import com.condation.cms.content.CollectionResolver;
@@ -57,7 +56,6 @@ import com.condation.cms.server.handler.content.JettyContentHandler;
 import com.condation.cms.server.handler.content.JettyTaxonomyHandler;
 import com.condation.cms.server.handler.content.JettyViewHandler;
 import com.condation.cms.server.handler.extensions.JettyHttpHandlerExtensionHandler;
-import com.condation.cms.server.handler.http.APIHandler;
 import com.condation.cms.server.handler.http.RoutesHandler;
 import com.condation.cms.server.handler.media.JettyMediaHandler;
 import com.condation.cms.server.handler.module.JettyModuleHandler;
@@ -92,10 +90,8 @@ public class SiteHandlerModule implements com.condation.cms.api.injector.Module 
 				_ -> new JettyHttpHandlerExtensionHandler()).singleton();
 		injector.register(InitRequestContextFilter.class,
 				i -> new InitRequestContextFilter(i.getInstance(RequestContextFactory.class))).singleton();
-		injector.register(APIHandler.class,
-				i -> new APIHandler(i.getInstance(ModuleManager.class))).singleton();
 		injector.register(PreviewFilter.class,
-				i -> new PreviewFilter(i.getInstance(Configuration.class))).singleton();
+				i -> new PreviewFilter(i.getInstance(ModuleManager.class))).singleton();
 		injector.register(JettyAuthenticationHandler.class,
 				i -> provide(() -> authHandler(i.getInstance(CacheManager.class), i.getInstance(UserService.class),
 						i.getInstance(AuthService.class)))).singleton();

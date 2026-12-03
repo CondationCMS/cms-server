@@ -22,18 +22,17 @@ package com.condation.cms.server.filter;
  */
 import com.condation.cms.api.Constants;
 import com.condation.cms.api.ServerContext;
-import com.condation.cms.api.configuration.Configuration;
-import com.condation.cms.api.configuration.configs.ServerConfiguration;
+import com.condation.cms.api.extensions.PreviewAuthenticationExtensionPoint;
 import com.condation.cms.api.feature.features.AuthFeature;
 import com.condation.cms.api.feature.features.IsDevModeFeature;
 import com.condation.cms.api.feature.features.IsPreviewFeature;
 import com.condation.cms.api.request.RequestContext;
 import com.condation.cms.api.utils.HTTPUtil;
-import com.condation.cms.modules.ui.utils.TokenUtils;
+import com.condation.modules.api.ModuleManager;
 import java.time.Duration;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import lombok.extern.slf4j.Slf4j;
 import org.eclipse.jetty.http.HttpCookie;
 import org.eclipse.jetty.server.Handler;
 import org.eclipse.jetty.server.Request;
@@ -44,13 +43,12 @@ import org.eclipse.jetty.util.Callback;
  *
  * @author t.marx
  */
-@Slf4j
 public class PreviewFilter extends Handler.Abstract {
 
-	private final Configuration configuration;
+	private final ModuleManager moduleManager;
 
-	public PreviewFilter(Configuration configuration) {
-		this.configuration = configuration;
+	public PreviewFilter(ModuleManager moduleManager) {
+		this.moduleManager = moduleManager;
 	}
 
 	@Override
@@ -70,15 +68,17 @@ public class PreviewFilter extends Handler.Abstract {
 			}
 		}
 		
-		var token = handlePreviewParameter(request, rspns);
-
-		if (token.isEmpty()) {
-			token = getTokenFromCookie(request, "cms-preview-token");
-		}
-
-		if (token.isPresent() && handleToken(request, token.get())) {
-			return false;
-		}
+		Optional.ofNullable(queryParameters.get("preview-token"))
+				.map(List::getFirst)
+				.flatMap(token -> authenticate(token).map(username -> {
+					setCookie(request, "cms-preview-token", token, rspns);
+					return username;
+				}))
+				.or(() -> getTokenFromCookie(request, "cms-preview-token").flatMap(this::authenticate))
+				.ifPresent(username -> {
+					requestContext.add(IsPreviewFeature.class, new IsPreviewFeature(IsPreviewFeature.Mode.MANAGER));
+					requestContext.add(AuthFeature.class, new AuthFeature(username));
+				});
 
 		return false;
 	}
@@ -91,32 +91,11 @@ public class PreviewFilter extends Handler.Abstract {
 		return Optional.of(tokenCookie.get().getValue());
 	}
 
-	private boolean handleToken(Request request, String token) {
-		var secret = configuration.get(ServerConfiguration.class).serverProperties().secret();
-
-		var payload = TokenUtils.getPayload(token, secret);
-
-		if (payload.isPresent()) {
-			var requestContext = (RequestContext) request.getAttribute(Constants.REQUEST_CONTEXT_ATTRIBUTE_NAME);
-			requestContext.add(IsPreviewFeature.class, new IsPreviewFeature(IsPreviewFeature.Mode.MANAGER));
-
-			requestContext.add(AuthFeature.class, new AuthFeature(payload.get().username()));
-			return true;
-		}
-		return false;
-	}
-
-	private Optional<String> handlePreviewParameter(Request request, Response response) {
-		var secret = configuration.get(ServerConfiguration.class).serverProperties().secret();
-		var queryParameters = HTTPUtil.queryParameters(request.getHttpURI().getQuery());
-		if (queryParameters.containsKey("preview-token")) {
-			var token = queryParameters.get("preview-token").getFirst();
-			if (TokenUtils.getPayload(token, secret).isPresent()) {
-				setCookie(request, "cms-preview-token", token, response);
-				return Optional.of(token);
-			}
-		}
-		return Optional.empty();
+	private Optional<String> authenticate(String token) {
+		return moduleManager.extensions(PreviewAuthenticationExtensionPoint.class).stream()
+				.map(extension -> extension.username(token))
+				.flatMap(Optional::stream)
+				.findFirst();
 	}
 
 	private void setCookie(Request request, String name, String token, Response response) {

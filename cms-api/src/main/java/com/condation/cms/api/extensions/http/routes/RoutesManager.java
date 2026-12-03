@@ -21,12 +21,15 @@ package com.condation.cms.api.extensions.http.routes;
  * #L%
  */
 import com.condation.cms.api.annotations.Route;
-import com.condation.cms.api.extensions.http.HttpHandler;
-import com.condation.cms.api.extensions.http.PathMapping;
+import com.condation.cms.api.extensions.HttpHandler;
+import com.condation.cms.api.extensions.Mapping;
 import com.condation.cms.api.utils.AnnotationsUtil;
 import org.eclipse.jetty.http.pathmap.PathSpec;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 import lombok.extern.slf4j.Slf4j;
 import org.eclipse.jetty.server.Request;
@@ -36,10 +39,14 @@ import org.eclipse.jetty.util.Callback;
 @Slf4j
 public class RoutesManager {
 
-	private final PathMapping pathMapping = new PathMapping();
+	private final Map<String, Mapping> mappingsByMethod = new HashMap<>();
 
 	public Optional<HttpHandler> findFirst(String path, String method) {
-		return pathMapping.getMatchingHandler(path, method);
+		if (method == null) {
+			return Optional.empty();
+		}
+		var mapping = mappingsByMethod.get(method.toUpperCase(Locale.ROOT));
+		return mapping == null ? Optional.empty() : mapping.getMatchingHandler(path);
 	}
 
 	public void register(Object controller) {
@@ -60,7 +67,8 @@ public class RoutesManager {
 							return true;
 						}
 					};
-					pathMapping.add(pathSpec, cmsAnnotation.annotation().method(), handler);
+					String method = cmsAnnotation.annotation().method().toUpperCase(Locale.ROOT);
+					mappingsByMethod.computeIfAbsent(method, ignored -> new Mapping()).add(pathSpec, handler);
 				});
 	}
 }

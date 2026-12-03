@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>com.condation.cms.modules</groupId>
+        <artifactId>ui-module-parent</artifactId>
+        <version>8.4.0</version>
+    </parent>
+    <artifactId>ui-module-api</artifactId>
+    <packaging>jar</packaging>
+    <name>UI Module Shared API</name>
+
+    <dependencies>
+        <dependency>
+            <groupId>com.condation.cms</groupId>
+            <artifactId>cms-api</artifactId>
+            <scope>provided</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.projectlombok</groupId>
+            <artifactId>lombok</artifactId>
+            <scope>provided</scope>
+        </dependency>
+    </dependencies>
+</project>

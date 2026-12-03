@@ -22,6 +22,7 @@ package com.condation.cms.server.filter;
  */
 import com.condation.cms.api.PerformanceProperties;
 import com.condation.cms.api.annotations.Experimental;
+import com.condation.cms.api.feature.features.AuthFeature;
 import com.condation.cms.api.feature.features.IsPreviewFeature;
 import com.condation.cms.api.feature.features.CurrentNodeFeature;
 import com.condation.cms.api.feature.features.RequestFeature;
@@ -91,6 +92,7 @@ public class PooledRequestContextFilter extends Handler.Wrapper {
 				return super.handle(httpRequest, rspns, clbck);
 			});
 		} finally {
+			requestContext.features.remove(AuthFeature.class);
 			requestContext.features.remove(RequestFeature.class);
 			requestContext.features.remove(IsPreviewFeature.class);
 			requestContext.features.remove(CurrentNodeFeature.class);

@@ -30,22 +30,16 @@ import com.condation.cms.api.UIProperties;
 public class TestUiProperties implements UIProperties {
 
 	private boolean force2Fa;
-	private boolean managerEnabled;
 
 	public TestUiProperties() {
 	}
 
-	public TestUiProperties( boolean force2Fa, boolean managerEnabled) {
+	public TestUiProperties(boolean force2Fa) {
 		this.force2Fa = force2Fa;
-		this.managerEnabled = managerEnabled;
 	}
 	@Override
 	public boolean force2fa() {
 		return force2Fa;
 	}
 
-	@Override
-	public boolean managerEnabled() {
-		return managerEnabled;
-	}
 }

@@ -36,7 +36,7 @@ import com.condation.modules.api.annotation.Extension;
 
 import lombok.RequiredArgsConstructor;
 
-@Extension(APIHandlerExtensionPoint.class)
+@Extension(value = APIHandlerExtensionPoint.class, requires = "api-module")
 public class ExampleApiHandlerExtension extends APIHandlerExtensionPoint {
 
     @Override

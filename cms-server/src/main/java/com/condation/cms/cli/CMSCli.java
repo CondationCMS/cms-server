@@ -23,7 +23,6 @@ package com.condation.cms.cli;
 
 
 import java.io.File;
-import java.nio.file.Path;
 
 import com.condation.cms.api.utils.ServerUtil;
 
@@ -40,8 +39,7 @@ public class CMSCli {
 		if (log4j2File.exists()) {
 			System.setProperty("log4j2.configurationFile", log4j2File.toURI().toString());
 			if (System.getProperty("cms-logs-folder") == null) {
-				var relative = Path.of(".").relativize(ServerUtil.getPath("logs/"));
-				System.setProperty("cms-logs-folder", relative.toString());
+				System.setProperty("cms-logs-folder", ServerUtil.getPath("logs").toString());
 			}
 		}
 	}

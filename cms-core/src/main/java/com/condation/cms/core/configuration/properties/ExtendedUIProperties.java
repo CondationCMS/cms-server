@@ -22,7 +22,6 @@ package com.condation.cms.core.configuration.properties;
  */
 
 import com.condation.cms.api.UIProperties;
-import java.util.Optional;
 
 /**
  *
@@ -32,16 +31,9 @@ public class ExtendedUIProperties implements UIProperties {
 
 	
 	private boolean force2fa = false;
-	
-	private boolean managerEnabled = false;
 
 	@Override
 	public boolean force2fa() {
 		return force2fa;
-	}
-
-	@Override
-	public boolean managerEnabled() {
-		return managerEnabled;
 	}
 }

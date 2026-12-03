@@ -21,6 +21,9 @@ package com.condation.cms.e2e;
  * #L%
  */
 
+import com.condation.cms.api.utils.ServerUtil;
+import com.condation.cms.auth.services.Realm;
+import com.condation.cms.auth.services.UserService;
 import com.condation.cms.test.e2e.CMSServerExtension;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
@@ -29,9 +32,12 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.Base64;
 import java.util.List;
+import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 
@@ -40,7 +46,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 @ExtendWith(CMSServerExtension.class)
 class ApiEndpointsE2ETest {
 
-	private static final String BASE_URL = "http://localhost:2020/api/v1";
+	private static final String SERVER_URL = System.getProperty("cms.test.baseUrl", "http://localhost:2020");
+	private static final String BASE_URL = SERVER_URL + "/api/v1";
 	private static final HttpClient CLIENT = HttpClient.newHttpClient();
 
 	@Test
@@ -112,6 +119,84 @@ class ApiEndpointsE2ETest {
 		response = get("/navigation/?start=.&depth=1");
 		assertThat(response.statusCode()).isEqualTo(200);
 		assertThat(json(response).getAsJsonArray("nodes")).isNotEmpty();
+	}
+
+	@Test
+	void apiIsUnavailableOnASiteWithoutTheApiModule() throws Exception {
+		assertThat(getFromServer("/de/api/v1/content/").statusCode()).isEqualTo(404);
+		assertThat(getFromServer("/de/api/ext-route").statusCode()).isEqualTo(404);
+	}
+
+	@Test
+	void apiModuleServesJavaScriptRoutes() throws Exception {
+		var response = getFromServer("/api/ext-route");
+		assertThat(response.statusCode()).isEqualTo(200);
+		assertThat(response.body()).isEqualTo("Hello from a JavaScript API route");
+		assertThat(getFromServer("/api/unknown-route").statusCode()).isEqualTo(404);
+	}
+
+	@Test
+	void apiRouteUsesSiteHttpAuthentication() throws Exception {
+		var path = "/api/ext-route/private";
+		var response = getFromServer(path);
+		assertThat(response.statusCode()).isEqualTo(401);
+		assertThat(response.headers().firstValue("WWW-Authenticate"))
+				.hasValue("Basic realm=\"users\"");
+
+		var users = new UserService(ServerUtil.getHome());
+		var realm = Realm.of("users");
+		var username = "api-routing-" + UUID.randomUUID();
+		var password = UUID.randomUUID().toString();
+		users.addUser(realm, username, password, new String[] {"manager"});
+		try {
+			var credentials = Base64.getEncoder().encodeToString((username + ":" + password).getBytes(StandardCharsets.UTF_8));
+			var request = HttpRequest.newBuilder(URI.create(SERVER_URL + path))
+					.timeout(Duration.ofSeconds(20))
+					.header("Authorization", "Basic " + credentials)
+					.GET().build();
+			var authenticated = CLIENT.send(request, HttpResponse.BodyHandlers.ofString());
+			assertThat(authenticated.statusCode()).isEqualTo(200);
+			assertThat(authenticated.body()).isEqualTo(username);
+		} finally {
+			users.removeUser(realm, username);
+		}
+	}
+
+	@Test
+	void sharedApiEndpointFromAnotherModuleIsAvailable() throws Exception {
+		var response = getFromServer("/api/test-api");
+		assertThat(response.statusCode()).isEqualTo(200);
+		assertThat(response.body()).isEqualTo("CondationCMS test api");
+	}
+
+	@Test
+	void managerAssetsAreServedOnTheSiteWithTheUiModule() throws Exception {
+		var asset = "/manager/public/manager-login.js";
+		for (var sitePath : List.of("", "/de")) {
+			var response = getFromServer(sitePath + asset);
+			assertThat(response.statusCode()).as(sitePath + asset).isEqualTo(200);
+			assertThat(response.headers().firstValue("Content-Type").orElseThrow()).contains("javascript");
+			assertThat(response.body()).contains("login");
+		}
+	}
+
+	@Test
+	void managerLoginRendersFromTheUiModule() throws Exception {
+		for (var sitePath : List.of("", "/de")) {
+			var path = sitePath + "/manager/login";
+			var response = getFromServer(path);
+			assertThat(response.statusCode()).as(path).isEqualTo(200);
+			assertThat(response.body())
+					.contains("id=\"loginForm\"", sitePath + "/manager/public/manager-login.js")
+					.doesNotContainPattern("<button\\b[^>]*id=\"signInButton\"[^>]*\\bdisabled\\b");
+		}
+	}
+
+	private static HttpResponse<String> getFromServer(String path) throws Exception {
+		var request = HttpRequest.newBuilder(URI.create(SERVER_URL + path))
+				.timeout(Duration.ofSeconds(20))
+				.GET().build();
+		return CLIENT.send(request, HttpResponse.BodyHandlers.ofString());
 	}
 
 	private static List<String> ids(JsonArray values) {

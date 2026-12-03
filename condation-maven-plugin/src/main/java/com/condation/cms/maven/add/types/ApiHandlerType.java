@@ -49,7 +49,7 @@ public final class ApiHandlerType extends BaseType {
                 import java.nio.charset.StandardCharsets;
                 import org.eclipse.jetty.http.pathmap.PathSpec;
 
-                @Extension(APIHandlerExtensionPoint.class)
+                @Extension(value = APIHandlerExtensionPoint.class, requires = "api-module")
                 public class {{class}} extends APIHandlerExtensionPoint {
 
                     @Override

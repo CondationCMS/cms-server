@@ -27,11 +27,14 @@ import com.condation.cms.api.injector.Injector;
 import com.condation.cms.api.injector.Module;
 import com.condation.cms.api.site.Site;
 import com.condation.cms.core.injector.DefaultInjector;
+import com.condation.modules.api.ModuleManager;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.Test;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 class DefaultSiteServiceTest {
 
@@ -55,12 +58,27 @@ class DefaultSiteServiceTest {
 		Assertions.assertThat(service.relatedSites("missing")).isEmpty();
 	}
 
+	@Test
+	void reportsManagerAvailabilityFromActiveModules() {
+		var site = site("demo", "demo", Locale.US);
+		var moduleManager = site.injector().getInstance(ModuleManager.class);
+
+		Assertions.assertThat(site.manager()).isFalse();
+		Assertions.assertThat(site.descriptor().manager()).isFalse();
+
+		when(moduleManager.module("ui-module")).thenReturn(mock(com.condation.modules.api.Module.class));
+
+		Assertions.assertThat(site.manager()).isTrue();
+		Assertions.assertThat(site.descriptor().manager()).isTrue();
+	}
+
 	private Site site(String id, String group, Locale locale) {
 		final SiteProperties properties = new StubSiteProperties(id, group, locale);
 		var injector = DefaultInjector.create(new Module() {
 			@Override
 			public void register(Injector injector) {
 				injector.register(SiteProperties.class, (_) -> properties);
+				injector.register(ModuleManager.class, (_) -> mock(ModuleManager.class)).singleton();
 			}
 
 		});
@@ -86,7 +104,6 @@ class DefaultSiteServiceTest {
 		@Override public com.condation.cms.api.UIProperties ui() {
 			return new com.condation.cms.api.UIProperties() {
 				@Override public boolean force2fa() { return false; }
-				@Override public boolean managerEnabled() { return true; }
 			};
 		}
 		@Override public MultisiteProperties multisite() {

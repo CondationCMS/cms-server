@@ -1,4 +1,7 @@
-# paths:
+paths:
+    - path: "/api/ext-route/private"
+      realm: "users"
+      roles: ["manager"]
 #     - path: "/manager"
 #       realm: "users"
 #       roles: ["manager"]

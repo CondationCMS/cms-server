@@ -1,32 +1,37 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
-	<modelVersion>4.0.0</modelVersion>
-	<parent>
-		<groupId>com.condation.cms.modules</groupId>
-		<artifactId>cms-modules</artifactId>
-		<version>8.4.0</version>
-	</parent>
-	<artifactId>api-module</artifactId>
-	<packaging>jar</packaging>
-	<name>CMS Api Module</name>
-    
-	<dependencies>
-		<dependency>
-			<groupId>com.condation.cms</groupId>
-			<artifactId>cms-api</artifactId>
-		</dependency>
-		<dependency>
-			<groupId>com.condation.cms</groupId>
-			<artifactId>cms-filesystem</artifactId>
-		</dependency>
-		<dependency>
-			<groupId>com.condation.cms</groupId>
-			<artifactId>cms-templates</artifactId>
-		</dependency>
-		<dependency>
-			<groupId>org.projectlombok</groupId>
-			<artifactId>lombok</artifactId>
-			<scope>provided</scope>
-		</dependency>
-	</dependencies>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>com.condation.cms.modules</groupId>
+        <artifactId>cms-modules</artifactId>
+        <version>8.4.0</version>
+    </parent>
+    <artifactId>api-module-parent</artifactId>
+    <packaging>pom</packaging>
+
+    <name>CMS Api Module Parent</name>
+
+    <modules>
+        <module>api</module>
+        <module>module</module>
+    </modules>
+
+    <build>
+        <pluginManagement>
+            <plugins>
+                <!-- Makes `mvn package condation:run` and `mvn condation:add` work from the project root.
+                     The goals are skipped here (and in api) and enabled in the module project. -->
+                <plugin>
+                    <groupId>com.condation.cms</groupId>
+                    <artifactId>condation-maven-plugin</artifactId>
+                    <version>${project.version}</version>
+                    <configuration>
+                        <skip>true</skip>
+                        <addSkip>true</addSkip>
+                    </configuration>
+                </plugin>
+            </plugins>
+        </pluginManagement>
+    </build>
 </project>

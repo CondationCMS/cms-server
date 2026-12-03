@@ -61,6 +61,7 @@ test-server/modules/pebble-module
 test-server/modules/thymeleaf-module
 test-server/modules/freemarker-module
 test-server/modules/ui-module
+test-server/modules/api-module
 test-server/modules/pug-module
 test-server/modules/search-module
 test-server/modules/seo-module
@@ -70,10 +71,10 @@ test-server/cms.pid
 test-server/hosts/features/data/
 .DS_Store
 test-server/mail-server/fake-smtp-server-*.jar
-modules/api-module/src/test/resources/site/data
+modules/api-module/module/src/test/resources/site/data
 cms-content/src/test/resources/site/data
 integration-tests/hosts/test/data
 /modules/example-module/src/main/ts/node_modules/
 *.jfr
-modules/ui-module/src/main/ts/node_modules
-modules/ui-module/src/main/theme/node_modules/
+modules/ui-module/module/src/main/ts/node_modules
+modules/ui-module/module/src/main/theme/node_modules/

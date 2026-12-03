@@ -22,6 +22,7 @@ package com.condation.cms.api.site;
  */
 import com.condation.cms.api.SiteProperties;
 import com.condation.cms.api.injector.Injector;
+import com.condation.modules.api.ModuleManager;
 import java.util.List;
 
 /**
@@ -31,7 +32,8 @@ import java.util.List;
 public record Site(Injector injector) {
 
 	public SiteDescriptor descriptor() {
-		return SiteDescriptor.from(injector.getInstance(SiteProperties.class));
+		var properties = injector.getInstance(SiteProperties.class);
+		return SiteDescriptor.from(properties, properties.activeModules(), manager());
 	}
 
 	public String id() {
@@ -47,7 +49,7 @@ public record Site(Injector injector) {
 	}
 
 	public boolean manager() {
-		return injector.getInstance(SiteProperties.class).ui().managerEnabled();
+		return injector.getInstance(ModuleManager.class).module("ui-module") != null;
 	}
 
 	public String realUrl() {

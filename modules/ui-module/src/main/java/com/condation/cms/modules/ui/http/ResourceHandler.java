@@ -32,7 +32,6 @@ import com.condation.cms.modules.ui.utils.ActionFactory;
 import com.condation.cms.modules.ui.utils.TokenUtils;
 import com.condation.cms.modules.ui.utils.template.UILinkFunction;
 import java.nio.ByteBuffer;
-import java.nio.file.FileSystem;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
@@ -54,8 +53,7 @@ import org.eclipse.jetty.util.Callback;
 @RequiredArgsConstructor
 public class ResourceHandler extends JettyHandler {
 
-	private final FileSystem fileSystem;
-	private final String base;
+	private final Path resourceRoot;
 	private final SiteModuleContext context;
 	private final RequestContext requestContext;
 
@@ -94,17 +92,15 @@ public class ResourceHandler extends JettyHandler {
 				callback.failed(e);
 			}
 		} else {
-			var files = fileSystem.getPath(base);
-
 			if (resource.startsWith("/")) {
 				resource = resource.substring(1);
 			}
 
-			var path = files.resolve(resource);
+			var path = resourceRoot.resolve(resource);
 			if (Files.exists(path)) {
 				writeResource(path, response, callback);
 			} else {
-				path = files.resolve(resource + ".js");
+				path = resourceRoot.resolve(resource + ".js");
 				if (Files.exists(path)) {
 					writeResource(path, response, callback);
 				} else {

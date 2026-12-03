@@ -39,10 +39,11 @@ const UnPublishDateField = {
 };
 
 
-$hooks.registerFilter("manager/contentTypes/register", (contentTypes) => {
+$hooks.registerFilter("system/contentTypes/register", (contentTypes) => {
 	contentTypes.registerCollection({
 		name: "blog",
 		label: "Blog",
+		api: { fields: ["title", "description", "publish_date"] },
 		forms: {
 			edit: {
 				fields: [
@@ -62,6 +63,7 @@ $hooks.registerFilter("manager/contentTypes/register", (contentTypes) => {
 	contentTypes.registerCollection({
 		name: "authors",
 		label: "Authors",
+		api: { fields: ["title", "description", "slug"] },
 		forms: {
 			edit: {
 				fields: [
@@ -87,6 +89,7 @@ $hooks.registerFilter("manager/contentTypes/register", (contentTypes) => {
 	contentTypes.registerPageTemplate({
 		name: "StartPage",
 		template: "start.html",
+		api: { fields: ["title", "description", "seo.description"] },
 		forms: {
 			settings: {
 				tabs: [
@@ -239,6 +242,7 @@ $hooks.registerFilter("manager/contentTypes/register", (contentTypes) => {
 		name: "Default",
 		template: "default.html",
 		contentFolder: "content",
+		api: { fields: ["title", "meta.*"] },
 	});
 	contentTypes.registerSectionEntryTemplate({
 		section: "asection",

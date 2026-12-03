@@ -62,6 +62,7 @@ class ContentTypesJavaScriptInteropTest {
 					  name: 'StartPage',
 					  template: 'start.html',
 					  contentFolder: 'content',
+					  api: { fields: ['title', 'meta.description'] },
 					  forms: {
 					    settings: {
 					      fields: [{ type: 'text', name: 'title', required: true }],
@@ -71,6 +72,9 @@ class ContentTypesJavaScriptInteropTest {
 					      }]
 					    }
 					  }
+					});
+					contentTypes.registerCollection({
+					  name: 'blog', label: 'Blog', api: { fields: ['title', 'description'] }
 					});
 					contentTypes.registerSectionEntryTemplate({
 					  section: 'main', name: 'Hero', template: 'hero.html'
@@ -83,6 +87,7 @@ class ContentTypesJavaScriptInteropTest {
 
 		var pageTemplate = contentTypes.getPageTemplate("StartPage").orElseThrow();
 		assertThat(pageTemplate.contentFolder()).isEqualTo("content");
+		assertThat(pageTemplate.api().fields()).containsExactly("title", "meta.description");
 		assertThat(pageTemplate.getForm("settings").fields())
 				.singleElement()
 				.isInstanceOfSatisfying(StringField.class, field -> {
@@ -99,6 +104,8 @@ class ContentTypesJavaScriptInteropTest {
 				});
 		assertThat(contentTypes.getSectionEntryTemplates("main")).hasSize(1);
 		assertThat(contentTypes.getListItemTypes()).hasSize(1);
+		assertThat(contentTypes.getCollection("blog").orElseThrow().api().fields())
+				.containsExactly("title", "description");
 	}
 
 	@Test

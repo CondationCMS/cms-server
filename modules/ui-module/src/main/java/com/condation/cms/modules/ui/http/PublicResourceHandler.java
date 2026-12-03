@@ -23,8 +23,8 @@ package com.condation.cms.modules.ui.http;
 import com.condation.cms.api.module.SiteModuleContext;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.FileSystem;
 import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -43,8 +43,7 @@ import org.eclipse.jetty.util.Callback;
 public class PublicResourceHandler extends JettyHandler {
 
 	private final SiteModuleContext context;
-	private final FileSystem fileSystem;
-	private final String base;
+	private final Path resourceRoot;
 	private final List<String> publicResources;
 
 	@Override
@@ -64,13 +63,11 @@ public class PublicResourceHandler extends JettyHandler {
 			return true;
 		}
 
-		var files = fileSystem.getPath(base);
-
 		if (resource.startsWith("/")) {
 			resource = resource.substring(1);
 		}
 
-		var path = files.resolve(resource);
+		var path = resourceRoot.resolve(resource);
 		if (Files.exists(path)) {
 			String contentType = Files.probeContentType(path);
 			response.getHeaders().put(HttpHeader.CONTENT_TYPE, "%s; charset=UTF-8".formatted(contentType));

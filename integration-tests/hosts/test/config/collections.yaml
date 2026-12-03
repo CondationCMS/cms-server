@@ -1,0 +1,5 @@
+collections:
+  catalog:
+    detail:
+      route: /catalog/{id}
+      template: collections/catalog-detail.ftl

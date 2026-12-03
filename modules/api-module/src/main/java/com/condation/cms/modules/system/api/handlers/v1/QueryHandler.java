@@ -22,11 +22,14 @@ package com.condation.cms.modules.system.api.handlers.v1;
  */
 
 import com.condation.cms.api.repository.ContentRepository;
+import com.condation.cms.api.db.ContentNode;
+import com.condation.cms.api.db.Page;
 import com.condation.cms.api.extensions.http.HttpHandler;
 import static com.condation.cms.core.configuration.GSONProvider.GSON;
 import com.condation.cms.modules.system.api.helpers.QueryParser;
-import com.google.gson.JsonSyntaxException;
-import java.io.IOException;
+import com.condation.cms.modules.system.api.services.ApiContentNode;
+import com.condation.cms.modules.system.api.services.ContentService;
+import com.google.gson.JsonParseException;
 import java.util.Map;
 import org.eclipse.jetty.http.HttpHeader;
 import org.eclipse.jetty.io.Content;
@@ -37,37 +40,35 @@ import org.eclipse.jetty.util.Callback;
 public class QueryHandler implements HttpHandler {
 
 	private final ContentRepository contentRepository;
-    private final QueryParser queryParser;
+	private final ContentService contentService;
+	private final QueryParser queryParser;
 
-	public QueryHandler(final ContentRepository contentRepository) {
+	public QueryHandler(final ContentRepository contentRepository, ContentService contentService) {
 		this.contentRepository = contentRepository;
-        this.queryParser = new QueryParser();
-    }
+		this.contentService = contentService;
+		this.queryParser = new QueryParser();
+	}
 
-    @Override
-    public boolean handle(Request request, Response response, Callback callback) throws Exception {
-        try {
-            String body = Content.Source.asString(request);
-			Object result = queryParser.parse(contentRepository, body);
-
-            response.getHeaders().add(HttpHeader.CONTENT_TYPE, "application/json; charset=utf-8");
-            Content.Sink.write(response, true, GSON.toJson(result), callback);
-
-        } catch (JsonSyntaxException | IOException e) {
-            response.setStatus(400);
-            var respObject = Map.of(
-                "status", 400,
-                "error", "Bad Request: Invalid JSON or I/O error."
-            );
-            Content.Sink.write(response, true, GSON.toJson(respObject), callback);
-        } catch (Exception e) {
-            response.setStatus(500);
-            var respObject = Map.of(
-                "status", 500,
-                "error", "Internal Server Error: " + e.getMessage()
-            );
-            Content.Sink.write(response, true, GSON.toJson(respObject), callback);
-        }
-        return true;
-    }
+	@Override
+	public boolean handle(Request request, Response response, Callback callback) throws Exception {
+		String body = Content.Source.asString(request);
+		Page<ContentNode> result;
+		try {
+			result = queryParser.parse(contentRepository, body);
+		} catch (JsonParseException | IllegalArgumentException _) {
+			response.setStatus(400);
+			var respObject = Map.of(
+					"status", 400,
+					"error", "Bad Request: Invalid query.");
+			response.getHeaders().put(HttpHeader.CONTENT_TYPE, "application/json; charset=utf-8");
+			Content.Sink.write(response, true, GSON.toJson(respObject), callback);
+			return true;
+		}
+		Page<ApiContentNode> publicResult = new Page<>(
+				result.getTotalItems(), result.getPageSize(), result.getTotalPages(), result.getPage(),
+				result.getItems().stream().map(node -> contentService.project(node, request)).toList());
+		response.getHeaders().put(HttpHeader.CONTENT_TYPE, "application/json; charset=utf-8");
+		Content.Sink.write(response, true, GSON.toJson(publicResult), callback);
+		return true;
+	}
 }

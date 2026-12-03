@@ -110,6 +110,8 @@ for a site after changing its index configuration:
 
 Detailed information about installing, configuring, using, and extending CondationCMS is available in the official [CondationCMS documentation](https://condation.com/documentation).
 
+For the built-in read-only HTTP API, see [API activation and configuration](docs/api-module.md).
+
 ## License
 
 CondationCMS is licensed under the [GNU Affero General Public License v3.0](./LICENSE).

@@ -20,6 +20,7 @@ package com.condation.cms.modules.ui.utils;
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  * #L%
  */
+import com.condation.cms.api.hooks.ContentTypeHooks;
 import com.condation.cms.api.hooks.HookSystem;
 import com.condation.cms.api.ui.elements.ContentTypes;
 import com.condation.cms.api.ui.elements.MediaForms;
@@ -35,7 +36,9 @@ public class UIHooks {
 
 	public static final String HOOK_MENU = "module/ui/menu";
 	public static final String HOOK_TRANSLATIONS = "module/ui/translations";
-	public static final String HOOK_REGISTER_CONTENT_TYPES = "manager/contentTypes/register";
+	/** @deprecated Use {@link ContentTypeHooks#REGISTER} for new registrations. */
+	@Deprecated(since = "8.4.0", forRemoval = false)
+	public static final String HOOK_REGISTER_CONTENT_TYPES = ContentTypeHooks.REGISTER_LEGACY;
 	public static final String HOOK_REGISTER_MEDIA_FORMS = "manager/media/forms";
 
 	private final HookSystem hookSystem;
@@ -47,7 +50,7 @@ public class UIHooks {
 	public ContentTypes contentTypes () {
 		var contentTypes = new ContentTypes();
 		
-		return hookSystem.doFilter(HOOK_REGISTER_CONTENT_TYPES, contentTypes);
+		return hookSystem.doFilter(ContentTypeHooks.REGISTER, contentTypes);
 	}
 	
 	public MediaForms mediaForms () {

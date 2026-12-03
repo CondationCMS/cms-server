@@ -49,7 +49,7 @@ public class QueryParserTest {
     @BeforeEach
     void setUp() {
         queryParser = new QueryParser();
-        when(contentRepository.query()).thenReturn(contentQuery);
+        lenient().when(contentRepository.query()).thenReturn(contentQuery);
     }
 
     @Test
@@ -57,7 +57,7 @@ public class QueryParserTest {
         String json = "{\"contentType\": \"post\"}";
         queryParser.parse(contentRepository, json);
         verify(contentQuery).contentType("post");
-        verify(contentQuery).get();
+        verify(contentQuery).page(1, 20);
     }
 
     @Test
@@ -65,7 +65,7 @@ public class QueryParserTest {
         String json = "{\"where\": [{\"field\": \"author\", \"value\": \"John Doe\"}]}";
         queryParser.parse(contentRepository, json);
         verify(contentQuery).where("author", "=", "John Doe");
-        verify(contentQuery).get();
+        verify(contentQuery).page(1, 20);
     }
 
     @Test
@@ -74,7 +74,7 @@ public class QueryParserTest {
         when(contentQuery.orderby("date")).thenReturn(sort);
         queryParser.parse(contentRepository, json);
         verify(sort).desc();
-        verify(contentQuery).get();
+        verify(contentQuery).page(1, 20);
     }
 
     @Test
@@ -92,6 +92,19 @@ public class QueryParserTest {
         verify(contentQuery).contentType("article");
         verify(contentQuery).where("category", "=", "tech");
         verify(sort).desc();
-        verify(contentQuery).get();
+        verify(contentQuery).page(1, 20);
     }
+
+	@Test
+	void rejectsUnboundedOrFractionalPages() {
+		assertThatThrownBy(() -> queryParser.parse(contentRepository,
+				"{\"page\":{\"size\":101}}"))
+				.isInstanceOf(IllegalArgumentException.class);
+		assertThatThrownBy(() -> queryParser.parse(contentRepository,
+				"{\"page\":{\"number\":1.5}}"))
+				.isInstanceOf(IllegalArgumentException.class);
+		assertThatThrownBy(() -> queryParser.parse(contentRepository, "[]"))
+				.isInstanceOf(IllegalArgumentException.class);
+		verify(contentQuery, never()).get();
+	}
 }

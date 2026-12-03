@@ -26,8 +26,17 @@ import com.condation.cms.api.Constants;
 import com.condation.cms.api.SiteProperties;
 import com.condation.cms.api.configuration.Configuration;
 import com.condation.cms.api.configuration.configs.SiteConfiguration;
+import com.condation.cms.api.configuration.configs.CollectionConfiguration;
+import com.condation.cms.api.content.DefaultContentResponse;
 import com.condation.cms.api.db.cms.ReadOnlyFile;
+import com.condation.cms.api.feature.features.CurrentCollectionItemFeature;
+import com.condation.cms.api.feature.features.RequestFeature;
+import com.condation.cms.api.request.RequestContext;
 import com.condation.cms.api.repository.ContentRepository;
+import com.condation.cms.content.CollectionResolver;
+import com.condation.cms.content.CollectionRouteResolver;
+import com.condation.cms.content.ContentRenderer;
+import com.condation.cms.core.configuration.source.YamlConfigSource;
 import com.condation.cms.content.DefaultContentParser;
 import com.condation.cms.core.eventbus.DefaultEventBus;
 import com.condation.cms.filesystem.FileDB;
@@ -35,23 +44,29 @@ import com.condation.cms.filesystem.FileSystemContentRepository;
 import com.condation.cms.filesystem.FileSystemContentStore;
 import com.condation.cms.filesystem.NIOReadOnlyFile;
 import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Map;
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.eq;
+import static org.mockito.Mockito.any;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 class FileSystemContentRepositoryIntegrationTest {
 
 	private static FileDB db;
 	private static ContentRepository repository;
+	private static Path hostBase;
 
 	@BeforeAll
 	static void setUp() throws IOException {
-		var hostBase = Path.of("target/test-repository-" + System.nanoTime());
+		hostBase = Path.of("target/test-repository-" + System.nanoTime());
 		TestDirectoryUtils.copyDirectory(Path.of("hosts/test"), hostBase);
 
 		var contentParser = new DefaultContentParser();
@@ -122,6 +137,66 @@ class FileSystemContentRepositoryIntegrationTest {
 					Assertions.assertThat(section.name()).isEqualTo("left");
 					Assertions.assertThat(section.content()).contains("Und hier der Inhalt");
 				});
+	}
+
+	@Test
+	void loadsPublishedCollectionItemsFromTheSiteFixture() {
+		var collections = db.getCollectionRepository();
+
+		Assertions.assertThat(collections.names()).contains("catalog");
+		Assertions.assertThat(collections.get("catalog", "visible-item"))
+				.hasValueSatisfying(item -> {
+					Assertions.assertThat(item.content()).contains("Visible catalog body.");
+					Assertions.assertThat(item.meta())
+							.containsEntry("title", "Visible catalog item")
+							.containsEntry("secret", "Internal catalog note");
+				});
+		Assertions.assertThat(collections.get("catalog", "draft-item")).isEmpty();
+		var page = collections.metadataQuery("catalog").page(1, 10);
+		Assertions.assertThat(page.getTotalItems()).isEqualTo(1);
+		Assertions.assertThat(page.getItems())
+				.extracting(item -> item.id())
+				.containsExactly("visible-item");
+	}
+
+	@Test
+	void loadsCollectionDetailConfigurationAndResolvesPublishedItem() throws Exception {
+		var configured = com.condation.cms.core.configuration.configs.CollectionConfiguration
+				.builder(null)
+				.addSource(YamlConfigSource.build(hostBase.resolve("config/collections.yaml")))
+				.build()
+				.apiConfiguration();
+		var definition = configured.collection("catalog").orElseThrow();
+		Assertions.assertThat(definition.detailPage().orElseThrow().route())
+				.isEqualTo("/catalog/{id}");
+		Assertions.assertThat(Files.isRegularFile(hostBase.resolve(
+				"templates/collections/catalog-detail.ftl"))).isTrue();
+
+		var routes = new CollectionRouteResolver(db.getCollectionRepository(), configured);
+		Assertions.assertThat(routes.resolve("/catalog/visible-item"))
+				.hasValueSatisfying(route -> {
+					Assertions.assertThat(route.item().id()).isEqualTo("visible-item");
+					Assertions.assertThat(route.detail().template())
+							.isEqualTo("collections/catalog-detail.ftl");
+				});
+		Assertions.assertThat(routes.resolve("/catalog/draft-item")).isEmpty();
+
+		var configuration = new Configuration();
+		configuration.add(CollectionConfiguration.class, configured);
+		var renderer = mock(ContentRenderer.class);
+		when(renderer.renderCollection(any(), any(), eq("collections/catalog-detail.ftl"), any()))
+				.thenReturn("<h1>Visible catalog item</h1>");
+		var context = new RequestContext();
+		context.add(RequestFeature.class, new RequestFeature("/catalog/visible-item", Map.of()));
+		var content = new CollectionResolver(renderer, db.getCollectionRepository(), configuration)
+				.getContent(context).orElseThrow();
+		Assertions.assertThat(content)
+				.isInstanceOfSatisfying(DefaultContentResponse.class,
+						response -> Assertions.assertThat(response.content())
+								.isEqualTo("<h1>Visible catalog item</h1>"));
+		Assertions.assertThat(context.get(CurrentCollectionItemFeature.class).item().id())
+				.isEqualTo("visible-item");
+		verify(renderer).renderCollection(any(), any(), eq("collections/catalog-detail.ftl"), any());
 	}
 
 	@Test

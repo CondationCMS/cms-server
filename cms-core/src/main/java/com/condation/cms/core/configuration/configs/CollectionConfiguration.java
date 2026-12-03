@@ -113,9 +113,10 @@ public class CollectionConfiguration extends AbstractConfiguration implements IC
 			}
 
 			var site = optionalStringValue(collection.get("site"), "site");
+			var apiEnabled = apiEnabled(collection.get("api"));
 			var detailValue = collection.get("detail");
 			if (detailValue == null) {
-				return new CollectionDefinition(name, site, null);
+				return new CollectionDefinition(name, site, null, apiEnabled);
 			}
 			if (!(detailValue instanceof Map<?, ?> detail)) {
 				throw new IllegalArgumentException("collection detail definition must be a map");
@@ -131,10 +132,27 @@ public class CollectionConfiguration extends AbstractConfiguration implements IC
 			return new CollectionDefinition(
 					name,
 					site,
-					new CollectionDetailConfiguration(route, template, mappings));
+					new CollectionDetailConfiguration(route, template, mappings),
+					apiEnabled);
 		} catch (RuntimeException ex) {
 			throw new IllegalArgumentException("invalid configuration for collection " + name, ex);
 		}
+	}
+
+	private static boolean apiEnabled(Object value) {
+		if (value == null) {
+			return true;
+		}
+		if (!(value instanceof Map<?, ?> api)) {
+			throw new IllegalArgumentException("collection api must be a map");
+		}
+		if (!api.containsKey("enabled")) {
+			return true;
+		}
+		if (!(api.get("enabled") instanceof Boolean enabled)) {
+			throw new IllegalArgumentException("collection api.enabled must be a boolean");
+		}
+		return enabled;
 	}
 
 	private static Map<String, String> stringMap(Object value, String field) {

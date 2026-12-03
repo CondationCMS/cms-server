@@ -49,6 +49,7 @@ import org.yaml.snakeyaml.Yaml;
 public class FileMenuService implements MenuService {
 
 	private static final Pattern VALID_ID = Pattern.compile("[a-zA-Z0-9][a-zA-Z0-9_-]*");
+	private static final String ENABLED_KEY = "enabled";
 
 	private final Path menusDirectory;
 
@@ -128,7 +129,7 @@ public class FileMenuService implements MenuService {
 		}
 		validateId(menu.id());
 		String name = menu.name() == null || menu.name().isBlank() ? menu.id() : menu.name().trim();
-		return new Menu(menu.id(), name, menu.items());
+		return new Menu(menu.id(), name, menu.items(), menu.apiEnabled());
 	}
 
 	private void validateId(String id) {
@@ -155,7 +156,11 @@ public class FileMenuService implements MenuService {
 			throw new IOException("Menu id does not match file name: " + menuFile.getFileName());
 		}
 		String name = stringValue(document.get("name"), id);
-		return new Menu(id, name, readItems(document.get("items"), menuFile));
+		boolean apiEnabled = false;
+		if (document.get("api") instanceof Map<?, ?> api) {
+			apiEnabled = booleanValue(api.get(ENABLED_KEY), false);
+		}
+		return new Menu(id, name, readItems(document.get("items"), menuFile), apiEnabled);
 	}
 
 	private List<MenuItem> readItems(Object value, Path menuFile) throws IOException {
@@ -177,7 +182,7 @@ public class FileMenuService implements MenuService {
 					stringValue(item.get("label"), ""),
 					stringValue(item.get("url"), ""),
 					stringValue(item.get("target"), "_self"),
-					booleanValue(item.get("enabled"), true),
+					booleanValue(item.get(ENABLED_KEY), true),
 					readItems(item.get("children"), menuFile)));
 		}
 		return items;
@@ -203,6 +208,7 @@ public class FileMenuService implements MenuService {
 		Map<String, Object> document = new LinkedHashMap<>();
 		document.put("id", menu.id());
 		document.put("name", menu.name());
+		document.put("api", Map.of(ENABLED_KEY, menu.apiEnabled()));
 		List<Map<String, Object>> items = new ArrayList<>();
 		menu.items().forEach(item -> items.add(toDocument(item)));
 		document.put("items", items);
@@ -216,7 +222,7 @@ public class FileMenuService implements MenuService {
 		document.put("label", item.label());
 		document.put("url", item.url());
 		document.put("target", item.target());
-		document.put("enabled", item.enabled());
+		document.put(ENABLED_KEY, item.enabled());
 		List<Map<String, Object>> children = new ArrayList<>();
 		item.children().forEach(child -> children.add(toDocument(child)));
 		document.put("children", children);

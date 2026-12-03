@@ -30,6 +30,7 @@ import com.condation.cms.api.feature.features.RepositoryFeature;
 import com.condation.cms.api.repository.CollectionAccess;
 import com.condation.cms.api.repository.CollectionRepository;
 import com.condation.cms.api.feature.features.SitePropertiesFeature;
+import com.condation.cms.api.hooks.ContentTypeHooks;
 import com.condation.cms.api.hooks.HookSystem;
 import com.condation.cms.api.module.SiteModuleContext;
 import com.condation.cms.api.ui.action.UIScriptAction;
@@ -175,7 +176,7 @@ class ActionFactoryAppsTest {
 		when(collections.access("blog")).thenReturn(CollectionAccess.READ_WRITE);
 
 		HookSystem hookSystem = mock(HookSystem.class);
-		when(hookSystem.doFilter(eq(UIHooks.HOOK_REGISTER_CONTENT_TYPES), any(ContentTypes.class)))
+		when(hookSystem.doFilter(eq(ContentTypeHooks.REGISTER), any(ContentTypes.class)))
 				.thenAnswer(invocation -> {
 					ContentTypes contentTypes = invocation.getArgument(1);
 					contentTypes.registerCollection(new CollectionType("blog", "Blog posts", Map.of()));

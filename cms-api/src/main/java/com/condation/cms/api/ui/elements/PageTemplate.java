@@ -23,13 +23,14 @@ package com.condation.cms.api.ui.elements;
 
 import java.util.Map;
 
-/** A page type registered with the manager UI. */
+/** A page type shared by the Manager UI and the read-only API. */
 public record PageTemplate(
 		String name,
 		String template,
 		Map<String, FormDefinition> forms,
 		String contentFolder,
-		boolean createButton) {
+		boolean createButton,
+		ApiDefinition api) {
 
 	public PageTemplate {
 		name = ContentTypeDefinitionMapper.string(name, "<no name>");
@@ -39,11 +40,16 @@ public record PageTemplate(
 	}
 
 	public PageTemplate(String name, String template) {
-		this(name, template, Map.of(), "", true);
+		this(name, template, Map.of(), "", true, null);
 	}
 
 	public PageTemplate(String name, String template, Map<String, FormDefinition> forms) {
-		this(name, template, forms, "", true);
+		this(name, template, forms, "", true, null);
+	}
+
+	public PageTemplate(String name, String template, Map<String, FormDefinition> forms,
+			String contentFolder, boolean createButton) {
+		this(name, template, forms, contentFolder, createButton, null);
 	}
 
 	public static Builder builder() {
@@ -56,7 +62,8 @@ public record PageTemplate(
 				ContentTypeDefinitionMapper.string(pageTemplate.get("template"), "<no template>"),
 				ContentTypeDefinitionMapper.forms(pageTemplate.get("forms")),
 				ContentTypeDefinitionMapper.string(pageTemplate.get("contentFolder"), ""),
-				ContentTypeDefinitionMapper.bool(pageTemplate.get("createButton"), true));
+				ContentTypeDefinitionMapper.bool(pageTemplate.get("createButton"), true),
+				ApiDefinition.fromMap(pageTemplate.get("api")));
 	}
 
 	public FormDefinition getForm(String name) {
@@ -78,6 +85,7 @@ public record PageTemplate(
 		private Map<String, FormDefinition> forms = Map.of();
 		private String contentFolder = "";
 		private boolean createButton = true;
+		private ApiDefinition api;
 
 		private Builder() {
 		}
@@ -107,8 +115,13 @@ public record PageTemplate(
 			return this;
 		}
 
+		public Builder api(ApiDefinition api) {
+			this.api = api;
+			return this;
+		}
+
 		public PageTemplate build() {
-			return new PageTemplate(name, template, forms, contentFolder, createButton);
+			return new PageTemplate(name, template, forms, contentFolder, createButton, api);
 		}
 	}
 }

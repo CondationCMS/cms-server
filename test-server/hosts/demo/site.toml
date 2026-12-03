@@ -5,6 +5,9 @@ locale = "en_US"
 theme = "demo"
 context_path = "/"
 
+[api]
+enabled = true
+
 [multisite]
 group = "demo"
 

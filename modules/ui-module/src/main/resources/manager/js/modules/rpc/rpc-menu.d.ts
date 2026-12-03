@@ -32,6 +32,7 @@ export interface Menu {
     id: string;
     name: string;
     items: MenuItem[];
+    apiEnabled: boolean;
 }
 export declare const listMenus: () => Promise<Menu[]>;
 export declare const getMenu: (id: string) => Promise<Menu>;

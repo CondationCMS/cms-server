@@ -41,7 +41,7 @@ class CollectionConfigurationTest {
 		var source = mock(ConfigSource.class);
 		var initial = Map.<String, Object>of(
 				"blog",
-				Map.of("site", "content-site", "detail", Map.of(
+				Map.of("site", "content-site", "api", Map.of("enabled", false), "detail", Map.of(
 						"route", "/blog/{slug}",
 						"template", "collections/blog.html")),
 				"listing-only",
@@ -67,6 +67,8 @@ class CollectionConfigurationTest {
 		Assertions.assertThat(initialSnapshot.get("blog").detailPage().orElseThrow().parameter())
 				.isEqualTo("slug");
 		Assertions.assertThat(initialSnapshot.get("blog").sourceSite()).contains("content-site");
+		Assertions.assertThat(initialSnapshot.get("blog").apiEnabled()).isFalse();
+		Assertions.assertThat(initialSnapshot.get("listing-only").apiEnabled()).isTrue();
 		Assertions.assertThat(initialSnapshot.get("listing-only").sourceSite()).isEmpty();
 
 		configuration.reload();
@@ -79,6 +81,7 @@ class CollectionConfigurationTest {
 		Assertions.assertThat(updatedSnapshot).containsOnlyKeys("products");
 		Assertions.assertThat(updatedSnapshot.get("products").detailPage().orElseThrow().route())
 				.isEqualTo("/products/{id}");
+		Assertions.assertThat(updatedSnapshot.get("products").apiEnabled()).isTrue();
 		verify(eventBus).publish(new ConfigurationReloadEvent("collections"));
 	}
 

@@ -23,7 +23,6 @@ package com.condation.cms.server.handler.http;
 
 import com.condation.cms.api.Constants;
 import com.condation.cms.api.extensions.HttpRoutesExtensionPoint;
-import com.condation.cms.api.extensions.Mapping;
 import com.condation.cms.api.extensions.http.routes.RoutesExtensionPoint;
 import com.condation.cms.api.extensions.http.routes.RoutesManager;
 import com.condation.cms.api.request.RequestContext;
@@ -90,19 +89,23 @@ public class RoutesHandler extends Handler.Abstract {
 	private boolean tryModuleRoutes(Request request, Response response, Callback callback) throws Exception {
 		String route = "/" + RequestUtil.getContentPath(request);
 
-		Optional<Mapping> firstMatch = moduleManager.extensions(HttpRoutesExtensionPoint.class)
-				.stream()
-				.filter(extension -> extension.getMapping().getMatchingHandler(route).isPresent())
-				.map(extension -> extension.getMapping())
+		var firstMatch = moduleManager.extensions(HttpRoutesExtensionPoint.class).stream()
+				.map(HttpRoutesExtensionPoint::getMapping)
+				.flatMap(mapping -> mapping.getMatchingHandler(route).stream())
 				.findFirst();
-
-		if (firstMatch.isPresent()) {
-			var mapping = firstMatch.get();
-			var handler = mapping.getMatchingHandler(route).get();
-			return handler.handle(request, response, callback);
+		if (firstMatch.isEmpty()) {
+			return false;
 		}
 
-		return false;
+		var handler = firstMatch.get();
+		var thread = Thread.currentThread();
+		var previousClassLoader = thread.getContextClassLoader();
+		try {
+			thread.setContextClassLoader(handler.getClass().getClassLoader());
+			return handler.handle(request, response, callback);
+		} finally {
+			thread.setContextClassLoader(previousClassLoader);
+		}
 	}
 
 	private boolean tryExtensionRoutes(Request request, Response response, Callback callback) throws Exception {

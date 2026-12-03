@@ -37,7 +37,7 @@ public class CMSServerExtension implements BeforeAllCallback, AutoCloseable {
     private final String serverHome;
 
     public CMSServerExtension() {
-        this(DEFAULT_SERVER_HOME);
+        this(System.getProperty("cms.test.home", DEFAULT_SERVER_HOME));
     }
 
     public CMSServerExtension(String serverHome) {

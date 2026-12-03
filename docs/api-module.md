@@ -1,10 +1,10 @@
 # Enable the read-only API for a site
 
-The built-in `api-module` provides HTTP endpoints for page content, collections, stored menus, navigation, and content queries. The API is currently experimental. These steps apply to one site under `hosts/<site>/`.
+The bundled `api-module` provides HTTP endpoints for page content, collections, stored menus, navigation, and content queries. The API is currently experimental. These steps apply to one site under `hosts/<site>/`.
 
 ## 1. Check the prerequisites
 
-The standard server build includes `api-module` and loads it as a system extension. You do not need to run `./server.sh module get api-module` or add it to `[modules].active` for a site. If you build your own server distribution, include `api-module` as a dependency or JAR on the server classpath.
+The standard distribution ships `api-module` under `modules/api-module`. Add `"api-module"` to the existing `[modules].active` list and set `[api].enabled` to `true`. For other installations, extract `api-module-bin.zip` into `modules/api-module` first.
 
 ## 2. Enable the API
 

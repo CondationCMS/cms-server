@@ -34,7 +34,6 @@ import com.condation.cms.api.ServerProperties;
 import com.condation.cms.api.SiteProperties;
 import com.condation.cms.api.cache.CacheManager;
 import com.condation.cms.api.cache.ICache;
-import com.condation.cms.api.configuration.Configuration;
 import com.condation.cms.api.injector.Injector;
 import com.condation.cms.api.theme.Theme;
 import com.condation.cms.content.CollectionResolver;
@@ -95,7 +94,7 @@ public class SiteHandlerModule implements com.condation.cms.api.injector.Module 
 		injector.register(APIHandler.class,
 				i -> new APIHandler(i.getInstance(ModuleManager.class))).singleton();
 		injector.register(PreviewFilter.class,
-				i -> new PreviewFilter(i.getInstance(Configuration.class))).singleton();
+				i -> new PreviewFilter(i.getInstance(ModuleManager.class))).singleton();
 		injector.register(JettyAuthenticationHandler.class,
 				i -> provide(() -> authHandler(i.getInstance(CacheManager.class), i.getInstance(UserService.class),
 						i.getInstance(AuthService.class)))).singleton();

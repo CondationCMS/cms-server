@@ -40,7 +40,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 @ExtendWith(CMSServerExtension.class)
 class ApiEndpointsE2ETest {
 
-	private static final String BASE_URL = "http://localhost:2020/api/v1";
+	private static final String SERVER_URL = System.getProperty("cms.test.baseUrl", "http://localhost:2020");
+	private static final String BASE_URL = SERVER_URL + "/api/v1";
 	private static final HttpClient CLIENT = HttpClient.newHttpClient();
 
 	@Test
@@ -112,6 +113,43 @@ class ApiEndpointsE2ETest {
 		response = get("/navigation/?start=.&depth=1");
 		assertThat(response.statusCode()).isEqualTo(200);
 		assertThat(json(response).getAsJsonArray("nodes")).isNotEmpty();
+	}
+
+	@Test
+	void sharedApiEndpointFromAnotherModuleIsAvailable() throws Exception {
+		var response = getFromServer("/api/test-api");
+		assertThat(response.statusCode()).isEqualTo(200);
+		assertThat(response.body()).isEqualTo("CondationCMS test api");
+	}
+
+	@Test
+	void managerAssetsAreServedOnTheSiteWithTheUiModule() throws Exception {
+		var asset = "/manager/public/manager-login.js";
+		for (var sitePath : List.of("", "/de")) {
+			var response = getFromServer(sitePath + asset);
+			assertThat(response.statusCode()).as(sitePath + asset).isEqualTo(200);
+			assertThat(response.headers().firstValue("Content-Type").orElseThrow()).contains("javascript");
+			assertThat(response.body()).contains("login");
+		}
+	}
+
+	@Test
+	void managerLoginRendersFromTheUiModule() throws Exception {
+		for (var sitePath : List.of("", "/de")) {
+			var path = sitePath + "/manager/login";
+			var response = getFromServer(path);
+			assertThat(response.statusCode()).as(path).isEqualTo(200);
+			assertThat(response.body())
+					.contains("id=\"loginForm\"", sitePath + "/manager/public/manager-login.js")
+					.doesNotContainPattern("<button\\b[^>]*id=\"signInButton\"[^>]*\\bdisabled\\b");
+		}
+	}
+
+	private static HttpResponse<String> getFromServer(String path) throws Exception {
+		var request = HttpRequest.newBuilder(URI.create(SERVER_URL + path))
+				.timeout(Duration.ofSeconds(20))
+				.GET().build();
+		return CLIENT.send(request, HttpResponse.BodyHandlers.ofString());
 	}
 
 	private static List<String> ids(JsonArray values) {

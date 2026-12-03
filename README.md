@@ -110,7 +110,7 @@ for a site after changing its index configuration:
 
 Detailed information about installing, configuring, using, and extending CondationCMS is available in the official [CondationCMS documentation](https://condation.com/documentation).
 
-For the built-in read-only HTTP API, see [API activation and configuration](docs/api-module.md).
+See [API activation and configuration](docs/api-module.md) for the read-only HTTP API and [core module development](modules/README.md) for the Maven build and shared Java APIs.
 
 ## License
 

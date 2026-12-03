@@ -1,0 +1,21 @@
+# Core modules
+
+The `ui-module` and `api-module` projects use the CMS module archetype layout. Each has an `api` project for its shared Java contracts and a `module` project that builds a module ZIP.
+
+Build and extract both modules into `test-server/modules` from the repository root.
+
+```sh
+mvn -pl ":ui-module,:api-module" -am -Pdev package
+```
+
+The ZIPs are in each `module/target` directory. The server distribution built with `-Pdist` also includes both modules. Run the integration tests with `mvn -pl integration-tests -am package`. They use a server home under `integration-tests/target/test-server` with the module ZIPs produced by the reactor.
+
+For an offline test run with Chromium already installed by Playwright, set `PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1`. If the browser cache is in a custom location, set `PLAYWRIGHT_BROWSERS_PATH` to that directory.
+
+Add the relevant module ID to the existing `[modules].active` list in `site.toml`. Enable the manager with `[ui].managerEnabled = true` and the HTTP API with `[api].enabled = true`. Restart the server after changing the active modules.
+
+A Java module that contributes manager actions, apps, localization, or RPC methods declares `com.condation.cms.modules:ui-module-api` with Maven scope `provided` and `api.imports=ui-module` in `module.properties`. For HTTP endpoints, use `com.condation.cms.modules:api-module-api` with scope `provided` and `api.imports=api-module`. Extend `com.condation.cms.api.extensions.http.APIHandlerExtensionPoint` and register your routes relative to `/api`.
+
+The shared content schema lives in `cms-api`. Java modules use `com.condation.cms.api.ui.elements.ContentTypes` and its content type, form, and field definitions with the `system/contentTypes/register` hook. The manager and the HTTP API read the same definitions, including the HTTP field selection in `ApiDefinition`.
+
+Use `@Extension(requires = "ui-module", value = ...)` or `@Extension(requires = "api-module", value = ...)` for an optional integration. Activate the provider and consumer on the same site. The `example-module` shows both integrations.

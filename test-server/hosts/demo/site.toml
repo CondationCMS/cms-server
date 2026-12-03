@@ -14,7 +14,7 @@ group = "demo"
 
 # modules to load for this site
 [modules]
-active = ["example-module"]         # list of active modules for this site
+active = ["api-module", "example-module", "ui-module"]         # list of active modules for this site
 
 
 [index.fields.location]

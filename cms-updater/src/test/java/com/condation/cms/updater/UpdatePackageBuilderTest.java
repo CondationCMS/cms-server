@@ -42,6 +42,11 @@ class UpdatePackageBuilderTest {
         Files.writeString(home.resolve("cms-server-8.5.0.jar"), "server");
         Files.writeString(home.resolve("lib/one.jar"), "one");
         Files.writeString(home.resolve("lib/two.jar"), "two");
+        Path coreModule = Files.createDirectories(home.resolve("modules/ui-module/libs")).getParent();
+        Files.writeString(coreModule.resolve("module.properties"), "id=ui-module");
+        Files.writeString(coreModule.resolve("libs/ui-module.jar"), "module");
+        Path otherModule = Files.createDirectories(home.resolve("modules/third-party"));
+        Files.writeString(otherModule.resolve("module.properties"), "id=third-party");
         Path scripts = Files.createDirectory(temporary.resolve("scripts"));
         Files.writeString(scripts.resolve("server.sh"), "#!/bin/sh\n");
         Path output = temporary.resolve("release/condationcms-update-8.5.0.zip");
@@ -52,12 +57,14 @@ class UpdatePackageBuilderTest {
             var manifest = new Gson().fromJson(new String(zip.getInputStream(zip.getEntry("manifest.json")).readAllBytes()), UpdateManifest.class);
             assertEquals("8.5.0", manifest.version());
             assertEquals("8.2.0", manifest.minimumVersion());
-            assertEquals(java.util.List.of("lib"), manifest.replaceDirectories());
+            assertEquals(java.util.List.of("lib", "modules/ui-module/libs"), manifest.replaceDirectories());
             assertEquals(java.util.List.of("cms-server-*.jar"), manifest.removePatterns());
-            assertEquals(4, manifest.files().size());
+            assertEquals(6, manifest.files().size());
             assertNotNull(zip.getEntry("files/lib/one.jar"));
             assertNotNull(zip.getEntry("files/lib/two.jar"));
             assertNotNull(zip.getEntry("files/server.sh"));
+            assertNotNull(zip.getEntry("files/modules/ui-module/module.properties"));
+            assertNotNull(zip.getEntry("files/modules/ui-module/libs/ui-module.jar"));
             assertTrue(manifest.files().stream().allMatch(file -> file.sha256().matches("[0-9a-f]{64}")));
         }
     }

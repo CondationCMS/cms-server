@@ -36,8 +36,8 @@ import java.util.Map;
  * @author thmar
  */
 @Extensions({
-	@Extension(UIActionsExtensionPoint.class),
-	@Extension(UIScriptActionSourceExtension.class)
+	@Extension(value = UIActionsExtensionPoint.class, requires = "ui-module"),
+	@Extension(value = UIScriptActionSourceExtension.class, requires = "ui-module")
 })
 public class ExampleUiScriptActionSourceExtension extends AbstractExtensionPoint implements UIScriptActionSourceExtension, UIActionsExtensionPoint {
 

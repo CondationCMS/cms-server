@@ -23,8 +23,7 @@ package com.condation.cms.server.handler.http;
 
 import com.condation.cms.api.Constants;
 import com.condation.cms.api.configuration.configs.SiteConfiguration;
-import com.condation.cms.api.extensions.http.APIHandlerExtensionPoint;
-import com.condation.cms.api.extensions.http.HttpHandler;
+import com.condation.cms.api.extensions.HttpRoutesExtensionPoint;
 import com.condation.cms.api.feature.features.ConfigurationFeature;
 
 import com.condation.cms.api.request.RequestContext;
@@ -88,21 +87,19 @@ public class APIHandler extends AbstractHandler {
 
     private boolean handleModuleRoute(Request request, Response response, Callback callback) throws Exception {
 
-        String apiRoute = getApiRoute(request);
-        var method = request.getMethod();
+        var apiModule = moduleManager.module("api-module");
+        if (apiModule == null) {
+            return false;
+        }
 
-        Optional<HttpHandler> firstMatch = moduleManager.extensions(APIHandlerExtensionPoint.class)
-                .stream()
-                .map(APIHandlerExtensionPoint::getMapping)
-                .map(mapping -> mapping.getMatchingHandler(apiRoute, method))
+        String route = "/" + RequestUtil.getContentPath(request);
+        var handler = apiModule.extensions(HttpRoutesExtensionPoint.class).stream()
+                .map(HttpRoutesExtensionPoint::getMapping)
+                .map(mapping -> mapping.getMatchingHandler(route))
                 .flatMap(Optional::stream)
                 .findFirst();
 
-        if (firstMatch.isPresent()) {
-            return firstMatch.get().handle(request, response, callback);
-        }
-
-        return false;
+        return handler.isPresent() && handler.get().handle(request, response, callback);
     }
 
     private boolean handleExtensionRoute(Request request, Response response, Callback callback) throws Exception {

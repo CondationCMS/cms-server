@@ -13,7 +13,6 @@ active = ["ui-module"]
 
 [ui]
 force2fa = false
-managerEnabled = true
 
 [ui.2fa]
 mail_from = "noreply@localhost.de"

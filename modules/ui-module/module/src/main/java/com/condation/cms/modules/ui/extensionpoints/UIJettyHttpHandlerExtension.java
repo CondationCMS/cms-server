@@ -23,11 +23,9 @@ package com.condation.cms.modules.ui.extensionpoints;
 import com.condation.cms.api.Constants;
 import com.condation.cms.api.cache.CacheManager;
 import com.condation.cms.api.cache.ICache;
-import com.condation.cms.api.configuration.configs.SiteConfiguration;
 import com.condation.cms.api.extensions.HttpRoutesExtensionPoint;
 import com.condation.cms.api.extensions.Mapping;
 import com.condation.cms.api.feature.features.CacheManagerFeature;
-import com.condation.cms.api.feature.features.ConfigurationFeature;
 import com.condation.cms.api.feature.features.DBFeature;
 import com.condation.cms.api.feature.features.HookSystemFeature;
 import com.condation.cms.api.feature.features.ModuleManagerFeature;
@@ -133,11 +131,6 @@ public class UIJettyHttpHandlerExtension extends HttpRoutesExtensionPoint {
 	public Mapping getMapping() {
 
 		Mapping mapping = new Mapping();
-
-		var siteProperties = getContext().get(ConfigurationFeature.class).configuration().get(SiteConfiguration.class).siteProperties();
-		if (!siteProperties.ui().managerEnabled()) {
-			return mapping;
-		}
 
 		var hookSystem = getRequestContext().get(HookSystemFeature.class).hookSystem();
 		var moduleManager = getContext().get(ModuleManagerFeature.class).moduleManager();

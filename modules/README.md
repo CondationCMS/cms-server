@@ -12,7 +12,7 @@ The ZIPs are in each `module/target` directory. The server distribution built wi
 
 For an offline test run with Chromium already installed by Playwright, set `PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1`. If the browser cache is in a custom location, set `PLAYWRIGHT_BROWSERS_PATH` to that directory.
 
-Add the relevant module ID to the existing `[modules].active` list in `site.toml`. Enable the manager with `[ui].managerEnabled = true` and the HTTP API with `[api].enabled = true`. Restart the server after changing the active modules.
+Add `ui-module` to the site's `[modules].active` list to enable the manager. Add `api-module` to enable the HTTP API, including JavaScript API routes. List modules that should only run in a particular environment in `site-<env>.toml`. These are added to the modules in `site.toml`. Restart the server after changing the active modules. The `[ui]` settings still configure manager behavior such as two-factor authentication.
 
 A Java module that contributes manager actions, apps, localization, or RPC methods declares `com.condation.cms.modules:ui-module-api` with Maven scope `provided` and `api.imports=ui-module` in `module.properties`. For HTTP endpoints, use `com.condation.cms.modules:api-module-api` with scope `provided` and `api.imports=api-module`. Extend `com.condation.cms.api.extensions.http.APIHandlerExtensionPoint` and register your routes relative to `/api`.
 

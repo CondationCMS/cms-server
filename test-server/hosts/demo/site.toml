@@ -5,16 +5,13 @@ locale = "en_US"
 theme = "demo"
 context_path = "/"
 
-[api]
-enabled = true
-
 [multisite]
 group = "demo"
 
 
 # modules to load for this site
 [modules]
-active = ["api-module", "example-module", "ui-module"]         # list of active modules for this site
+active = ["api-module", "example-module"]         # list of active modules for this site
 
 
 [index.fields.location]

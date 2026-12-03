@@ -27,6 +27,4 @@ package com.condation.cms.api;
  */
 public interface UIProperties {
 	boolean force2fa();
-	
-	boolean managerEnabled ();
 }

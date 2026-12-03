@@ -2,24 +2,24 @@
 
 The bundled `api-module` provides HTTP endpoints for page content, collections, stored menus, navigation, and content queries. The API is currently experimental. These steps apply to one site under `hosts/<site>/`.
 
-## 1. Check the prerequisites
+## 1. Install the module
 
-The standard distribution ships `api-module` under `modules/api-module`. Add `"api-module"` to the existing `[modules].active` list and set `[api].enabled` to `true`. For other installations, extract `api-module-bin.zip` into `modules/api-module` first.
+The standard distribution ships `api-module` under `modules/api-module`. For other installations, extract `api-module-bin.zip` into `modules/api-module`.
 
-## 2. Enable the API
+## 2. Activate the module
 
-Add the following section to `hosts/<site>/site.toml`:
+Add `"api-module"` to the existing `[modules].active` list in `hosts/<site>/site.toml`:
 
 ```toml
-[api]
-enabled = true
+[modules]
+active = ["api-module"]
 ```
 
-`api.enabled` defaults to `false`. The `path` and `_links` fields in content responses are outside the configurable `data` object.
+Keep the other module IDs already active for the site. The active API module enables the built-in endpoints and JavaScript routes registered with `system/server/api/route`. The `path` and `_links` fields in content responses are outside the configurable `data` object.
 
-The test server's demo site already has this setting in `test-server/hosts/demo/site.toml`. Its page and collection field lists are defined in `test-server/themes/demo/extensions/theme.manager.js`.
+The test server's demo site already activates the module. Its page and collection field lists are defined in `test-server/themes/demo/extensions/theme.manager.js`.
 
-To enable the API only in one environment, put the `[api]` section in `site-<env>.toml` instead. For example, use `hosts/<site>/site-dev.toml` when `server.toml` contains `env = "dev"`. The environment-specific file is loaded after `site.toml`.
+To activate the module only in one environment, list it under `[modules].active` in `site-<env>.toml`. This list adds to the modules in `site.toml`.
 
 ## 3. Select public metadata fields in the content type hook
 

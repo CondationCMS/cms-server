@@ -116,6 +116,11 @@ class ApiEndpointsE2ETest {
 	}
 
 	@Test
+	void apiIsUnavailableOnASiteWithoutTheApiModule() throws Exception {
+		assertThat(getFromServer("/de/api/v1/content/").statusCode()).isEqualTo(404);
+	}
+
+	@Test
 	void sharedApiEndpointFromAnotherModuleIsAvailable() throws Exception {
 		var response = getFromServer("/api/test-api");
 		assertThat(response.statusCode()).isEqualTo(200);

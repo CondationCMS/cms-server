@@ -48,6 +48,11 @@ public record SiteDescriptor(
 	}
 
 	public static SiteDescriptor from(SiteProperties properties) {
+		var modules = properties.activeModules();
+		return from(properties, modules, modules != null && modules.contains("ui-module"));
+	}
+
+	static SiteDescriptor from(SiteProperties properties, List<String> modules, boolean manager) {
 		var multisite = properties.multisite();
 		return new SiteDescriptor(
 				properties.id(),
@@ -56,8 +61,8 @@ public record SiteDescriptor(
 				properties.baseUrl(),
 				properties.contextPath(),
 				properties.hostnames(),
-				properties.activeModules(),
-				properties.ui().managerEnabled(),
+				modules,
+				manager,
 				multisite.attributes());
 	}
 

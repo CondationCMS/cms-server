@@ -1,7 +1,4 @@
 hostname = [ "localhost5" ]
 
-[api]
-enabled = true
-
 [cache]
 content = false

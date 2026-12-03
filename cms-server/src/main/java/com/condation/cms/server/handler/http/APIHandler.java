@@ -22,18 +22,15 @@ package com.condation.cms.server.handler.http;
  */
 
 import com.condation.cms.api.Constants;
-import com.condation.cms.api.configuration.configs.SiteConfiguration;
 import com.condation.cms.api.extensions.HttpRoutesExtensionPoint;
-import com.condation.cms.api.feature.features.ConfigurationFeature;
-
 import com.condation.cms.api.request.RequestContext;
 import com.condation.cms.api.utils.RequestUtil;
 import com.condation.cms.extensions.HttpHandlerExtension;
 import com.condation.cms.extensions.http.JettyHttpHandlerWrapper;
 import com.condation.cms.hooksystem.extensions.ServerHooks;
 import com.condation.cms.server.handler.AbstractHandler;
+import com.condation.modules.api.Module;
 import com.condation.modules.api.ModuleManager;
-
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -53,26 +50,19 @@ public class APIHandler extends AbstractHandler {
 
     private final ModuleManager moduleManager;
 
-	private boolean isApiActivated (Request request) {
-		var requestContext = (RequestContext) request.getAttribute(Constants.REQUEST_CONTEXT_ATTRIBUTE_NAME);
-		var siteProperties = requestContext.get(ConfigurationFeature.class).configuration().get(SiteConfiguration.class).siteProperties();
-		
-		return siteProperties.getOrDefault("api.enabled", Boolean.FALSE);
-	}
-	
     @Override
     public boolean handle(Request request, Response response, Callback callback) throws Exception {
-		
-		if (!isApiActivated(request)) {
-			return false;
-		}
-		
+        var apiModule = moduleManager.module("api-module");
+        if (apiModule == null) {
+            return false;
+        }
+
         try {
             if (handleExtensionRoute(request, response, callback)) {
                 return true;
             }
 
-            if (handleModuleRoute(request, response, callback)) {
+            if (handleModuleRoute(apiModule, request, response, callback)) {
                 return true;
             }
 
@@ -80,18 +70,12 @@ public class APIHandler extends AbstractHandler {
             return true;
         } catch (Exception e) {
             log.error(null, e);
-			callback.failed(e);
-			return true;
+            callback.failed(e);
+            return true;
         }
     }
 
-    private boolean handleModuleRoute(Request request, Response response, Callback callback) throws Exception {
-
-        var apiModule = moduleManager.module("api-module");
-        if (apiModule == null) {
-            return false;
-        }
-
+    private boolean handleModuleRoute(Module apiModule, Request request, Response response, Callback callback) throws Exception {
         String route = "/" + RequestUtil.getContentPath(request);
         var handler = apiModule.extensions(HttpRoutesExtensionPoint.class).stream()
                 .map(HttpRoutesExtensionPoint::getMapping)

@@ -28,6 +28,16 @@
             <scope>provided</scope>
         </dependency>
         <dependency>
+            <groupId>com.condation.cms</groupId>
+            <artifactId>cms-extensions</artifactId>
+            <scope>provided</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.condation.cms</groupId>
+            <artifactId>cms-hooksystem</artifactId>
+            <scope>provided</scope>
+        </dependency>
+        <dependency>
             <groupId>com.condation.modules.framework</groupId>
             <artifactId>modules-api</artifactId>
             <scope>provided</scope>

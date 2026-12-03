@@ -8,7 +8,7 @@ Build and extract both modules into `test-server/modules` from the repository ro
 mvn -pl ":ui-module,:api-module" -am -Pdev package
 ```
 
-The ZIPs are in each `module/target` directory. The server distribution built with `-Pdist` also includes both modules. Run the integration tests with `mvn -pl integration-tests -am package`. They use a server home under `integration-tests/target/test-server` with the module ZIPs produced by the reactor.
+The ZIPs are in each `module/target` directory. The server distribution built with `-Pdist` also includes both modules. Run the integration tests with `mvn -pl integration-tests -am clean install` so they unpack the freshly built module ZIPs into `integration-tests/target/test-server`.
 
 For an offline test run with Chromium already installed by Playwright, set `PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1`. If the browser cache is in a custom location, set `PLAYWRIGHT_BROWSERS_PATH` to that directory.
 

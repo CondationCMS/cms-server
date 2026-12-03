@@ -15,7 +15,7 @@ Add `"api-module"` to the existing `[modules].active` list in `hosts/<site>/site
 active = ["api-module"]
 ```
 
-Keep the other module IDs already active for the site. The active API module enables the built-in endpoints and JavaScript routes registered with `system/server/api/route`. The `path` and `_links` fields in content responses are outside the configurable `data` object.
+Keep the other module IDs already active for the site. The API module registers `/api/*` through the site's standard module routing and serves the built-in endpoints and JavaScript routes registered with `system/server/api/route`. The server applies the site's HTTP authentication rules before dispatching requests to the module. The `path` and `_links` fields in content responses are outside the configurable `data` object.
 
 The test server's demo site already activates the module. Its page and collection field lists are defined in `test-server/themes/demo/extensions/theme.manager.js`.
 

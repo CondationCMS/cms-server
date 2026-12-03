@@ -80,7 +80,6 @@ import com.condation.cms.server.handler.content.JettyContentHandler;
 import com.condation.cms.server.handler.content.JettyTaxonomyHandler;
 import com.condation.cms.server.handler.content.JettyViewHandler;
 import com.condation.cms.server.handler.extensions.JettyHttpHandlerExtensionHandler;
-import com.condation.cms.server.handler.http.APIHandler;
 import com.condation.cms.server.handler.http.RoutesHandler;
 import com.condation.cms.server.handler.media.JettyMediaHandler;
 import com.condation.cms.server.handler.module.JettyModuleHandler;
@@ -297,14 +296,6 @@ public class VHost {
 				)
         );
 
-        pathMappingsHandler.addMapping(
-                PathSpec.from("/" + APIHandler.PATH + "/*"),
-                requestContextFilter(
-						instrument("api", createAPIHandler()), 
-						injector
-				)
-        );
-
         var realtimeEndpoints = new RealtimeEndpointScanner()
                 .scan(injector.getInstance(ModuleManager.class).extensions(RealtimeExtensionPoint.class));
         log.debug("Registered realtime endpoints for {}: {}", siteId,
@@ -362,18 +353,6 @@ public class VHost {
         hostHandler = logContextHandler;
 
         return new RequestMetricsFilter(hostHandler, siteId, injector.getInstance(MeterRegistry.class));
-    }
-
-    private Handler createAPIHandler() {
-        var authHandler = injector.getInstance(JettyAuthenticationHandler.class);
-        var initContextHandler = injector.getInstance(InitRequestContextFilter.class);
-        var apiHandler = injector.getInstance(APIHandler.class);
-        var handlerSequence = new Handler.Sequence(
-                authHandler,
-                initContextHandler,
-                apiHandler
-        );
-        return handlerSequence;
     }
 
     private Handler createExtensionHandler() {

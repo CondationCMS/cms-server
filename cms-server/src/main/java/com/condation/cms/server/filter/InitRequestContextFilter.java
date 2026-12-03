@@ -22,6 +22,7 @@ package com.condation.cms.server.filter;
  */
 import com.condation.cms.api.Constants;
 import com.condation.cms.api.feature.Feature;
+import com.condation.cms.api.feature.features.AuthFeature;
 import com.condation.cms.api.request.RequestContext;
 import com.condation.cms.request.RequestContextFactory;
 import lombok.extern.slf4j.Slf4j;
@@ -47,6 +48,10 @@ public class InitRequestContextFilter extends Handler.Abstract {
 	@Override
 	public boolean handle(final Request httpRequest, final Response rspns, final Callback clbck) throws Exception {
 		var requestContext = (RequestContext) httpRequest.getAttribute(Constants.REQUEST_CONTEXT_ATTRIBUTE_NAME);
+		// The site may create a fresh context after HTTP authentication has run.
+		if (httpRequest.getAttribute(AuthFeature.class.getName()) instanceof AuthFeature auth) {
+			requestContext.add(AuthFeature.class, auth);
+		}
 
 		if (requestContext.has(AlreadyInitialized.class)) {
 			return false;

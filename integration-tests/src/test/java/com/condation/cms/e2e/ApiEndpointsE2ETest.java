@@ -21,6 +21,9 @@ package com.condation.cms.e2e;
  * #L%
  */
 
+import com.condation.cms.api.utils.ServerUtil;
+import com.condation.cms.auth.services.Realm;
+import com.condation.cms.auth.services.UserService;
 import com.condation.cms.test.e2e.CMSServerExtension;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
@@ -29,9 +32,12 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.Base64;
 import java.util.List;
+import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 
@@ -118,6 +124,42 @@ class ApiEndpointsE2ETest {
 	@Test
 	void apiIsUnavailableOnASiteWithoutTheApiModule() throws Exception {
 		assertThat(getFromServer("/de/api/v1/content/").statusCode()).isEqualTo(404);
+		assertThat(getFromServer("/de/api/ext-route").statusCode()).isEqualTo(404);
+	}
+
+	@Test
+	void apiModuleServesJavaScriptRoutes() throws Exception {
+		var response = getFromServer("/api/ext-route");
+		assertThat(response.statusCode()).isEqualTo(200);
+		assertThat(response.body()).isEqualTo("Hello from a JavaScript API route");
+		assertThat(getFromServer("/api/unknown-route").statusCode()).isEqualTo(404);
+	}
+
+	@Test
+	void apiRouteUsesSiteHttpAuthentication() throws Exception {
+		var path = "/api/ext-route/private";
+		var response = getFromServer(path);
+		assertThat(response.statusCode()).isEqualTo(401);
+		assertThat(response.headers().firstValue("WWW-Authenticate"))
+				.hasValue("Basic realm=\"users\"");
+
+		var users = new UserService(ServerUtil.getHome());
+		var realm = Realm.of("users");
+		var username = "api-routing-" + UUID.randomUUID();
+		var password = UUID.randomUUID().toString();
+		users.addUser(realm, username, password, new String[] {"manager"});
+		try {
+			var credentials = Base64.getEncoder().encodeToString((username + ":" + password).getBytes(StandardCharsets.UTF_8));
+			var request = HttpRequest.newBuilder(URI.create(SERVER_URL + path))
+					.timeout(Duration.ofSeconds(20))
+					.header("Authorization", "Basic " + credentials)
+					.GET().build();
+			var authenticated = CLIENT.send(request, HttpResponse.BodyHandlers.ofString());
+			assertThat(authenticated.statusCode()).isEqualTo(200);
+			assertThat(authenticated.body()).isEqualTo(username);
+		} finally {
+			users.removeUser(realm, username);
+		}
 	}
 
 	@Test

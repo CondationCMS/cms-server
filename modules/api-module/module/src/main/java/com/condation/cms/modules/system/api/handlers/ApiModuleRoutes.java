@@ -21,13 +21,18 @@ package com.condation.cms.modules.system.api.handlers;
  * #L%
  */
 
+import com.condation.cms.api.Constants;
 import com.condation.cms.api.extensions.HttpRoutesExtensionPoint;
 import com.condation.cms.api.extensions.Mapping;
 import com.condation.cms.api.extensions.http.APIHandlerExtensionPoint;
 import com.condation.cms.api.feature.features.ModuleManagerFeature;
+import com.condation.cms.api.request.RequestContext;
 import com.condation.cms.api.utils.RequestUtil;
+import com.condation.cms.extensions.http.JettyHttpHandlerWrapper;
+import com.condation.cms.hooksystem.extensions.ServerHooks;
 import com.condation.modules.api.annotation.Extension;
 import java.util.Optional;
+import org.eclipse.jetty.http.HttpStatus;
 import org.eclipse.jetty.http.pathmap.PathSpec;
 import org.eclipse.jetty.server.Request;
 import org.eclipse.jetty.server.Response;
@@ -47,7 +52,26 @@ public class ApiModuleRoutes extends HttpRoutesExtensionPoint {
 
 	private boolean handle(Request request, Response response, Callback callback) throws Exception {
 		String path = "/" + RequestUtil.getContentPath(request);
-		String route = path.length() == API_PREFIX.length() ? "/" : path.substring(API_PREFIX.length());
+		boolean barePrefix = path.equals(API_PREFIX);
+		String route = barePrefix ? "/" : path.substring(API_PREFIX.length());
+		// Keep the legacy hook lookup for requests to /api without a trailing slash.
+		String hookRoute = barePrefix ? request.getHttpURI().getPath() : route;
+		if (!handleHookRoute(hookRoute, request, response, callback)
+				&& !handleModuleRoute(route, request, response, callback)) {
+			Response.writeError(request, response, callback, HttpStatus.NOT_FOUND_404);
+		}
+		return true;
+	}
+
+	private boolean handleHookRoute(String route, Request request, Response response, Callback callback) throws Exception {
+		var requestContext = (RequestContext) request.getAttribute(Constants.REQUEST_CONTEXT_ATTRIBUTE_NAME);
+		var handler = requestContext.get(ServerHooks.class).getAPIRoutes()
+				.findHttpHandler(request.getMethod(), route);
+		return handler.isPresent()
+				&& new JettyHttpHandlerWrapper(handler.get().handler()).handle(request, response, callback);
+	}
+
+	private boolean handleModuleRoute(String route, Request request, Response response, Callback callback) throws Exception {
 		var handler = getContext().get(ModuleManagerFeature.class).moduleManager()
 				.extensions(APIHandlerExtensionPoint.class)
 				.stream()

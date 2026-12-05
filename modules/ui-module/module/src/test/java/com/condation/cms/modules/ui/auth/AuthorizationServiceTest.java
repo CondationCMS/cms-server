@@ -1,4 +1,4 @@
-package com.condation.cms.auth.services;
+package com.condation.cms.modules.ui.auth;
 
 /*-
  * #%L
@@ -22,16 +22,46 @@ package com.condation.cms.auth.services;
  */
 
 import com.condation.cms.api.auth.Permissions;
-import com.condation.cms.auth.permissions.Permission;
-import com.condation.cms.auth.permissions.PermissionRegistry;
+import com.condation.cms.api.ui.auth.UIPermissions;
+import com.condation.cms.api.ui.auth.Permission;
+import com.condation.cms.api.ui.auth.PermissionRegistry;
+import com.condation.cms.auth.services.User;
+import java.nio.file.Path;
+import java.util.Set;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Executors;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 class AuthorizationServiceTest {
 
     private AuthorizationService authorizationService;
+
+    @Test
+    void updatesFromTwoSitesPreserveBothRoles(@TempDir Path serverHome) throws Exception {
+        var firstSite = new RoleService(serverHome);
+        var secondSite = new RoleService(serverHome);
+        var firstRole = new Role("first", "First", Set.of(UIPermissions.CONTENT_EDIT));
+        var secondRole = new Role("second", "Second", Set.of(UIPermissions.CONTENT_EDIT));
+        var start = new CountDownLatch(1);
+        try (var executor = Executors.newVirtualThreadPerTaskExecutor()) {
+            var firstWrite = executor.submit(() -> {
+                start.await();
+                return firstSite.save(firstRole);
+            });
+            var secondWrite = executor.submit(() -> {
+                start.await();
+                return secondSite.save(secondRole);
+            });
+            start.countDown();
+            firstWrite.get();
+            secondWrite.get();
+        }
+        assertThat(firstSite.list()).contains(firstRole, secondRole);
+    }
 
     @BeforeEach
     void setUp() {
@@ -42,8 +72,8 @@ class AuthorizationServiceTest {
     void editorShouldHaveEditPermissionButNotPublishPermission() {
         User editor = new User("editor", "hash", new String[]{"editor"});
 
-        assertThat(authorizationService.hasPermission(editor, Permissions.CONTENT_EDIT)).isTrue();
-		assertThat(authorizationService.hasPermission(editor, Permissions.CACHE_INVALIDATE)).isFalse();
+        assertThat(authorizationService.hasPermission(editor, UIPermissions.CONTENT_EDIT)).isTrue();
+		assertThat(authorizationService.hasPermission(editor, UIPermissions.CACHE_INVALIDATE)).isFalse();
 		assertThat(authorizationService.hasPermission(editor, Permissions.WORKFLOW_EXECUTE)).isTrue();
 		assertThat(authorizationService.hasPermission(editor, Permissions.WORKFLOW_PUBLISH)).isFalse();
     }
@@ -52,9 +82,9 @@ class AuthorizationServiceTest {
     void managerShouldHaveEditAndPublishPermissions() {
         User manager = new User("manager", "hash", new String[]{"manager"});
 
-        assertThat(authorizationService.hasPermission(manager, Permissions.CONTENT_EDIT)).isTrue();
-        assertThat(authorizationService.hasPermission(manager, Permissions.CACHE_INVALIDATE)).isTrue();
-		assertThat(authorizationService.hasPermission(manager, Permissions.MENU_MANAGE)).isTrue();
+        assertThat(authorizationService.hasPermission(manager, UIPermissions.CONTENT_EDIT)).isTrue();
+        assertThat(authorizationService.hasPermission(manager, UIPermissions.CACHE_INVALIDATE)).isTrue();
+		assertThat(authorizationService.hasPermission(manager, UIPermissions.MENU_MANAGE)).isTrue();
 		assertThat(authorizationService.hasPermission(manager, Permissions.WORKFLOW_EXECUTE)).isTrue();
 		assertThat(authorizationService.hasPermission(manager, Permissions.WORKFLOW_PUBLISH)).isTrue();
     }
@@ -63,25 +93,25 @@ class AuthorizationServiceTest {
     void adminShouldHaveAllCorePermissions() {
         User admin = new User("admin", "hash", new String[]{"admin"});
 
-        assertThat(authorizationService.hasPermission(admin, Permissions.CONTENT_EDIT)).isTrue();
-        assertThat(authorizationService.hasPermission(admin, Permissions.CACHE_INVALIDATE)).isTrue();
-		assertThat(authorizationService.hasPermission(admin, Permissions.MENU_MANAGE)).isTrue();
+        assertThat(authorizationService.hasPermission(admin, UIPermissions.CONTENT_EDIT)).isTrue();
+        assertThat(authorizationService.hasPermission(admin, UIPermissions.CACHE_INVALIDATE)).isTrue();
+		assertThat(authorizationService.hasPermission(admin, UIPermissions.MENU_MANAGE)).isTrue();
     }
 
     @Test
     void hasAnyPermissionShouldWorkCorrectly() {
         User manager = new User("manager", "hash", new String[]{"manager"});
 
-        assertThat(authorizationService.hasAnyPermission(manager, Permissions.CACHE_INVALIDATE, Permissions.CONTENT_EDIT)).isTrue();
-        assertThat(authorizationService.hasAllPermissions(manager, Permissions.CACHE_INVALIDATE, "user.manage")).isFalse();
+        assertThat(authorizationService.hasAnyPermission(manager, UIPermissions.CACHE_INVALIDATE, UIPermissions.CONTENT_EDIT)).isTrue();
+        assertThat(authorizationService.hasAllPermissions(manager, UIPermissions.CACHE_INVALIDATE, "user.manage")).isFalse();
     }
 
     @Test
     void hasAllPermissionsShouldWorkCorrectly() {
         User admin = new User("admin", "hash", new String[]{"admin"});
 
-        assertThat(authorizationService.hasAllPermissions(admin, Permissions.CACHE_INVALIDATE, Permissions.CONTENT_EDIT)).isTrue();
-        assertThat(authorizationService.hasAllPermissions(admin, Permissions.CONTENT_EDIT, "unknown.permission")).isFalse();
+        assertThat(authorizationService.hasAllPermissions(admin, UIPermissions.CACHE_INVALIDATE, UIPermissions.CONTENT_EDIT)).isTrue();
+        assertThat(authorizationService.hasAllPermissions(admin, UIPermissions.CONTENT_EDIT, "unknown.permission")).isFalse();
     }
 
     @Test

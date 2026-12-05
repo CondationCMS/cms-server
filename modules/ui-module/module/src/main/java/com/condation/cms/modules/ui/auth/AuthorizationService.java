@@ -1,4 +1,4 @@
-package com.condation.cms.auth.services;
+package com.condation.cms.modules.ui.auth;
 
 /*-
  * #%L
@@ -21,6 +21,7 @@ package com.condation.cms.auth.services;
  * #L%
  */
 
+import com.condation.cms.auth.services.User;
 import java.io.IOException;
 import java.util.*;
 import java.util.stream.Collectors;

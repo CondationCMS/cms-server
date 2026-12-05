@@ -1,8 +1,0 @@
-POST http://localhost:1010/module/ui-module/command
-
-{
-    type: "test",
-    parameters: {
-        
-    }
-}

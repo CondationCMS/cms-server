@@ -61,9 +61,6 @@ import com.condation.cms.api.repository.ContentStore;
 import com.condation.cms.api.scheduler.CronJobContext;
 import com.condation.cms.api.template.TemplateEngine;
 import com.condation.cms.api.theme.Theme;
-import com.condation.cms.api.workflow.WFTransition;
-import com.condation.cms.api.workflow.Workflow;
-import com.condation.cms.api.workflow.WorkflowInstance;
 import com.condation.cms.auth.services.AuthService;
 import com.condation.cms.content.CollectionResolver;
 import com.condation.cms.content.ContentRenderer;
@@ -128,7 +125,7 @@ public class SiteModule implements com.condation.cms.api.injector.Module {
 				i -> new TaxonomyResolver(i.getInstance(ContentRenderer.class), i.getInstance(DB.class),
 						i.getInstance(ContentNodeMapper.class), i.getInstance(ContentRepository.class))).singleton();
 		injector.register(DefaultContentParser.class, _ -> new DefaultContentParser());
-		injector.register(Workflow.class, _ -> workflow()).singleton();
+		injector.register(WFStatusProvider.class, _ -> new DefaultWFStatusProvider()).singleton();
 		injector.register(Messaging.class, _ -> messaging()).singleton();
 		injector.register(ContentNodeMapper.class,
 				i -> contentNodeMapper(i.getInstance(ContentRepository.class))).singleton();
@@ -208,31 +205,6 @@ public class SiteModule implements com.condation.cms.api.injector.Module {
 		injector.register(VisitorContextService.class, _ -> visitorContextService()).eager();
 	}
 
-	public Workflow workflow () {
-		WorkflowInstance wf = new WorkflowInstance("release", "Release", new DefaultWFStatusProvider());
-		
-				wf.addTransition(new WFTransition(
-				"publish",
-				"Publish",
-                "Sets the state of the node to published",
-				"published",
-				(node) -> node.data().put("status", DefaultWFStatusProvider.STATUS_PUBLISHED),
-				(node) -> node.data().getOrDefault("status", DefaultWFStatusProvider.STATUS_DRAFT).equals(DefaultWFStatusProvider.STATUS_DRAFT),
-				java.util.Set.of(com.condation.cms.api.auth.Permissions.WORKFLOW_PUBLISH)
-		));
-
-		wf.addTransition(new WFTransition(
-				"unpublish",
-				"Unpublish",
-                "Sets the state of the node to draft",
-				"draft",
-				(node) -> node.data().put("status", DefaultWFStatusProvider.STATUS_DRAFT),
-				(node) -> node.data().getOrDefault("status", DefaultWFStatusProvider.STATUS_DRAFT).equals(DefaultWFStatusProvider.STATUS_PUBLISHED)
-		));
-		
-		return wf;
-	}
-	
 	public Messaging messaging () {
 		return new DefaultMessaging(this.siteId);
 	}

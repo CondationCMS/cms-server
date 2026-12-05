@@ -1,4 +1,4 @@
-package com.condation.cms.auth.services;
+package com.condation.cms.modules.ui.auth;
 
 /*-
  * #%L
@@ -23,6 +23,7 @@ package com.condation.cms.auth.services;
 
 import com.condation.cms.api.auth.Permissions;
 import com.condation.cms.api.workflow.WFTransition;
+import com.condation.cms.auth.services.User;
 import java.util.List;
 
 /** Applies the common workflow permission and transition-specific permissions. */

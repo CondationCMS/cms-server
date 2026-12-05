@@ -26,8 +26,8 @@ import com.condation.cms.api.db.ContentNode;
 import com.condation.cms.api.db.ContentQuery;
 import com.condation.cms.api.db.NodeVisibility;
 import com.condation.cms.api.feature.features.WorkflowFeature;
+import com.condation.cms.api.feature.features.WorkflowStatusFeature;
 import com.condation.cms.api.request.RequestContext;
-import com.condation.cms.api.request.RequestContextScope;
 import java.util.Calendar;
 import java.util.Map;
 import java.util.Optional;
@@ -42,6 +42,18 @@ import static org.mockito.Mockito.when;
  * @author thorstenmarx
  */
 public class DefaultWFStatusProviderTest {
+
+	@Test
+	void explicitStatusProviderTakesPrecedenceOverTheLegacyWorkflowFeature() {
+		var context = new RequestContext();
+		var legacy = mock(WFStatusProvider.class);
+		context.add(WorkflowFeature.class, new WorkflowFeature(new WorkflowInstance("legacy", "Legacy", legacy)));
+		Assertions.assertThat(WorkflowStatusFeature.resolve(context)).isSameAs(legacy);
+
+		var current = new DefaultWFStatusProvider();
+		context.add(WorkflowStatusFeature.class, new WorkflowStatusFeature(current));
+		Assertions.assertThat(WorkflowStatusFeature.resolve(context)).isSameAs(current);
+	}
 
 	@Test
 	void publishedQueryUsesWorkflowStatusSemantics() {

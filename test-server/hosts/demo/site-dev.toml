@@ -10,7 +10,6 @@ active = ["ui-module"]
 force2fa = false                    # force 2fa for all users
 
 [ui.2fa]
-mail_from = "noreply@localhost.de"
 mail_sender = "CondationCMS"
 mail_title = "CondationCMS: your login code"
 mail_message = '''

@@ -21,7 +21,7 @@ package com.condation.cms.modules.ui.extensionpoints;
  * #L%
  */
 
-import com.condation.cms.api.auth.Permissions;
+import com.condation.cms.api.ui.auth.UIPermissions;
 import com.condation.cms.api.extensions.AbstractExtensionPoint;
 import com.condation.cms.api.ui.annotations.App;
 import com.condation.cms.api.ui.annotations.ScriptAction;
@@ -37,7 +37,7 @@ public class AccessManagerAppExtension extends AbstractExtensionPoint implements
 			id = "role-manager",
 			title = "Roles",
 			icon = "/manager/public/apps/role-manager.svg",
-			permissions = Permissions.ROLE_MANAGE)
+			permissions = UIPermissions.ROLE_MANAGE)
 	@ShortCut(section = "Apps")
 	@ScriptAction(module = "/manager/actions/access/manage-roles")
 	public void manageRoles() {
@@ -48,7 +48,7 @@ public class AccessManagerAppExtension extends AbstractExtensionPoint implements
 			id = "user-manager",
 			title = "Users",
 			icon = "/manager/public/apps/user-manager.svg",
-			permissions = Permissions.USER_MANAGE)
+			permissions = UIPermissions.USER_MANAGE)
 	@ShortCut(section = "Apps")
 	@ScriptAction(module = "/manager/actions/access/manage-users")
 	public void manageUsers() {

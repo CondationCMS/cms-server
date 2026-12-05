@@ -1,8 +1,8 @@
-package com.condation.cms.test;
+package com.condation.cms.modules.ui.auth;
 
 /*-
  * #%L
- * CMS Test Framework
+ * CMS Auth
  * %%
  * Copyright (C) 2023 - 2026 CondationCMS
  * %%
@@ -21,25 +21,13 @@ package com.condation.cms.test;
  * #L%
  */
 
-import com.condation.cms.api.UIProperties;
+import java.util.Set;
 
-/**
- *
- * @author thorstenmarx
- */
-public class TestUiProperties implements UIProperties {
-
-	private boolean force2Fa;
-
-	public TestUiProperties() {
+/** A named collection of permission keys. */
+public record Role(String id, String name, Set<String> permissions) {
+	public Role {
+		id = id == null ? "" : id.trim().toLowerCase();
+		name = name == null || name.isBlank() ? id : name.trim();
+		permissions = permissions == null ? Set.of() : Set.copyOf(permissions);
 	}
-
-	public TestUiProperties(boolean force2Fa) {
-		this.force2Fa = force2Fa;
-	}
-	@Override
-	public boolean force2fa() {
-		return force2Fa;
-	}
-
 }

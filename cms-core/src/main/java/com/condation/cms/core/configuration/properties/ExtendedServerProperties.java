@@ -110,10 +110,6 @@ public class ExtendedServerProperties implements ServerProperties {
 		return (List<String>) configuration.getOrDefault("urls.extensions", Collections.emptyList());
 	}
 	
-	@Override
-	public String secret() {
-		return configuration.getString("ui.secret");
-	}
 	
 	@Override
 	public List<String> activeModules() {

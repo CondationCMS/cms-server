@@ -1,4 +1,4 @@
-package com.condation.cms.auth.permissions;
+package com.condation.cms.api.ui.auth;
 
 /*-
  * #%L

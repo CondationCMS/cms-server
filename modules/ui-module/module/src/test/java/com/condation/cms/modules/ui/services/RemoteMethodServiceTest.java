@@ -21,10 +21,10 @@ package com.condation.cms.modules.ui.services;
  * #L%
  */
 
-import com.condation.cms.api.auth.Permissions;
+import com.condation.cms.api.ui.auth.UIPermissions;
 import com.condation.cms.api.ui.annotations.RemoteMethod;
-import com.condation.cms.auth.permissions.Permission;
-import com.condation.cms.auth.permissions.PermissionRegistry;
+import com.condation.cms.api.ui.auth.Permission;
+import com.condation.cms.api.ui.auth.PermissionRegistry;
 import com.condation.cms.auth.services.User;
 import java.util.Collections;
 import org.junit.jupiter.api.Test;
@@ -90,7 +90,7 @@ class RemoteMethodServiceTest {
 
             @Override
             public String[] permissions() {
-                return new String[]{Permissions.CONTENT_EDIT};
+                return new String[]{UIPermissions.CONTENT_EDIT};
             }
         };
 

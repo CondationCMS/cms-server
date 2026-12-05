@@ -21,7 +21,7 @@ package com.condation.cms.modules.ui.extensionpoints.remotemethods;
  * #L%
  */
 import com.condation.cms.api.Constants;
-import com.condation.cms.api.auth.Permissions;
+import com.condation.cms.api.ui.auth.UIPermissions;
 import com.condation.cms.api.db.ContentNode;
 import com.condation.cms.api.eventbus.events.InvalidateContentCacheEvent;
 import com.condation.cms.api.eventbus.events.ReIndexContentMetaDataEvent;
@@ -71,7 +71,7 @@ public class RemoteContentEndpointsExtension extends AbstractRemoteMethodeExtens
 
 	private static final String CONTENT_NOT_FOUND = "content not found";
 
-	@RemoteMethod(name = "content.get", permissions = {Permissions.CONTENT_EDIT})
+	@RemoteMethod(name = "content.get", permissions = {UIPermissions.CONTENT_EDIT})
 	public Object getContent(Map<String, Object> parameters) throws RPCException {
 		var target = editableTarget(parameters);
 
@@ -89,7 +89,7 @@ public class RemoteContentEndpointsExtension extends AbstractRemoteMethodeExtens
 		return result;
 	}
 
-	@RemoteMethod(name = "content.set", permissions = {Permissions.CONTENT_EDIT})
+	@RemoteMethod(name = "content.set", permissions = {UIPermissions.CONTENT_EDIT})
 	public Object setContent(Map<String, Object> parameters) throws RPCException {
 		var updatedContent = FormHelper.getContent(parameters.get(Parameters.CONTENT));
 		var target = editableTarget(parameters);
@@ -109,7 +109,7 @@ public class RemoteContentEndpointsExtension extends AbstractRemoteMethodeExtens
 	}
     private static final String LOG_PATTERN = "file {} saved";
 	
-	@RemoteMethod(name = "content.replace", permissions = {Permissions.CONTENT_EDIT})
+	@RemoteMethod(name = "content.replace", permissions = {UIPermissions.CONTENT_EDIT})
 	public Object replaceContent(Map<String, Object> parameters) throws RPCException {
 		var repository = getMutableContentRepository(parameters);
 
@@ -146,7 +146,7 @@ public class RemoteContentEndpointsExtension extends AbstractRemoteMethodeExtens
 		return result;
 	}
 
-	@RemoteMethod(name = "meta.set", permissions = {Permissions.CONTENT_EDIT})
+	@RemoteMethod(name = "meta.set", permissions = {UIPermissions.CONTENT_EDIT})
 	public Object setMeta(Map<String, Object> parameters) throws RPCException {
 		var updateParam = (Map<String, Map<String, Object>>) parameters.get("meta");
 		var update = MetaConverter.convertMeta(updateParam);
@@ -170,7 +170,7 @@ public class RemoteContentEndpointsExtension extends AbstractRemoteMethodeExtens
 
 	private record Update (String uri, Map<String, Map<String, Object>> meta) {}
 
-	@RemoteMethod(name = "meta.set.batch", permissions = {Permissions.CONTENT_EDIT})
+	@RemoteMethod(name = "meta.set.batch", permissions = {UIPermissions.CONTENT_EDIT})
 	public Object setMetaBatch(Map<String, Object> parameters) throws RPCException {
 		var repository = getMutableContentRepository(parameters);
 
@@ -212,7 +212,7 @@ public class RemoteContentEndpointsExtension extends AbstractRemoteMethodeExtens
 		return result;
 	}
 
-	@RemoteMethod(name = "content.sectionEntry.delete", permissions = {Permissions.CONTENT_EDIT})
+	@RemoteMethod(name = "content.sectionEntry.delete", permissions = {UIPermissions.CONTENT_EDIT})
 	public Object deleteSectionEntry(Map<String, Object> parameters) throws RPCException {
 		var repository = getMutableContentRepository(parameters);
 		var uri = (String) parameters.get("uri");
@@ -232,7 +232,7 @@ public class RemoteContentEndpointsExtension extends AbstractRemoteMethodeExtens
 		return result;
 	}
 
-	@RemoteMethod(name = "content.sectionEntry.add", permissions = {Permissions.CONTENT_EDIT})
+	@RemoteMethod(name = "content.sectionEntry.add", permissions = {UIPermissions.CONTENT_EDIT})
 	public Object addSectionEntry(Map<String, Object> parameters) throws RPCException {
 		var repository = getMutableContentRepository(parameters);
 
@@ -269,7 +269,7 @@ public class RemoteContentEndpointsExtension extends AbstractRemoteMethodeExtens
 		return result;
 	}
 
-	@RemoteMethod(name = "content.node", permissions = {Permissions.CONTENT_EDIT})
+	@RemoteMethod(name = "content.node", permissions = {UIPermissions.CONTENT_EDIT})
 	public Object getContentNode (Map<String, Object> parameters) {
 		var repository = getContentRepository(parameters);
 		

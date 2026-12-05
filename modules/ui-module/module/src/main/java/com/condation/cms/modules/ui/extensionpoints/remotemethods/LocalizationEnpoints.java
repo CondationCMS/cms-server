@@ -21,7 +21,7 @@ package com.condation.cms.modules.ui.extensionpoints.remotemethods;
  * #L%
  */
 
-import com.condation.cms.api.auth.Permissions;
+import com.condation.cms.api.ui.auth.UIPermissions;
 import com.condation.cms.api.extensions.AbstractExtensionPoint;
 import com.condation.cms.api.feature.features.HookSystemFeature;
 import com.condation.cms.api.feature.features.ModuleManagerFeature;
@@ -46,7 +46,7 @@ public class LocalizationEnpoints extends AbstractExtensionPoint implements UIRe
 
 
 
-	@RemoteMethod(name = "i18n.load", permissions = {Permissions.CONTENT_EDIT})
+	@RemoteMethod(name = "i18n.load", permissions = {UIPermissions.CONTENT_EDIT})
 	public Object list(Map<String, Object> parameters) throws RPCException {
 
 		var moduleManager = getContext().get(ModuleManagerFeature.class).moduleManager();

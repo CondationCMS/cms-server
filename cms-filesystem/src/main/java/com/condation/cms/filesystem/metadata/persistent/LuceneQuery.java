@@ -29,11 +29,10 @@ import com.condation.cms.api.db.NodeVisibility;
 import com.condation.cms.api.db.Page;
 import com.condation.cms.api.db.VariantSearchMode;
 import com.condation.cms.api.feature.features.IsPreviewFeature;
-import com.condation.cms.api.feature.features.WorkflowFeature;
+import com.condation.cms.api.feature.features.WorkflowStatusFeature;
 import com.condation.cms.api.request.RequestContextScope;
-import com.condation.cms.api.workflow.DefaultWFStatusProvider;
-import com.condation.cms.api.workflow.WFStatusQueryProvider;
 import com.condation.cms.api.workflow.WFStatusProvider;
+import com.condation.cms.api.workflow.WFStatusQueryProvider;
 import com.condation.cms.filesystem.MetaData;
 import com.condation.cms.filesystem.metadata.PageMetaData;
 import com.condation.cms.filesystem.metadata.query.ExcerptMapperFunction;
@@ -70,7 +69,6 @@ import org.apache.lucene.queryparser.flexible.core.QueryNodeException;
 public class LuceneQuery<T> extends ExtendableQuery<T> implements ContentQuery.Sort<T> {
 
 	private static final int SCAN_BATCH_SIZE = 128;
-	private static final WFStatusProvider DEFAULT_STATUS_PROVIDER = new DefaultWFStatusProvider();
 
     private final LuceneIndex index;
     private final MetaData metaData;
@@ -427,13 +425,9 @@ public class LuceneQuery<T> extends ExtendableQuery<T> implements ContentQuery.S
 	}
 
 	private WFStatusProvider statusProvider() {
-		if (RequestContextScope.REQUEST_CONTEXT.isBound()) {
-			var context = RequestContextScope.REQUEST_CONTEXT.get();
-			if (context.has(WorkflowFeature.class)) {
-				return context.get(WorkflowFeature.class).workflow().getStatusProvider();
-			}
-		}
-		return DEFAULT_STATUS_PROVIDER;
+		var requestScope = RequestContextScope.REQUEST_CONTEXT;
+		var context = requestScope.isBound() ? requestScope.get() : null;
+		return WorkflowStatusFeature.resolve(context);
 	}
 
 	private boolean hasPreview() {

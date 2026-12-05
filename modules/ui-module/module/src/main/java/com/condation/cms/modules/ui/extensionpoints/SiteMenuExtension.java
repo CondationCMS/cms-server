@@ -20,9 +20,10 @@ package com.condation.cms.modules.ui.extensionpoints;
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  * #L%
  */
-import com.condation.cms.api.auth.Permissions;
+import com.condation.cms.api.ui.auth.UIPermissions;
 import com.condation.cms.api.extensions.AbstractExtensionPoint;
 import com.condation.cms.api.feature.features.InjectorFeature;
+import com.condation.cms.api.site.Site;
 import com.condation.cms.api.site.SiteService;
 import com.condation.cms.api.ui.action.UIScriptAction;
 import com.condation.cms.api.ui.annotations.HookAction;
@@ -51,7 +52,7 @@ public class SiteMenuExtension extends AbstractExtensionPoint implements UIActio
 			id = "toolMenu",
 			name = "Tools",
 			position = 10,
-			permissions = {Permissions.CACHE_INVALIDATE}
+			permissions = {UIPermissions.CACHE_INVALIDATE}
 	)
 	public void parentDefinition() {
 
@@ -61,14 +62,14 @@ public class SiteMenuExtension extends AbstractExtensionPoint implements UIActio
 			parent = "toolMenu",
 			id = "media-cache-clear",
 			name = "Clear media cache",
-			permissions = {Permissions.CACHE_INVALIDATE},
+			permissions = {UIPermissions.CACHE_INVALIDATE},
 			position = 1,
 			hookAction = @HookAction(value = "ui/manager/tools/media/cache/clear")
 	)
 	@ShortCut(
 			id = "media-cache-clear",
 			title = "Clear media cache",
-			permissions = {Permissions.CACHE_INVALIDATE},
+			permissions = {UIPermissions.CACHE_INVALIDATE},
 			section = "tools",
 			hookAction = @HookAction(value = "ui/manager/tools/media/cache/clear")
 	)
@@ -79,14 +80,14 @@ public class SiteMenuExtension extends AbstractExtensionPoint implements UIActio
 			parent = "toolMenu",
 			id = "content-cache-clear",
 			name = "Clear content cache",
-			permissions = {Permissions.CACHE_INVALIDATE},
+			permissions = {UIPermissions.CACHE_INVALIDATE},
 			position = 2,
 			hookAction = @HookAction(value = "ui/manager/tools/content/cache/clear")
 	)
 	@ShortCut(
 			id = "content-cache-clear",
 			title = "Clear content cache",
-			permissions = {Permissions.CACHE_INVALIDATE},
+			permissions = {UIPermissions.CACHE_INVALIDATE},
 			section = "tools",
 			hookAction = @HookAction(value = "ui/manager/tools/content/cache/clear")
 	)
@@ -97,14 +98,14 @@ public class SiteMenuExtension extends AbstractExtensionPoint implements UIActio
 			parent = "toolMenu",
 			id = "template-cache-clear",
 			name = "Clear template cache",
-			permissions = {Permissions.CACHE_INVALIDATE},
+			permissions = {UIPermissions.CACHE_INVALIDATE},
 			position = 3,
 			hookAction = @HookAction(value = "ui/manager/tools/template/cache/clear")
 	)
 	@ShortCut(
 			id = "template-cache-clear",
 			title = "Clear template cache",
-			permissions = {Permissions.CACHE_INVALIDATE},
+			permissions = {UIPermissions.CACHE_INVALIDATE},
 			section = "tools",
 			hookAction = @HookAction(value = "ui/manager/tools/template/cache/clear")
 	)
@@ -118,7 +119,7 @@ public class SiteMenuExtension extends AbstractExtensionPoint implements UIActio
 				.id("site-menu")
 				.name("Sites")
 				.position(1)
-				.permissions(List.of(Permissions.CONTENT_EDIT))
+				.permissions(List.of(UIPermissions.CONTENT_EDIT))
 				.children(siteMenus())
 				.build());
 	}
@@ -127,8 +128,9 @@ public class SiteMenuExtension extends AbstractExtensionPoint implements UIActio
 		var siteService = getContext().get(InjectorFeature.class).injector().getInstance(SiteService.class);
 
 		var counter = new AtomicInteger(1);
-		return new ArrayList<>(siteService.descriptors()
-				.filter(site -> site.manager())
+		return new ArrayList<>(siteService.sites()
+				.filter(site -> site.hasActiveModule("ui-module"))
+				.map(Site::descriptor)
 				.map(site -> {
 			return com.condation.cms.api.ui.elements.MenuEntry.builder()
 					.id("site-" + site.id())
@@ -145,14 +147,14 @@ public class SiteMenuExtension extends AbstractExtensionPoint implements UIActio
 			parent = "toolMenu",
 			id = "list_unpublished_pages",
 			name = "Unpublished pages",
-			permissions = {Permissions.CONTENT_EDIT},
+			permissions = {UIPermissions.CONTENT_EDIT},
 			position = 4,
 			scriptAction = @ScriptAction(module = "/manager/actions/page/list-unpublished-pages")
 	)
 	@ShortCut(
 			id = "list_unpublished_pages",
 			title = "Unpublished pages",
-			permissions = {Permissions.CACHE_INVALIDATE},
+			permissions = {UIPermissions.CACHE_INVALIDATE},
 			section = "tools",
 			scriptAction = @ScriptAction(module = "/manager/actions/page/list-unpublished-pages")
 	)
@@ -163,14 +165,14 @@ public class SiteMenuExtension extends AbstractExtensionPoint implements UIActio
 			parent = "toolMenu",
 			id = "search_pages",
 			name = "Search pages",
-			permissions = {Permissions.CONTENT_EDIT},
+			permissions = {UIPermissions.CONTENT_EDIT},
 			position = 5,
 			scriptAction = @ScriptAction(module = "/manager/actions/page/search-pages")
 	)
 	@ShortCut(
 			id = "search_pages",
 			title = "Search pages",
-			permissions = {Permissions.CONTENT_EDIT},
+			permissions = {UIPermissions.CONTENT_EDIT},
 			section = "tools",
 			scriptAction = @ScriptAction(module = "/manager/actions/page/search-pages")
 	)

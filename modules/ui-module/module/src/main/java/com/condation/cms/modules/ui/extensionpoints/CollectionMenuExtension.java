@@ -21,7 +21,7 @@ package com.condation.cms.modules.ui.extensionpoints;
  * #L%
  */
 
-import com.condation.cms.api.auth.Permissions;
+import com.condation.cms.api.ui.auth.UIPermissions;
 import com.condation.cms.api.extensions.AbstractExtensionPoint;
 import com.condation.cms.api.feature.features.RepositoryFeature;
 import com.condation.cms.api.repository.CollectionAccess;
@@ -59,7 +59,7 @@ public class CollectionMenuExtension extends AbstractExtensionPoint implements U
 				.id("collection-" + name)
 				.name(contentTypes.getCollection(name).map(type -> type.label()).orElse(name))
 				.position(position.getAndIncrement())
-				.permissions(List.of(Permissions.CONTENT_EDIT))
+				.permissions(List.of(UIPermissions.CONTENT_EDIT))
 				.action(new UIScriptAction(
 						HTTPUtil.modifyUrl("/manager/actions/collection/manage-collection", getContext()),
 						Map.of("collection", name)))
@@ -70,7 +70,7 @@ public class CollectionMenuExtension extends AbstractExtensionPoint implements U
 				.id("collections-menu")
 				.name("Collections")
 				.position(5)
-				.permissions(List.of(Permissions.CONTENT_EDIT))
+				.permissions(List.of(UIPermissions.CONTENT_EDIT))
 				.children(new ArrayList<>(children))
 				.build());
 	}

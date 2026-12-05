@@ -21,7 +21,7 @@ package com.condation.cms.modules.ui.utils;
  * #L%
  */
 import com.condation.cms.api.SiteProperties;
-import com.condation.cms.api.auth.Permissions;
+import com.condation.cms.api.ui.auth.UIPermissions;
 import com.condation.cms.api.cache.CacheManager;
 import com.condation.cms.api.hooks.FilterContext;
 import com.condation.cms.api.hooks.HookSystem;
@@ -73,10 +73,10 @@ public class TemplateEngineTest {
 			menu.addMenuEntry(MenuEntry.builder()
 					.children(new ArrayList<>(
 							List.of(
-									MenuEntry.builder().id("child1").permissions(List.of(Permissions.CONTENT_EDIT)).name("Child 1").position(0).build(),
-									MenuEntry.builder().id("div1").permissions(List.of(Permissions.CONTENT_EDIT)).divider(true).position(1).build(),
+									MenuEntry.builder().id("child1").permissions(List.of(UIPermissions.CONTENT_EDIT)).name("Child 1").position(0).build(),
+									MenuEntry.builder().id("div1").permissions(List.of(UIPermissions.CONTENT_EDIT)).divider(true).position(1).build(),
 									MenuEntry.builder().id("child2").name("Child 2")
-											.permissions(List.of(Permissions.CONTENT_EDIT))
+											.permissions(List.of(UIPermissions.CONTENT_EDIT))
 											.position(2)
 											.action(new UIScriptAction("module/ui/demo/menu/action", Map.of("name", "CondationCMS")))
 											.build()
@@ -114,7 +114,7 @@ public class TemplateEngineTest {
 				"",
 				"Apps",
 				new UIScriptAction("/de/manager/actions/menu/manage-menus", Map.of()),
-				new String[]{Permissions.MENU_MANAGE})));
+				new String[]{UIPermissions.MENU_MANAGE})));
 		UILinkFunction links = Mockito.mock(UILinkFunction.class);
 		Mockito.when(links.createUrl(Mockito.anyString()))
 				.thenAnswer(invocation -> invocation.getArgument(0));

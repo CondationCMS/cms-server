@@ -17,6 +17,8 @@ active = ["api-module"]
 
 Keep the other module IDs already active for the site. The API module registers `/api/*` through the site's standard module routing and serves the built-in endpoints and JavaScript routes registered with `system/server/api/route`. The server applies the site's HTTP authentication rules before dispatching requests to the module. The `path` and `_links` fields in content responses are outside the configurable `data` object.
 
+Java modules can reference the route hook as `com.condation.cms.api.extensions.http.ApiHooks.ROUTE` from the API module's shared JAR.
+
 The test server's demo site already activates the module. Its page and collection field lists are defined in `test-server/themes/demo/extensions/theme.manager.js`.
 
 To activate the module only in one environment, list it under `[modules].active` in `site-<env>.toml`. This list adds to the modules in `site.toml`.

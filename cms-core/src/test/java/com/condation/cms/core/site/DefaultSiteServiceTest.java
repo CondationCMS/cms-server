@@ -59,17 +59,15 @@ class DefaultSiteServiceTest {
 	}
 
 	@Test
-	void reportsManagerAvailabilityFromActiveModules() {
+	void checksModuleAvailabilityAtRuntime() {
 		var site = site("demo", "demo", Locale.US);
 		var moduleManager = site.injector().getInstance(ModuleManager.class);
 
-		Assertions.assertThat(site.manager()).isFalse();
-		Assertions.assertThat(site.descriptor().manager()).isFalse();
+		Assertions.assertThat(site.hasActiveModule("example-module")).isFalse();
 
-		when(moduleManager.module("ui-module")).thenReturn(mock(com.condation.modules.api.Module.class));
+		when(moduleManager.module("example-module")).thenReturn(mock(com.condation.modules.api.Module.class));
 
-		Assertions.assertThat(site.manager()).isTrue();
-		Assertions.assertThat(site.descriptor().manager()).isTrue();
+		Assertions.assertThat(site.hasActiveModule("example-module")).isTrue();
 	}
 
 	private Site site(String id, String group, Locale locale) {
@@ -101,11 +99,6 @@ class DefaultSiteServiceTest {
 		@Override public String cacheEngine() { return "default"; }
 		@Override public String templateEngine() { return "system"; }
 		@Override public List<String> activeModules() { return List.of(); }
-		@Override public com.condation.cms.api.UIProperties ui() {
-			return new com.condation.cms.api.UIProperties() {
-				@Override public boolean force2fa() { return false; }
-			};
-		}
 		@Override public MultisiteProperties multisite() {
 			return new MultisiteProperties(group, Map.of());
 		}

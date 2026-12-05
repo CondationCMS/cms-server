@@ -20,8 +20,6 @@ package com.condation.cms.modules.ui.http.auth;
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  * #L%
  */
-import com.condation.cms.api.configuration.configs.ServerConfiguration;
-import com.condation.cms.api.feature.features.ConfigurationFeature;
 import com.condation.cms.api.feature.features.IsPreviewFeature;
 import com.condation.cms.api.module.SiteModuleContext;
 import com.condation.cms.api.request.RequestContext;
@@ -30,6 +28,7 @@ import com.condation.cms.modules.ui.utils.AuthUtil;
 import com.condation.cms.modules.ui.utils.CookieUtil;
 import com.condation.cms.modules.ui.utils.TokenUtils;
 import com.condation.cms.modules.ui.utils.UIConstants;
+import com.condation.cms.modules.ui.utils.UISettings;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -64,7 +63,7 @@ public class UIAuthHandler extends JettyHandler {
 		}
 		
 		var token = tokenCookie.get().getValue();
-		var secret = moduleContext.get(ConfigurationFeature.class).configuration().get(ServerConfiguration.class).serverProperties().secret();
+		var secret = UISettings.secret(moduleContext);
 		
 		var payload = TokenUtils.getPayload(token, secret);
 

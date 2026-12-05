@@ -22,12 +22,11 @@ package com.condation.cms.content;
  */
 
 import com.condation.cms.api.db.ContentNode;
-import com.condation.cms.api.feature.features.WorkflowFeature;
+import com.condation.cms.api.feature.features.WorkflowStatusFeature;
 import com.condation.cms.api.request.RequestContext;
 import com.condation.cms.api.variants.Variant;
 import com.condation.cms.api.variants.VariantSelection;
 import com.condation.cms.api.variants.VariantSelector;
-import com.condation.cms.api.workflow.DefaultWFStatusProvider;
 import com.condation.cms.api.workflow.WFStatusProvider;
 import java.util.Comparator;
 import java.util.List;
@@ -45,7 +44,7 @@ public class DefaultVariantSelector implements VariantSelector {
 			List<Variant> variants,
 			RequestContext context
 	) {
-		var statusProvider = getStatusProvider(context);
+		var statusProvider = WorkflowStatusFeature.resolve(context);
 
 		return variants.stream()
 				.map(variant -> new ScheduledVariant(
@@ -61,15 +60,6 @@ public class DefaultVariantSelector implements VariantSelector {
 				.map(ScheduledVariant::variant)
 				.map(VariantSelection::automatic)
 				.orElseGet(VariantSelection::canonical);
-	}
-
-	private WFStatusProvider getStatusProvider(RequestContext context) {
-		if (context.has(WorkflowFeature.class)) {
-			return context.get(WorkflowFeature.class)
-					.workflow()
-					.getStatusProvider();
-		}
-		return new DefaultWFStatusProvider();
 	}
 
 	private record ScheduledVariant(

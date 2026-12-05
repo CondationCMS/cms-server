@@ -192,6 +192,13 @@ class ApiEndpointsE2ETest {
 		}
 	}
 
+	@Test
+	void publishedContentIsServedOnASiteWithoutTheUiModule() throws Exception {
+		var response = getFromServer("/perf/");
+		assertThat(response.statusCode()).isEqualTo(200);
+		assertThat(response.body()).contains("empty for performance tests");
+	}
+
 	private static HttpResponse<String> getFromServer(String path) throws Exception {
 		var request = HttpRequest.newBuilder(URI.create(SERVER_URL + path))
 				.timeout(Duration.ofSeconds(20))

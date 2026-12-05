@@ -10,9 +10,8 @@
 		<copy todir="build/lib">
 			<fileset dir="temp/cms-server-${cms.version}/lib"/>
 		</copy>
-		<copy todir="build/modules">
-			<fileset dir="temp/cms-server-${cms.version}/modules" includes="ui-module/**,api-module/**"/>
-		</copy>
+		<unzip src="../modules/api-module/module/target/api-module-bin.zip" dest="build/modules/api-module"/>
+		<unzip src="../modules/ui-module/module/target/ui-module-bin.zip" dest="build/modules/ui-module"/>
 		<copy todir="build/hosts/showcase">
 			<fileset dir="../../demo-project/hosts/showcase"/>
 		</copy>

@@ -21,12 +21,12 @@ package com.condation.cms.modules.ui.extensionpoints.remotemethods;
  * #L%
  */
 import com.condation.cms.api.Constants;
-import com.condation.cms.api.auth.Permissions;
+import com.condation.cms.api.ui.auth.UIPermissions;
 import com.condation.cms.api.db.Page;
 import com.condation.cms.api.db.VariantSearchMode;
 import com.condation.cms.api.eventbus.events.ReIndexContentMetaDataEvent;
 import com.condation.cms.api.feature.features.EventBusFeature;
-import com.condation.cms.api.feature.features.WorkflowFeature;
+import com.condation.cms.api.feature.features.WorkflowStatusFeature;
 import com.condation.cms.api.ui.extensions.UIRemoteMethodExtensionPoint;
 import com.condation.cms.api.utils.FileUtils;
 import com.condation.modules.api.annotation.Extension;
@@ -60,7 +60,7 @@ public class RemotePageEnpoints extends AbstractRemoteMethodeExtension {
 	public record SearchResultDto(String uri, String url, String title) {
 	}
 
-	@RemoteMethod(name = "pages.search", permissions = {Permissions.CONTENT_EDIT})
+	@RemoteMethod(name = "pages.search", permissions = {UIPermissions.CONTENT_EDIT})
     public Object searchPages (Map<String, Object> parameters) {
 		String query = "";
 
@@ -89,7 +89,7 @@ public class RemotePageEnpoints extends AbstractRemoteMethodeExtension {
 		return result;
 	}
 	
-	@RemoteMethod(name = "pages.filter", permissions = {Permissions.CONTENT_EDIT})
+	@RemoteMethod(name = "pages.filter", permissions = {UIPermissions.CONTENT_EDIT})
     public Object filterPages (Map<String, Object> parameters) throws RPCException {
         
 		var query = getContentRepository(parameters).query();
@@ -147,7 +147,7 @@ public class RemotePageEnpoints extends AbstractRemoteMethodeExtension {
 		);
     }
     
-	@RemoteMethod(name = "page.delete", permissions = {Permissions.CONTENT_EDIT})
+	@RemoteMethod(name = "page.delete", permissions = {UIPermissions.CONTENT_EDIT})
 	public Object deletePage(Map<String, Object> parameters) throws RPCException {
 			var repository = getMutableContentRepository(parameters);
 
@@ -182,7 +182,7 @@ public class RemotePageEnpoints extends AbstractRemoteMethodeExtension {
 		return result;
 	}
 
-	@RemoteMethod(name = "page.create", permissions = {Permissions.CONTENT_EDIT})
+	@RemoteMethod(name = "page.create", permissions = {UIPermissions.CONTENT_EDIT})
 	public Object createPage(Map<String, Object> parameters) throws RPCException {
 			var repository = getMutableContentRepository(parameters);
 
@@ -209,7 +209,7 @@ public class RemotePageEnpoints extends AbstractRemoteMethodeExtension {
 			meta.put("createdBy", getUserName());
 			meta.put(Constants.MetaFields.TITLE, name);
 			meta.put(Constants.MetaFields.TEMPLATE, pageTemplate.get().template());
-			meta.put(Constants.MetaFields.STATUS, getContext().get(WorkflowFeature.class).workflow().getStatusProvider().newNodeStatus());
+			meta.put(Constants.MetaFields.STATUS, WorkflowStatusFeature.resolve(getContext()).newNodeStatus());
 
 			name = UIPathUtil.toValidFilename(name);
 			

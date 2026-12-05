@@ -32,8 +32,7 @@ import java.util.List;
 public record Site(Injector injector) {
 
 	public SiteDescriptor descriptor() {
-		var properties = injector.getInstance(SiteProperties.class);
-		return SiteDescriptor.from(properties, properties.activeModules(), manager());
+		return SiteDescriptor.from(injector.getInstance(SiteProperties.class));
 	}
 
 	public String id() {
@@ -48,8 +47,8 @@ public record Site(Injector injector) {
 		return (String) injector.getInstance(SiteProperties.class).get("baseurl");
 	}
 
-	public boolean manager() {
-		return injector.getInstance(ModuleManager.class).module("ui-module") != null;
+	public boolean hasActiveModule(String moduleId) {
+		return injector.getInstance(ModuleManager.class).module(moduleId) != null;
 	}
 
 	public String realUrl() {

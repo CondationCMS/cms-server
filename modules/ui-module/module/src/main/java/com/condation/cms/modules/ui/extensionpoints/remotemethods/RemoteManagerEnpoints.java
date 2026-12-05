@@ -20,11 +20,11 @@ package com.condation.cms.modules.ui.extensionpoints.remotemethods;
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  * #L%
  */
-import com.condation.cms.api.auth.Permissions;
+import com.condation.cms.api.ui.auth.UIPermissions;
 import com.condation.cms.api.configuration.configs.MediaConfiguration;
-import com.condation.cms.api.configuration.configs.ServerConfiguration;
 import com.condation.cms.api.feature.features.ConfigurationFeature;
 import com.condation.cms.api.ui.extensions.UIRemoteMethodExtensionPoint;
+import com.condation.cms.modules.ui.utils.UISettings;
 import com.condation.modules.api.annotation.Extension;
 import java.util.Map;
 import lombok.extern.slf4j.Slf4j;
@@ -43,12 +43,12 @@ import java.time.Duration;
 @Extension(UIRemoteMethodExtensionPoint.class)
 public class RemoteManagerEnpoints extends AbstractRemoteMethodeExtension {
 
-	@RemoteMethod(name = "manager.content.shortCodes", permissions = {Permissions.CONTENT_EDIT})
+	@RemoteMethod(name = "manager.content.shortCodes", permissions = {UIPermissions.CONTENT_EDIT})
 	public Object getShortCodeNames (Map<String, Object> parameters) throws RPCException {
 		return getRequestContext().get(RenderContext.class).shortCodes().getTagNames();
 	}
 	
-	@RemoteMethod(name = "manager.media.form", permissions = {Permissions.CONTENT_EDIT})
+	@RemoteMethod(name = "manager.media.form", permissions = {UIPermissions.CONTENT_EDIT})
 	public Object getMediaForm(Map<String, Object> parameters) throws RPCException {
 		try {
 			var form = (String) parameters.getOrDefault("form", "");
@@ -59,13 +59,13 @@ public class RemoteManagerEnpoints extends AbstractRemoteMethodeExtension {
 		}
 	}
 	
-	@RemoteMethod(name = "manager.media.formats", permissions = {Permissions.CONTENT_EDIT})
+	@RemoteMethod(name = "manager.media.formats", permissions = {UIPermissions.CONTENT_EDIT})
 	public Object getMediaFormats (Map<String, Object> parameters) throws RPCException {
 		var configuration = getContext().get(ConfigurationFeature.class).configuration();
 		return configuration.get(MediaConfiguration.class).getFormats();
 	}
 	
-	@RemoteMethod(name = "manager.contentTypes.sectionEntries", permissions = {Permissions.CONTENT_EDIT})
+	@RemoteMethod(name = "manager.contentTypes.sectionEntries", permissions = {UIPermissions.CONTENT_EDIT})
 	public Object getSectionTemplates(Map<String, Object> parameters) throws RPCException {
 		try {
 			var section = (String) parameters.getOrDefault("section", "");
@@ -80,7 +80,7 @@ public class RemoteManagerEnpoints extends AbstractRemoteMethodeExtension {
 		}
 	}
 
-	@RemoteMethod(name = "manager.contentTypes.pages", permissions = {Permissions.CONTENT_EDIT})
+	@RemoteMethod(name = "manager.contentTypes.pages", permissions = {UIPermissions.CONTENT_EDIT})
 	public Object getPageTemplates(Map<String, Object> parameters) throws RPCException {
 		try {
 			return uiHooks().contentTypes().getPageTemplates();
@@ -90,7 +90,7 @@ public class RemoteManagerEnpoints extends AbstractRemoteMethodeExtension {
 		}
 	}
 	
-	@RemoteMethod(name = "manager.contentTypes.listItemTypes", permissions = {Permissions.CONTENT_EDIT})
+	@RemoteMethod(name = "manager.contentTypes.listItemTypes", permissions = {UIPermissions.CONTENT_EDIT})
 	public Object getListItemTypes(Map<String, Object> parameters) throws RPCException {
 		try {
 			return uiHooks().contentTypes().getListItemTypes();
@@ -100,7 +100,7 @@ public class RemoteManagerEnpoints extends AbstractRemoteMethodeExtension {
 		}
 	}
 
-	@RemoteMethod(name = "manager.contentTypes.collections", permissions = {Permissions.CONTENT_EDIT})
+	@RemoteMethod(name = "manager.contentTypes.collections", permissions = {UIPermissions.CONTENT_EDIT})
 	public Object getCollectionTypes(Map<String, Object> parameters) throws RPCException {
 		try {
 			return uiHooks().contentTypes().getCollections();
@@ -110,10 +110,10 @@ public class RemoteManagerEnpoints extends AbstractRemoteMethodeExtension {
 		}
 	}
 	
-	@RemoteMethod(name = "manager.token.createCSRF", permissions = {Permissions.CONTENT_EDIT})
+	@RemoteMethod(name = "manager.token.createCSRF", permissions = {UIPermissions.CONTENT_EDIT})
 	public Object createCSRFToken(Map<String, Object> parameters) throws RPCException {
 		try {
-			var secret = getContext().get(ConfigurationFeature.class).configuration().get(ServerConfiguration.class).serverProperties().secret();
+			var secret = UISettings.secret(getContext());
 			return TokenUtils.createToken("csrf", secret, Duration.ofHours(1), Duration.ofHours(1));
 		} catch (Exception e) {
 			log.error("", e);

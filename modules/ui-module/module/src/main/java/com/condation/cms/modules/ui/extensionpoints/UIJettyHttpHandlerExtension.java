@@ -29,7 +29,8 @@ import com.condation.cms.api.feature.features.CacheManagerFeature;
 import com.condation.cms.api.feature.features.DBFeature;
 import com.condation.cms.api.feature.features.HookSystemFeature;
 import com.condation.cms.api.feature.features.ModuleManagerFeature;
-import com.condation.modules.api.annotation.Extension;
+import com.condation.cms.modules.ui.auth.AuthorizationService;
+import com.condation.cms.modules.ui.auth.RoleService;
 import com.condation.cms.modules.ui.http.HookHandler;
 import com.condation.cms.modules.ui.http.JSActionHandler;
 import com.condation.cms.modules.ui.http.RemoteCallHandler;
@@ -45,6 +46,7 @@ import com.condation.cms.modules.ui.http.auth.RefreshTokenHandler;
 import com.condation.cms.modules.ui.http.auth.UIAuthHandler;
 import com.condation.cms.modules.ui.http.auth.UIAuthRedirectHandler;
 import com.condation.cms.modules.ui.services.RemoteMethodService;
+import com.condation.modules.api.annotation.Extension;
 import java.io.IOException;
 import java.net.URI;
 import java.net.URISyntaxException;
@@ -144,10 +146,9 @@ public class UIJettyHttpHandlerExtension extends HttpRoutesExtensionPoint {
 				new CacheManager.CacheConfig(10_000l, Duration.ofMinutes(5))
 		);
 
-		var roleService = getContext().get(com.condation.cms.api.feature.features.InjectorFeature.class)
-				.injector().getInstance(com.condation.cms.auth.services.RoleService.class);
+		var roleService = getContext().get(RoleService.class);
 		RemoteMethodService remoteCallService = new RemoteMethodService(
-				new com.condation.cms.auth.services.AuthorizationService(roleService));
+				new AuthorizationService(roleService));
 		remoteCallService.init(moduleManager);
 
 		try {

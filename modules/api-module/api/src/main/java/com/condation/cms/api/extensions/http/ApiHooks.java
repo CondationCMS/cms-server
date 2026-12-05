@@ -1,8 +1,8 @@
-package com.condation.cms.core.configuration.properties;
+package com.condation.cms.api.extensions.http;
 
 /*-
  * #%L
- * CMS Core
+ * CMS Api
  * %%
  * Copyright (C) 2023 - 2026 CondationCMS
  * %%
@@ -21,19 +21,10 @@ package com.condation.cms.core.configuration.properties;
  * #L%
  */
 
-import com.condation.cms.api.UIProperties;
+/** Hooks fired by the HTTP API module. */
+public final class ApiHooks {
+	public static final String ROUTE = "system/server/api/route";
 
-/**
- *
- * @author t.marx
- */
-public class ExtendedUIProperties implements UIProperties {
-
-	
-	private boolean force2fa = false;
-
-	@Override
-	public boolean force2fa() {
-		return force2fa;
+	private ApiHooks() {
 	}
 }

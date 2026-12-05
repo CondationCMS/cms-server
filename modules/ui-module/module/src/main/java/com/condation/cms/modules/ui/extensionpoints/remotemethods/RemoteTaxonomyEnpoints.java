@@ -20,7 +20,7 @@ package com.condation.cms.modules.ui.extensionpoints.remotemethods;
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  * #L%
  */
-import com.condation.cms.api.auth.Permissions;
+import com.condation.cms.api.ui.auth.UIPermissions;
 import com.condation.cms.api.db.DB;
 import com.condation.cms.api.db.taxonomy.Value;
 import com.condation.cms.api.eventbus.events.ReloadTaxonomyConfig;
@@ -45,7 +45,7 @@ public class RemoteTaxonomyEnpoints extends AbstractRemoteMethodeExtension {
 
 	private final TaxonomyYamlWriter taxonomyYamlWriter = new TaxonomyYamlWriter();
 
-	@RemoteMethod(name = "taxonomy.get", permissions = {Permissions.CONTENT_EDIT})
+	@RemoteMethod(name = "taxonomy.get", permissions = {UIPermissions.CONTENT_EDIT})
 	public Object get(Map<String, Object> parameters) throws RPCException {
 		final DB db = getDB(parameters);
 		Map<String, Object> result = new HashMap<>();
@@ -57,7 +57,7 @@ public class RemoteTaxonomyEnpoints extends AbstractRemoteMethodeExtension {
 		return result;
 	}
 
-	@RemoteMethod(name = "taxonomy.values", permissions = {Permissions.CONTENT_EDIT})
+	@RemoteMethod(name = "taxonomy.values", permissions = {UIPermissions.CONTENT_EDIT})
 	public Object remove(Map<String, Object> parameters) {
 		final DB db = getDB(parameters);
 
@@ -79,7 +79,7 @@ public class RemoteTaxonomyEnpoints extends AbstractRemoteMethodeExtension {
 		return result;
 	}
 
-	@RemoteMethod(name = "taxonomy.value.create", permissions = {Permissions.CONTENT_EDIT})
+	@RemoteMethod(name = "taxonomy.value.create", permissions = {UIPermissions.CONTENT_EDIT})
 	public Object createValue(Map<String, Object> parameters) throws RPCException {
 		final DB db = getDB(parameters);
 

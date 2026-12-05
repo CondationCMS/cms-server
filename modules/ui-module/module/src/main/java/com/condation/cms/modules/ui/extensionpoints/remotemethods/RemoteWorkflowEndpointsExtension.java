@@ -21,6 +21,7 @@ package com.condation.cms.modules.ui.extensionpoints.remotemethods;
  * #L%
  */
 import com.condation.cms.api.auth.Permissions;
+import com.condation.cms.api.ui.auth.UIPermissions;
 import com.condation.cms.api.db.ContentNode;
 import com.condation.cms.api.db.Page;
 import com.condation.cms.api.db.VariantSearchMode;
@@ -28,6 +29,7 @@ import com.condation.cms.api.feature.features.InjectorFeature;
 import com.condation.cms.api.feature.features.CurrentNodeFeature;
 import com.condation.cms.api.feature.features.CurrentCollectionItemFeature;
 import com.condation.cms.api.feature.features.WorkflowFeature;
+import com.condation.cms.api.feature.features.WorkflowStatusFeature;
 import com.condation.cms.api.feature.features.EventBusFeature;
 import com.condation.cms.api.eventbus.events.InvalidateContentCacheEvent;
 import com.condation.cms.api.eventbus.events.ReIndexContentMetaDataEvent;
@@ -44,12 +46,12 @@ import com.condation.cms.api.workflow.WFTransitionException;
 import com.condation.cms.api.workflow.Workflow;
 import com.condation.cms.api.workflow.WFTransition;
 import com.condation.cms.api.workflow.WFStatusQueryProvider;
-import com.condation.cms.auth.services.AuthorizationService;
+import com.condation.cms.modules.ui.auth.AuthorizationService;
 import com.condation.cms.auth.services.Realm;
-import com.condation.cms.auth.services.RoleService;
+import com.condation.cms.modules.ui.auth.RoleService;
 import com.condation.cms.auth.services.User;
 import com.condation.cms.auth.services.UserService;
-import com.condation.cms.auth.services.WorkflowAuthorizationService;
+import com.condation.cms.modules.ui.auth.WorkflowAuthorizationService;
 import com.condation.cms.modules.ui.model.NodeDTO;
 import com.condation.cms.modules.ui.utils.NumberUtils;
 import java.io.IOException;
@@ -108,7 +110,7 @@ public class RemoteWorkflowEndpointsExtension extends AbstractRemoteMethodeExten
 			String itemId) {
 	}
     
-	@RemoteMethod(name = "workflow.manager.node.status", permissions = {Permissions.CONTENT_EDIT})
+	@RemoteMethod(name = "workflow.manager.node.status", permissions = {UIPermissions.CONTENT_EDIT})
 	public Object nodeStatus(Map<String, Object> parameters) throws RPCException {
 
 		Map<String, Object> result = new HashMap<>();
@@ -121,7 +123,7 @@ public class RemoteWorkflowEndpointsExtension extends AbstractRemoteMethodeExten
 		var node = target.get().node();
         final Workflow workflow = getContext().get(WorkflowFeature.class).workflow();
 
-		var status = workflow.getStatusProvider().status(node);
+		var status = WorkflowStatusFeature.resolve(getContext()).status(node);
 
 		result.put(STATUS, status);
 		result.put(TRANSITIONS, transitionDtos(allowedTransitions(workflow, node)));
@@ -129,7 +131,7 @@ public class RemoteWorkflowEndpointsExtension extends AbstractRemoteMethodeExten
 		return result;
 	}
 
-	@RemoteMethod(name = "workflow.transitions.get", permissions = {Permissions.CONTENT_EDIT})
+	@RemoteMethod(name = "workflow.transitions.get", permissions = {UIPermissions.CONTENT_EDIT})
 	public Object getTransitions(Map<String, Object> parameters) throws RPCException {
 
 		Map<String, Object> result = new HashMap<>();
@@ -146,24 +148,24 @@ public class RemoteWorkflowEndpointsExtension extends AbstractRemoteMethodeExten
 		return result;
 	}
 
-	@RemoteMethod(name = "workflow.pages.unpublished", permissions = {Permissions.CONTENT_EDIT})
+	@RemoteMethod(name = "workflow.pages.unpublished", permissions = {UIPermissions.CONTENT_EDIT})
 	public Object unpublishedPages(Map<String, Object> parameters) throws RPCException {
 		long requestedPage = Math.max(1, NumberUtils.toLong(parameters.getOrDefault("page", 1L)));
 		long requestedSize = Math.clamp(NumberUtils.toLong(parameters.getOrDefault("size", 10L)), 1, 100);
-		Workflow workflow = getContext().get(WorkflowFeature.class).workflow();
+		var statusProvider = WorkflowStatusFeature.resolve(getContext());
 		var repository = getContentRepository(parameters);
 		var query = repository.query()
 				.variants(VariantSearchMode.ORIGINAL);
 		Page<ContentNode> page;
 
-		if (workflow.getStatusProvider() instanceof WFStatusQueryProvider queryProvider) {
+		if (statusProvider instanceof WFStatusQueryProvider queryProvider) {
 			page = queryProvider.unpublished(query).page(requestedPage, requestedSize);
 		} else {
-			log.warn("Workflow '{}' status provider does not implement WFStatusQueryProvider; "
-					+ "falling back to in-memory unpublished-page filtering", workflow.getId());
+			log.warn("Status provider '{}' lacks a query implementation for unpublished pages. Filtering in memory.",
+					statusProvider.getClass().getName());
 			List<ContentNode> unpublished = query.get().stream()
 					.filter(node -> !repository.variantContext(node).isVariant())
-					.filter(node -> !workflow.getStatusProvider().isPublished(node))
+					.filter(node -> !statusProvider.isPublished(node))
 					.toList();
 			page = inMemoryPage(unpublished, requestedPage, requestedSize);
 		}
@@ -263,7 +265,7 @@ public class RemoteWorkflowEndpointsExtension extends AbstractRemoteMethodeExten
 	}
 
 	private AuthorizationService authorizationService() {
-		RoleService roleService = getContext().get(InjectorFeature.class).injector().getInstance(RoleService.class);
+		RoleService roleService = getContext().get(RoleService.class);
 		return new AuthorizationService(roleService);
 	}
 

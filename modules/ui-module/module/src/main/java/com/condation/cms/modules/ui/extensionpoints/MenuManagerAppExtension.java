@@ -20,7 +20,7 @@ package com.condation.cms.modules.ui.extensionpoints;
  * along with this program. If not, see <http://www.gnu.org/licenses/>.
  * #L%
  */
-import com.condation.cms.api.auth.Permissions;
+import com.condation.cms.api.ui.auth.UIPermissions;
 import com.condation.cms.api.extensions.AbstractExtensionPoint;
 import com.condation.cms.api.ui.annotations.App;
 import com.condation.cms.api.ui.annotations.ScriptAction;
@@ -38,7 +38,7 @@ public class MenuManagerAppExtension extends AbstractExtensionPoint implements U
 			id = "menu-manager",
 			title = "Menu Manager",
 			icon = "/manager/public/apps/menu-manager.svg",
-			permissions = Permissions.MENU_MANAGE)
+			permissions = UIPermissions.MENU_MANAGE)
 	@ShortCut(section = "Apps")
 	@ScriptAction(module = "/manager/actions/menu/manage-menus")
 	public void manageMenus() {

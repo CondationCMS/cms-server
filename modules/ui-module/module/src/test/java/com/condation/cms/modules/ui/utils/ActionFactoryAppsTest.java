@@ -22,7 +22,7 @@ package com.condation.cms.modules.ui.utils;
  */
 
 import com.condation.cms.api.SiteProperties;
-import com.condation.cms.api.auth.Permissions;
+import com.condation.cms.api.ui.auth.UIPermissions;
 import com.condation.cms.api.db.DB;
 import com.condation.cms.api.feature.features.DBFeature;
 import com.condation.cms.api.feature.features.InjectorFeature;
@@ -61,7 +61,7 @@ class ActionFactoryAppsTest {
 				id = "editor-app",
 				title = "Editor's app",
 				icon = "/manager/public/apps/editor.svg",
-				permissions = Permissions.CONTENT_EDIT)
+				permissions = UIPermissions.CONTENT_EDIT)
 		@com.condation.cms.api.ui.annotations.ShortCut(section = "Apps")
 		@com.condation.cms.api.ui.annotations.ScriptAction(module = "/manager/actions/editor")
 		public void editorApp() {
@@ -72,7 +72,7 @@ class ActionFactoryAppsTest {
 				id = "manager-app",
 				title = "Manager app",
 				icon = "/manager/public/apps/manager.svg",
-				permissions = Permissions.CACHE_INVALIDATE)
+				permissions = UIPermissions.CACHE_INVALIDATE)
 		@com.condation.cms.api.ui.annotations.ShortCut(section = "Apps")
 		@com.condation.cms.api.ui.annotations.ScriptAction(module = "/manager/actions/manager")
 		public void managerApp() {
@@ -95,13 +95,13 @@ class ActionFactoryAppsTest {
 						"Menu Manager",
 						"/manager/public/apps/menu-manager.svg",
 						new UIScriptAction("/manager/actions/menu/manage-menus", Map.of()),
-						List.of(Permissions.CONTENT_EDIT)),
+						List.of(UIPermissions.CONTENT_EDIT)),
 				new App(
 						"admin-only",
 						"Admin only",
 						"/manager/public/apps/admin.svg",
 						new UIScriptAction("/manager/actions/admin", Map.of()),
-						List.of(Permissions.CACHE_INVALIDATE))));
+						List.of(UIPermissions.CACHE_INVALIDATE))));
 		ModuleManager moduleManager = mock(ModuleManager.class);
 		when(moduleManager.extensions(AppExtensionPoint.class))
 				.thenReturn(List.of(extension));
@@ -158,7 +158,7 @@ class ActionFactoryAppsTest {
 			Assertions.assertThat(shortcut.title()).isEqualTo("Editor's app");
 			Assertions.assertThat(shortcut.icon()).isEqualTo("/de/manager/public/apps/editor.svg");
 			Assertions.assertThat(shortcut.section()).isEqualTo("Apps");
-			Assertions.assertThat(shortcut.permissions()).containsExactly(Permissions.CONTENT_EDIT);
+			Assertions.assertThat(shortcut.permissions()).containsExactly(UIPermissions.CONTENT_EDIT);
 		});
 	}
 

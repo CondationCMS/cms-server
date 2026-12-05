@@ -38,7 +38,6 @@ public class UIHooks {
 	public static final String HOOK_TRANSLATIONS = "module/ui/translations";
 	/** @deprecated Use {@link ContentTypeHooks#REGISTER} for new registrations. */
 	@Deprecated(since = "8.4.0", forRemoval = false)
-	public static final String HOOK_REGISTER_CONTENT_TYPES = ContentTypeHooks.REGISTER_LEGACY;
 	public static final String HOOK_REGISTER_MEDIA_FORMS = "manager/media/forms";
 
 	private final HookSystem hookSystem;

@@ -1,8 +1,9 @@
-POST http://localhost:1010/module/ui-module/hooks
+POST http://localhost:2020/manager/hooks
+Content-Type: application/json
+Cookie: {{managerCookie}}
+X-CSRF-Token: {{csrfToken}}
 
 {
-    type: "module/ui/menu",
-    parameters: {
-        
-    }
+    "hook": "module/ui/demo/menu/action",
+    "parameters": {"name": "CondationCMS"}
 }

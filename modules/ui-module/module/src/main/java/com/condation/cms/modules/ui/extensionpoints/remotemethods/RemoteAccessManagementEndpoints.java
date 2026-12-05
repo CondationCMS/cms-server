@@ -22,16 +22,17 @@ package com.condation.cms.modules.ui.extensionpoints.remotemethods;
  */
 
 import com.condation.cms.api.auth.Permissions;
+import com.condation.cms.api.ui.auth.UIPermissions;
 import com.condation.cms.api.feature.features.InjectorFeature;
 import com.condation.cms.api.ui.annotations.RemoteMethod;
 import com.condation.cms.api.ui.extensions.UIRemoteMethodExtensionPoint;
 import com.condation.cms.api.ui.rpc.RPCException;
-import com.condation.cms.auth.permissions.Permission;
-import com.condation.cms.auth.permissions.PermissionRegistry;
-import com.condation.cms.auth.services.AuthorizationService;
+import com.condation.cms.api.ui.auth.Permission;
+import com.condation.cms.api.ui.auth.PermissionRegistry;
+import com.condation.cms.modules.ui.auth.AuthorizationService;
 import com.condation.cms.auth.services.Realm;
-import com.condation.cms.auth.services.Role;
-import com.condation.cms.auth.services.RoleService;
+import com.condation.cms.modules.ui.auth.Role;
+import com.condation.cms.modules.ui.auth.RoleService;
 import com.condation.cms.auth.services.User;
 import com.condation.cms.auth.services.UserService;
 import com.condation.cms.modules.ui.utils.json.UIGsonProvider;
@@ -57,14 +58,14 @@ public class RemoteAccessManagementEndpoints extends AbstractRemoteMethodeExtens
 	private static final String ROLES = "roles";
 	private static final String MAIL = "mail";
 	
-	@RemoteMethod(name = "access.permissions.list", permissions = {Permissions.ROLE_MANAGE})
+	@RemoteMethod(name = "access.permissions.list", permissions = {UIPermissions.ROLE_MANAGE})
 	public Object permissions(Map<String, Object> parameters) {
 		return PermissionRegistry.all().stream()
 				.sorted(Comparator.comparing(Permission::key))
 				.toList();
 	}
 
-	@RemoteMethod(name = "access.roles.list", permissions = {Permissions.ROLE_MANAGE, Permissions.USER_MANAGE})
+	@RemoteMethod(name = "access.roles.list", permissions = {UIPermissions.ROLE_MANAGE, UIPermissions.USER_MANAGE})
 	public Object roles(Map<String, Object> parameters) throws RPCException {
 		try {
 			return roleService().list();
@@ -73,7 +74,7 @@ public class RemoteAccessManagementEndpoints extends AbstractRemoteMethodeExtens
 		}
 	}
 
-	@RemoteMethod(name = "access.roles.save", permissions = {Permissions.ROLE_MANAGE})
+	@RemoteMethod(name = "access.roles.save", permissions = {UIPermissions.ROLE_MANAGE})
 	public Object saveRole(Map<String, Object> parameters) throws RPCException {
 		try {
 			Role role = convert(parameters.get("role"), Role.class, "Role is required");
@@ -90,7 +91,7 @@ public class RemoteAccessManagementEndpoints extends AbstractRemoteMethodeExtens
 		}
 	}
 
-	@RemoteMethod(name = "access.roles.delete", permissions = {Permissions.ROLE_MANAGE})
+	@RemoteMethod(name = "access.roles.delete", permissions = {UIPermissions.ROLE_MANAGE})
 	public Object deleteRole(Map<String, Object> parameters) throws RPCException {
 		String id = string(parameters, "id");
 		try {
@@ -107,7 +108,7 @@ public class RemoteAccessManagementEndpoints extends AbstractRemoteMethodeExtens
 		}
 	}
 
-	@RemoteMethod(name = "access.users.list", permissions = {Permissions.USER_MANAGE})
+	@RemoteMethod(name = "access.users.list", permissions = {UIPermissions.USER_MANAGE})
 	public Object users(Map<String, Object> parameters) throws RPCException {
 		try {
 			return userService().listUsers(MANAGER_REALM).stream().map(this::userDto).toList();
@@ -116,7 +117,7 @@ public class RemoteAccessManagementEndpoints extends AbstractRemoteMethodeExtens
 		}
 	}
 
-	@RemoteMethod(name = "access.users.create", permissions = {Permissions.USER_MANAGE})
+	@RemoteMethod(name = "access.users.create", permissions = {UIPermissions.USER_MANAGE})
 	public Object createUser(Map<String, Object> parameters) throws RPCException {
 		String username = string(parameters, USERNAME);
 		String password = string(parameters, PASSWORD);
@@ -137,7 +138,7 @@ public class RemoteAccessManagementEndpoints extends AbstractRemoteMethodeExtens
 	}
 	
 
-	@RemoteMethod(name = "access.users.update", permissions = {Permissions.USER_MANAGE})
+	@RemoteMethod(name = "access.users.update", permissions = {UIPermissions.USER_MANAGE})
 	public Object updateUser(Map<String, Object> parameters) throws RPCException {
 		String username = string(parameters, USERNAME);
 		try {
@@ -154,7 +155,7 @@ public class RemoteAccessManagementEndpoints extends AbstractRemoteMethodeExtens
 		}
 	}
 
-	@RemoteMethod(name = "access.users.delete", permissions = {Permissions.USER_MANAGE})
+	@RemoteMethod(name = "access.users.delete", permissions = {UIPermissions.USER_MANAGE})
 	public Object deleteUser(Map<String, Object> parameters) throws RPCException {
 		String username = string(parameters, USERNAME);
 		if (username.equals(getUserName())) {
@@ -183,7 +184,7 @@ public class RemoteAccessManagementEndpoints extends AbstractRemoteMethodeExtens
 	 */
 	private void ensureCanAssignRoles(String[] roleIds) throws RPCException, IOException {
 		User caller = currentUser().orElseThrow(() -> new RPCException(403, "not authenticated"));
-		if (authorizationService().hasPermission(caller, Permissions.ROLE_MANAGE)) {
+		if (authorizationService().hasPermission(caller, UIPermissions.ROLE_MANAGE)) {
 			return;
 		}
 		Map<String, Role> rolesById = roleService().list().stream()
@@ -249,7 +250,7 @@ public class RemoteAccessManagementEndpoints extends AbstractRemoteMethodeExtens
 	}
 
 	private RoleService roleService() {
-		return getContext().get(InjectorFeature.class).injector().getInstance(RoleService.class);
+		return getContext().get(RoleService.class);
 	}
 
 	private RPCException error(String message, Exception exception) {

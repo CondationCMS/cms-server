@@ -240,9 +240,9 @@ public class VHost {
 
     public Handler buildHttpHandler() {
 
-		var uiPreviewFilter = injector.getInstance(PreviewFilter.class);
+		var previewFilter = injector.getInstance(PreviewFilter.class);
 		
-        var rootSequence = createRootSequence (uiPreviewFilter);
+        var rootSequence = createRootSequence (previewFilter);
 		
 		PathMappingsHandler pathMappingsHandler = new PathMappingsHandler();
 		
@@ -269,7 +269,7 @@ public class VHost {
         final JettyMediaHandler mediaHandler = this.injector.getInstance("site.media", JettyMediaHandler.class);
 
         var siteMediaHandlerSequence = new Handler.Sequence(
-                uiPreviewFilter,
+                previewFilter,
                 mediaHandler
         );
         pathMappingsHandler.addMapping(
@@ -421,7 +421,7 @@ public class VHost {
                 pipeline);
     }
 
-	private Handler createRootSequence(PreviewFilter uiPreviewFilter) {
+	private Handler createRootSequence(PreviewFilter previewFilter) {
 		Handler contentHandler = null;
 
         contentHandler = injector.getInstance(JettyContentHandler.class);
@@ -445,7 +445,7 @@ public class VHost {
 
         var defaultHandlerSequence = new Handler.Sequence(
                 authHandler,
-                uiPreviewFilter,
+                previewFilter,
                 viewHandler,
                 taxonomyHandler,
                 collectionHandler,

@@ -20,7 +20,6 @@ package com.condation.cms.modules.ui.http.auth;
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  * #L%
  */
-import com.condation.cms.api.configuration.configs.ServerConfiguration;
 import com.condation.cms.api.configuration.configs.SiteConfiguration;
 import com.condation.cms.api.feature.features.ConfigurationFeature;
 import com.condation.cms.api.module.SiteModuleContext;
@@ -29,6 +28,7 @@ import com.condation.cms.content.template.functions.LinkFunction;
 import com.condation.cms.modules.ui.extensionpoints.UILifecycleExtension;
 import com.condation.cms.modules.ui.http.JettyHandler;
 import com.condation.cms.modules.ui.utils.TokenUtils;
+import com.condation.cms.modules.ui.utils.UISettings;
 import java.time.Duration;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
@@ -58,8 +58,8 @@ public class LoginResourceHandler extends JettyHandler {
 
 		try {
 			var siteProperties = context.get(ConfigurationFeature.class).configuration().get(SiteConfiguration.class).siteProperties();
-			var secret = context.get(ConfigurationFeature.class).configuration().get(ServerConfiguration.class).serverProperties().secret();
-			var force2fa = siteProperties.ui().force2fa();
+			var secret = UISettings.secret(context);
+			var force2fa = UISettings.force2fa(siteProperties);
 			if (!renderLoginPage(response, callback, secret, force2fa)) {
 				return true;
 			}

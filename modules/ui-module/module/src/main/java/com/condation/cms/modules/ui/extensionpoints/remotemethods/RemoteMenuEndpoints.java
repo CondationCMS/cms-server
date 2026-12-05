@@ -21,7 +21,7 @@ package com.condation.cms.modules.ui.extensionpoints.remotemethods;
  * #L%
  */
 
-import com.condation.cms.api.auth.Permissions;
+import com.condation.cms.api.ui.auth.UIPermissions;
 import com.condation.cms.api.feature.features.InjectorFeature;
 import com.condation.cms.api.menu.Menu;
 import com.condation.cms.api.menu.MenuService;
@@ -40,7 +40,7 @@ import lombok.extern.slf4j.Slf4j;
 @Extension(UIRemoteMethodExtensionPoint.class)
 public class RemoteMenuEndpoints extends AbstractRemoteMethodeExtension {
 
-	@RemoteMethod(name = "menu.list", permissions = {Permissions.MENU_MANAGE})
+	@RemoteMethod(name = "menu.list", permissions = {UIPermissions.MENU_MANAGE})
 	public Object list(Map<String, Object> parameters) throws RPCException {
 		try {
 			return service().list();
@@ -49,7 +49,7 @@ public class RemoteMenuEndpoints extends AbstractRemoteMethodeExtension {
 		}
 	}
 
-	@RemoteMethod(name = "menu.get", permissions = {Permissions.MENU_MANAGE})
+	@RemoteMethod(name = "menu.get", permissions = {UIPermissions.MENU_MANAGE})
 	public Object get(Map<String, Object> parameters) throws RPCException {
 		String id = requiredString(parameters, "id");
 		try {
@@ -62,7 +62,7 @@ public class RemoteMenuEndpoints extends AbstractRemoteMethodeExtension {
 		}
 	}
 
-	@RemoteMethod(name = "menu.create", permissions = {Permissions.MENU_MANAGE})
+	@RemoteMethod(name = "menu.create", permissions = {UIPermissions.MENU_MANAGE})
 	public Object create(Map<String, Object> parameters) throws RPCException {
 		try {
 			return service().create(menu(parameters));
@@ -71,7 +71,7 @@ public class RemoteMenuEndpoints extends AbstractRemoteMethodeExtension {
 		}
 	}
 
-	@RemoteMethod(name = "menu.update", permissions = {Permissions.MENU_MANAGE})
+	@RemoteMethod(name = "menu.update", permissions = {UIPermissions.MENU_MANAGE})
 	public Object update(Map<String, Object> parameters) throws RPCException {
 		try {
 			return service().update(menu(parameters));
@@ -80,7 +80,7 @@ public class RemoteMenuEndpoints extends AbstractRemoteMethodeExtension {
 		}
 	}
 
-	@RemoteMethod(name = "menu.delete", permissions = {Permissions.MENU_MANAGE})
+	@RemoteMethod(name = "menu.delete", permissions = {UIPermissions.MENU_MANAGE})
 	public Object delete(Map<String, Object> parameters) throws RPCException {
 		String id = requiredString(parameters, "id");
 		try {

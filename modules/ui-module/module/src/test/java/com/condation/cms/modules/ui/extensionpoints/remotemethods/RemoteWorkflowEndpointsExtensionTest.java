@@ -21,6 +21,7 @@ package com.condation.cms.modules.ui.extensionpoints.remotemethods;
  * #L%
  */
 
+import com.condation.cms.api.auth.Permissions;
 import com.condation.cms.api.db.ContentNode;
 import com.condation.cms.api.db.ContentQuery;
 import com.condation.cms.api.db.Page;
@@ -28,6 +29,7 @@ import com.condation.cms.api.db.VariantSearchMode;
 import com.condation.cms.api.db.collection.CollectionItem;
 import com.condation.cms.api.feature.features.CurrentCollectionItemFeature;
 import com.condation.cms.api.feature.features.WorkflowFeature;
+import com.condation.cms.api.feature.features.WorkflowStatusFeature;
 import com.condation.cms.api.module.SiteModuleContext;
 import com.condation.cms.api.request.RequestContext;
 import com.condation.cms.api.request.RequestContextScope;
@@ -35,9 +37,13 @@ import com.condation.cms.api.ui.rpc.RPCException;
 import com.condation.cms.api.repository.ContentRepository;
 import com.condation.cms.api.repository.CollectionAccess;
 import com.condation.cms.api.repository.CollectionRepository;
+import com.condation.cms.api.workflow.DefaultWFStatusProvider;
 import com.condation.cms.api.workflow.WFStatusProvider;
 import com.condation.cms.api.workflow.WFStatusQueryProvider;
+import com.condation.cms.api.workflow.WFTransition;
 import com.condation.cms.api.workflow.Workflow;
+import com.condation.cms.modules.ui.extensionpoints.UIModuleLifecycle;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
@@ -132,8 +138,8 @@ class RemoteWorkflowEndpointsExtensionTest {
 		var workflow = mock(Workflow.class);
 		var statusProvider = mock(WFStatusProvider.class);
 		var status = new WFStatusProvider.Status(false, null, null, true, "draft");
-		when(workflow.getStatusProvider()).thenReturn(statusProvider);
 		when(statusProvider.status(any(ContentNode.class))).thenReturn(status);
+		when(moduleContext.get(WorkflowStatusFeature.class)).thenReturn(new WorkflowStatusFeature(statusProvider));
 		when(moduleContext.get(WorkflowFeature.class)).thenReturn(new WorkflowFeature(workflow));
 
 		@SuppressWarnings("unchecked")
@@ -167,15 +173,13 @@ class RemoteWorkflowEndpointsExtensionTest {
 		@SuppressWarnings("unchecked")
 		ContentQuery<ContentNode> query = mock(ContentQuery.class);
 		WFStatusQueryProvider statusProvider = mock(WFStatusQueryProvider.class);
-		Workflow workflow = mock(Workflow.class);
 		Page<ContentNode> emptyPage = new Page<>(0, 5, 0, 1, List.of());
 
 		doReturn(query).when(contentRepository).query();
 		when(query.variants(VariantSearchMode.ORIGINAL)).thenReturn(query);
 		when(statusProvider.unpublished(query)).thenReturn(query);
 		when(query.page(1, 5)).thenReturn(emptyPage);
-		when(workflow.getStatusProvider()).thenReturn(statusProvider);
-		when(moduleContext.get(WorkflowFeature.class)).thenReturn(new WorkflowFeature(workflow));
+		when(moduleContext.get(WorkflowStatusFeature.class)).thenReturn(new WorkflowStatusFeature(statusProvider));
 
 		@SuppressWarnings("unchecked")
 		Page<Object> result = (Page<Object>) endpoints.unpublishedPages(Map.of("page", 1, "size", 5));
@@ -185,5 +189,34 @@ class RemoteWorkflowEndpointsExtensionTest {
 		verify(query).variants(VariantSearchMode.ORIGINAL);
 		verify(statusProvider).unpublished(query);
 		verify(query).page(1, 5);
+	}
+
+	@Test
+	void uiLifecycleProvidesTransitionsUsingTheSiteStatusProvider() {
+		var context = new SiteModuleContext();
+		var statusProvider = new DefaultWFStatusProvider();
+		context.add(WorkflowStatusFeature.class, new WorkflowStatusFeature(statusProvider));
+		var lifecycle = new UIModuleLifecycle();
+		lifecycle.setContext(context);
+		var node = new ContentNode("page", "/page", "page.md", new HashMap<>());
+
+		lifecycle.activate();
+		try {
+			var workflow = context.get(WorkflowFeature.class).workflow();
+			assertThat(workflow.getStatusProvider()).isSameAs(statusProvider);
+			assertThat(workflow.getNextTransitions(node)).singleElement().satisfies(transition -> {
+				assertThat(transition.id()).isEqualTo("publish");
+				assertThat(transition.permissions()).containsExactly(Permissions.WORKFLOW_PUBLISH);
+			});
+			workflow.transit("publish", node);
+			assertThat(statusProvider.isPublished(node)).isTrue();
+			assertThat(workflow.getNextTransitions(node)).extracting(WFTransition::id).containsExactly("unpublish");
+			workflow.transit("unpublish", node);
+			assertThat(statusProvider.isPublished(node)).isFalse();
+		} finally {
+			lifecycle.deactivate();
+		}
+		assertThat(context.get(WorkflowFeature.class)).isNull();
+		assertThat(WorkflowStatusFeature.resolve(context)).isSameAs(statusProvider);
 	}
 }

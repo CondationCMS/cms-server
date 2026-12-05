@@ -18,4 +18,8 @@ A Java module that contributes manager actions, apps, localization, or RPC metho
 
 The shared content schema lives in `cms-api`. Java modules use `com.condation.cms.api.ui.elements.ContentTypes` and its content type, form, and field definitions with the `system/contentTypes/register` hook. The manager and the HTTP API read the same definitions, including the HTTP field selection in `ApiDefinition`.
 
+Modules that register manager permissions use `Permission` and `PermissionRegistry` from `com.condation.cms.api.ui.auth` in the UI shared API. `UIPermissions` holds the manager permission keys. Shared keys, including workflow permissions, are defined by `com.condation.cms.api.auth.Permissions`.
+
+Use `WorkflowStatusFeature` for publication status. The server provides it in the request and site module contexts. The UI module installs the standard publish and unpublish transitions as a `WorkflowFeature` in the site module context.
+
 Use `@Extension(requires = "ui-module", value = ...)` or `@Extension(requires = "api-module", value = ...)` for an optional integration. Activate the provider and consumer on the same site. The `example-module` shows both integrations.

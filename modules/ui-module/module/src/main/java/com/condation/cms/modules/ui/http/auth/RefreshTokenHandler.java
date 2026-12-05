@@ -20,14 +20,13 @@ package com.condation.cms.modules.ui.http.auth;
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  * #L%
  */
-import com.condation.cms.api.configuration.configs.ServerConfiguration;
-import com.condation.cms.api.feature.features.ConfigurationFeature;
 import com.condation.cms.api.module.SiteModuleContext;
 import com.condation.cms.api.request.RequestContext;
 import com.condation.cms.modules.ui.http.JettyHandler;
 import com.condation.cms.modules.ui.utils.AuthUtil;
 import com.condation.cms.modules.ui.utils.TokenUtils;
 import com.condation.cms.modules.ui.utils.json.UIGsonProvider;
+import com.condation.cms.modules.ui.utils.UISettings;
 import java.time.Duration;
 import java.util.Map;
 import org.eclipse.jetty.io.Content;
@@ -58,7 +57,7 @@ public class RefreshTokenHandler extends JettyHandler {
 
         var newAuthToken = AuthUtil.refreshTokens(request, response, moduleContext, requestContext);
         if (newAuthToken.isPresent()) {
-            var secret = moduleContext.get(ConfigurationFeature.class).configuration().get(ServerConfiguration.class).serverProperties().secret();
+            var secret = UISettings.secret(moduleContext);
 
             var payload = TokenUtils.getPayload(newAuthToken.get(), secret);
             if (payload.isEmpty()) {

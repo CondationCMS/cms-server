@@ -1,4 +1,4 @@
-package com.condation.cms.auth.services;
+package com.condation.cms.modules.ui.auth;
 
 /*-
  * #%L
@@ -22,7 +22,9 @@ package com.condation.cms.auth.services;
  */
 
 import com.condation.cms.api.auth.Permissions;
-import com.condation.cms.core.configuration.GSONProvider;
+import com.condation.cms.api.ui.auth.UIPermissions;
+import com.condation.cms.api.feature.Feature;
+import com.google.gson.Gson;
 import com.google.gson.reflect.TypeToken;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -38,62 +40,74 @@ import java.util.Optional;
 import java.util.Set;
 
 /** Persists manager roles in {@code config/manager-roles.json}. */
-public class RoleService {
+public class RoleService implements Feature {
 	private static final String FILENAME = "manager-roles.json";
 	private static final String ID_PATTERN = "[a-z][a-z0-9_-]*";
+	private static final Gson GSON = new Gson();
 
 	private final Path rolesFile;
+	private final Object rolesFileLock;
 
 	public RoleService(Path serverBase) {
-		this.rolesFile = serverBase.resolve("config").resolve(FILENAME);
+		this.rolesFile = serverBase.resolve("config").resolve(FILENAME).toAbsolutePath().normalize();
+		// Different site module classloaders share the same server-wide roles file.
+		this.rolesFileLock = rolesFile.toUri().toString().intern();
 	}
 
-	public synchronized List<Role> list() throws IOException {
-		return load().values().stream()
-				.sorted(Comparator.comparing(Role::name, String.CASE_INSENSITIVE_ORDER))
-				.toList();
-	}
-
-	public synchronized Optional<Role> get(String id) throws IOException {
-		return Optional.ofNullable(load().get(normalizeId(id)));
-	}
-
-	public synchronized Role save(Role role) throws IOException {
-		validate(role);
-		Map<String, Role> roles = load();
-		roles.put(role.id(), role);
-		write(roles);
-		return role;
-	}
-
-	public synchronized boolean delete(String id) throws IOException {
-		Map<String, Role> roles = load();
-		boolean removed = roles.remove(normalizeId(id)) != null;
-		if (removed) {
-			write(roles);
+	public List<Role> list() throws IOException {
+		synchronized (rolesFileLock) {
+			return load().values().stream()
+					.sorted(Comparator.comparing(Role::name, String.CASE_INSENSITIVE_ORDER))
+					.toList();
 		}
-		return removed;
+	}
+
+	public Optional<Role> get(String id) throws IOException {
+		synchronized (rolesFileLock) {
+			return Optional.ofNullable(load().get(normalizeId(id)));
+		}
+	}
+
+	public Role save(Role role) throws IOException {
+		validate(role);
+		synchronized (rolesFileLock) {
+			Map<String, Role> roles = load();
+			roles.put(role.id(), role);
+			write(roles);
+			return role;
+		}
+	}
+
+	public boolean delete(String id) throws IOException {
+		synchronized (rolesFileLock) {
+			Map<String, Role> roles = load();
+			boolean removed = roles.remove(normalizeId(id)) != null;
+			if (removed) {
+				write(roles);
+			}
+			return removed;
+		}
 	}
 
 	public static List<Role> defaults() {
 		return List.of(
 				new Role("editor", "Editor", Set.of(
-						Permissions.CONTENT_EDIT,
+						UIPermissions.CONTENT_EDIT,
 						Permissions.WORKFLOW_EXECUTE)),
 				new Role("manager", "Manager", Set.of(
-						Permissions.CONTENT_EDIT,
-						Permissions.CACHE_INVALIDATE,
-						Permissions.MENU_MANAGE,
+						UIPermissions.CONTENT_EDIT,
+						UIPermissions.CACHE_INVALIDATE,
+						UIPermissions.MENU_MANAGE,
 						Permissions.WORKFLOW_EXECUTE,
 						Permissions.WORKFLOW_PUBLISH)),
 				new Role("admin", "Administrator", Set.of(
-						Permissions.CONTENT_EDIT,
-						Permissions.CACHE_INVALIDATE,
-						Permissions.MENU_MANAGE,
+						UIPermissions.CONTENT_EDIT,
+						UIPermissions.CACHE_INVALIDATE,
+						UIPermissions.MENU_MANAGE,
 						Permissions.WORKFLOW_EXECUTE,
 						Permissions.WORKFLOW_PUBLISH,
-						Permissions.USER_MANAGE,
-						Permissions.ROLE_MANAGE)));
+						UIPermissions.USER_MANAGE,
+						UIPermissions.ROLE_MANAGE)));
 	}
 
 	private Map<String, Role> load() throws IOException {
@@ -101,7 +115,7 @@ public class RoleService {
 			return index(defaults());
 		}
 		String json = Files.readString(rolesFile, StandardCharsets.UTF_8);
-		List<Role> roles = GSONProvider.GSON.fromJson(json, new TypeToken<List<Role>>() { }.getType());
+		List<Role> roles = GSON.fromJson(json, new TypeToken<List<Role>>() { }.getType());
 		return index(roles == null ? List.of() : roles);
 	}
 
@@ -117,7 +131,7 @@ public class RoleService {
 		try {
 			List<Role> sorted = new ArrayList<>(roles.values());
 			sorted.sort(Comparator.comparing(Role::id));
-			Files.writeString(temporaryFile, GSONProvider.GSON.toJson(sorted), StandardCharsets.UTF_8);
+			Files.writeString(temporaryFile, GSON.toJson(sorted), StandardCharsets.UTF_8);
 			try {
 				Files.move(temporaryFile, rolesFile, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
 			} catch (java.nio.file.AtomicMoveNotSupportedException _) {

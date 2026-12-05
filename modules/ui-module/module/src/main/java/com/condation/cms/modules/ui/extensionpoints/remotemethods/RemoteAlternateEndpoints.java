@@ -23,7 +23,7 @@ package com.condation.cms.modules.ui.extensionpoints.remotemethods;
 
 import com.condation.cms.api.Constants;
 import com.condation.cms.api.SiteProperties;
-import com.condation.cms.api.auth.Permissions;
+import com.condation.cms.api.ui.auth.UIPermissions;
 import com.condation.cms.api.configuration.configs.SiteConfiguration;
 import com.condation.cms.api.eventbus.events.ReIndexContentMetaDataEvent;
 import com.condation.cms.api.feature.features.ConfigurationFeature;
@@ -40,6 +40,8 @@ import com.condation.cms.core.serivce.impl.SiteLinkService;
 import com.condation.cms.modules.ui.extensionpoints.remotemethods.dto.AlternateDto;
 import com.condation.modules.api.annotation.Extension;
 import java.io.IOException;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -52,7 +54,7 @@ public class RemoteAlternateEndpoints extends AbstractRemoteMethodeExtension {
 
 	private static final String CONTENT_NODE_NOT_FOUND = "content node for uri %s not found";
 
-	@RemoteMethod(name = "alternates.get", permissions = {Permissions.CONTENT_EDIT})
+	@RemoteMethod(name = "alternates.get", permissions = {UIPermissions.CONTENT_EDIT})
 	public Object get(Map<String, Object> parameters) throws RPCException {
 		var uri = (String) parameters.getOrDefault("uri", "");
 		var contentNode = getContentRepository(parameters).get(uri)
@@ -65,7 +67,7 @@ public class RemoteAlternateEndpoints extends AbstractRemoteMethodeExtension {
 			var alternateUri = String.valueOf(alternates.getOrDefault(site.id(), ""));
 			var deepLink = alternateUri.isBlank() ? "" : ServiceRegistry.getInstance()
 					.get(site.id(), SiteLinkService.class)
-					.map(service -> service.managerDeepLink(alternateUri))
+					.map(service -> managerDeepLink(service, alternateUri))
 					.orElse("");
 			result.add(new AlternateDto(
 					site.id(), site.locale().toLanguageTag(), alternateUri, deepLink));
@@ -73,7 +75,12 @@ public class RemoteAlternateEndpoints extends AbstractRemoteMethodeExtension {
 		return Map.of("alternates", result);
 	}
 
-	@RemoteMethod(name = "alternates.add", permissions = {Permissions.CONTENT_EDIT})
+	private String managerDeepLink(SiteLinkService links, String uri) {
+		var encodedUrl = URLEncoder.encode(links.link(uri), StandardCharsets.UTF_8);
+		return links.absoluteLink("/manager/index.html?page=" + encodedUrl);
+	}
+
+	@RemoteMethod(name = "alternates.add", permissions = {UIPermissions.CONTENT_EDIT})
 	public Object add(Map<String, Object> parameters) throws RPCException {
 		var uri = required(parameters, "uri");
 		var targetSite = required(parameters, "targetSite");
@@ -95,7 +102,7 @@ public class RemoteAlternateEndpoints extends AbstractRemoteMethodeExtension {
 		return Map.of("uri", uri);
 	}
 
-	@RemoteMethod(name = "alternates.remove", permissions = {Permissions.CONTENT_EDIT})
+	@RemoteMethod(name = "alternates.remove", permissions = {UIPermissions.CONTENT_EDIT})
 	public Object remove(Map<String, Object> parameters) throws RPCException {
 		var uri = required(parameters, "uri");
 		var targetSite = required(parameters, "targetSite");

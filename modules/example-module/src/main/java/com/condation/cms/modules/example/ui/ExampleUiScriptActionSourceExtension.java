@@ -20,7 +20,7 @@ package com.condation.cms.modules.example.ui;
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  * #L%
  */
-import com.condation.cms.api.auth.Permissions;
+import com.condation.cms.api.ui.auth.UIPermissions;
 import com.condation.cms.api.extensions.AbstractExtensionPoint;
 import com.condation.cms.api.ui.annotations.MenuEntry;
 import com.condation.cms.api.ui.annotations.ShortCut;
@@ -49,7 +49,7 @@ public class ExampleUiScriptActionSourceExtension extends AbstractExtensionPoint
 	@MenuEntry(
 			id = "exampleMenu",
 			name = "Example",
-			permissions = {Permissions.CONTENT_EDIT},
+			permissions = {UIPermissions.CONTENT_EDIT},
 			position = 10
 	)
 	public void exampleMenu() {
@@ -60,14 +60,14 @@ public class ExampleUiScriptActionSourceExtension extends AbstractExtensionPoint
 			parent = "exampleMenu",
 			id = "example-action",
 			name = "Example action",
-			permissions = {Permissions.CONTENT_EDIT},
+			permissions = {UIPermissions.CONTENT_EDIT},
 			position = 1,
 			scriptAction = @com.condation.cms.api.ui.annotations.ScriptAction(module = "/manager/actions/example/source")
 	)
 	@ShortCut(
 			id = "example-action",
 			title = "Example Action",
-			permissions = {Permissions.CONTENT_EDIT},
+			permissions = {UIPermissions.CONTENT_EDIT},
 			section = "Example",
 			scriptAction = @com.condation.cms.api.ui.annotations.ScriptAction(module = "/manager/actions/example/source")
 	)

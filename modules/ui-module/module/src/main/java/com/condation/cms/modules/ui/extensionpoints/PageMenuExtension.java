@@ -20,7 +20,7 @@ package com.condation.cms.modules.ui.extensionpoints;
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  * #L%
  */
-import com.condation.cms.api.auth.Permissions;
+import com.condation.cms.api.ui.auth.UIPermissions;
 import com.condation.cms.api.extensions.HookSystemRegisterExtensionPoint;
 import com.condation.cms.api.ui.annotations.ShortCut;
 import com.condation.modules.api.annotation.Extension;
@@ -43,7 +43,7 @@ public class PageMenuExtension extends HookSystemRegisterExtensionPoint implemen
     @ShortCut(
             id = "page-create",
             title = "Create new page",
-            permissions = {Permissions.CONTENT_EDIT},
+            permissions = {UIPermissions.CONTENT_EDIT},
             hotkey = "ctrl-3",
             section = "Page",
             scriptAction = @com.condation.cms.api.ui.annotations.ScriptAction(module = "/manager/actions/page/create-page")
@@ -56,7 +56,7 @@ public class PageMenuExtension extends HookSystemRegisterExtensionPoint implemen
     @ShortCut(
             id = "page-edit-meta",
             title = "Edit page settings",
-            permissions = {Permissions.CONTENT_EDIT},
+            permissions = {UIPermissions.CONTENT_EDIT},
             hotkey = "ctrl-2",
             section = "Page",
             scriptAction = @com.condation.cms.api.ui.annotations.ScriptAction(module = "/manager/actions/page/edit-page-settings")
@@ -69,7 +69,7 @@ public class PageMenuExtension extends HookSystemRegisterExtensionPoint implemen
     @ShortCut(
             id = "manager-assets",
             title = "Manage assets",
-            permissions = {Permissions.CONTENT_EDIT},
+            permissions = {UIPermissions.CONTENT_EDIT},
             hotkey = "ctrl-4",
             section = "Assets",
             scriptAction = @com.condation.cms.api.ui.annotations.ScriptAction(module = "/manager/actions/page/manage-assets")
@@ -81,7 +81,7 @@ public class PageMenuExtension extends HookSystemRegisterExtensionPoint implemen
     @ShortCut(
             id = "page-edit-alternates",
             title = "Edit page alternates",
-            permissions = {Permissions.CONTENT_EDIT},
+            permissions = {UIPermissions.CONTENT_EDIT},
             hotkey = "ctrl-5",
             section = "Page",
             scriptAction = @com.condation.cms.api.ui.annotations.ScriptAction(module = "/manager/actions/page/alternates")
@@ -93,7 +93,7 @@ public class PageMenuExtension extends HookSystemRegisterExtensionPoint implemen
     @ShortCut(
             id = "page-variants",
             title = "Page variants",
-            permissions = {Permissions.CONTENT_EDIT},
+            permissions = {UIPermissions.CONTENT_EDIT},
             hotkey = "ctrl-6",
             section = "Page",
             scriptAction = @com.condation.cms.api.ui.annotations.ScriptAction(module = "/manager/actions/page/variants")
@@ -105,7 +105,7 @@ public class PageMenuExtension extends HookSystemRegisterExtensionPoint implemen
     @ShortCut(
             id = "page-variant-create",
             title = "Create page variant",
-            permissions = {Permissions.CONTENT_EDIT},
+            permissions = {UIPermissions.CONTENT_EDIT},
             hotkey = "ctrl-7",
             section = "Page",
             scriptAction = @com.condation.cms.api.ui.annotations.ScriptAction(module = "/manager/actions/page/create-variant")
@@ -117,7 +117,7 @@ public class PageMenuExtension extends HookSystemRegisterExtensionPoint implemen
     @ShortCut(
             id = "page-variant-selector",
             title = "Configure variant selection",
-            permissions = {Permissions.CONTENT_EDIT},
+            permissions = {UIPermissions.CONTENT_EDIT},
             hotkey = "ctrl-8",
             section = "Page",
             scriptAction = @com.condation.cms.api.ui.annotations.ScriptAction(module = "/manager/actions/page/variant-selector")

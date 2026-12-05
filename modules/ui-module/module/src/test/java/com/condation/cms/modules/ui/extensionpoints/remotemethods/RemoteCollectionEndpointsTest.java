@@ -35,13 +35,12 @@ import com.condation.cms.api.feature.features.AuthFeature;
 import com.condation.cms.api.feature.features.ConfigurationFeature;
 import com.condation.cms.api.feature.features.EventBusFeature;
 import com.condation.cms.api.feature.features.SitePropertiesFeature;
-import com.condation.cms.api.feature.features.WorkflowFeature;
+import com.condation.cms.api.feature.features.WorkflowStatusFeature;
 import com.condation.cms.api.module.SiteModuleContext;
 import com.condation.cms.api.request.RequestContext;
 import com.condation.cms.api.request.RequestContextScope;
 import com.condation.cms.api.ui.rpc.RPCException;
 import com.condation.cms.api.workflow.WFStatusProvider;
-import com.condation.cms.api.workflow.Workflow;
 import com.condation.cms.filesystem.FileSystemCollectionRepository;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -73,9 +72,6 @@ class RemoteCollectionEndpointsTest {
 
 	@Mock
 	private EventBus eventBus;
-
-	@Mock
-	private Workflow workflow;
 
 	@Mock
 	private WFStatusProvider statusProvider;
@@ -115,8 +111,7 @@ class RemoteCollectionEndpointsTest {
 	@Test
 	void createsCollectionItemWithWorkflowMetadataAndRefreshesIndex() throws Exception {
 		when(moduleContext.get(EventBusFeature.class)).thenReturn(new EventBusFeature(eventBus));
-		when(moduleContext.get(WorkflowFeature.class)).thenReturn(new WorkflowFeature(workflow));
-		when(workflow.getStatusProvider()).thenReturn(statusProvider);
+		when(moduleContext.get(WorkflowStatusFeature.class)).thenReturn(new WorkflowStatusFeature(statusProvider));
 		when(statusProvider.newNodeStatus()).thenReturn("draft");
 		var requestContext = requestContext();
 		var parameters = Map.<String, Object>of(

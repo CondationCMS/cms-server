@@ -35,6 +35,7 @@ import com.condation.cms.auth.services.UserService;
 import com.condation.cms.modules.ui.http.JettyHandler;
 import com.condation.cms.modules.ui.utils.AuthUtil;
 import com.condation.cms.modules.ui.utils.json.UIGsonProvider;
+import com.condation.cms.modules.ui.utils.UISettings;
 import java.security.SecureRandom;
 import java.util.Map;
 import java.util.Optional;
@@ -102,8 +103,8 @@ public class AjaxLoginHandler extends JettyHandler {
 	}
 	
 	private boolean is2FAenabled () {
-		return moduleContext.get(ConfigurationFeature.class).configuration().get(SiteConfiguration.class).siteProperties()
-				.ui().force2fa();
+		var site = moduleContext.get(ConfigurationFeature.class).configuration().get(SiteConfiguration.class).siteProperties();
+		return UISettings.force2fa(site);
 	}
 	
 	private void simpleLogin (Request request, Response response, Callback callback, Command command) throws Exception {

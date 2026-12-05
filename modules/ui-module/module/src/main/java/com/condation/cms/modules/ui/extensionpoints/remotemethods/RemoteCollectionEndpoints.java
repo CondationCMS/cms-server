@@ -22,7 +22,7 @@ package com.condation.cms.modules.ui.extensionpoints.remotemethods;
  */
 
 import com.condation.cms.api.Constants;
-import com.condation.cms.api.auth.Permissions;
+import com.condation.cms.api.ui.auth.UIPermissions;
 import com.condation.cms.api.db.CursorPage;
 import com.condation.cms.api.db.Page;
 import com.condation.cms.api.db.collection.CollectionItem;
@@ -30,7 +30,7 @@ import com.condation.cms.api.db.collection.CollectionItemId;
 import com.condation.cms.api.db.collection.CollectionItemMetadata;
 import com.condation.cms.api.eventbus.events.InvalidateContentCacheEvent;
 import com.condation.cms.api.feature.features.EventBusFeature;
-import com.condation.cms.api.feature.features.WorkflowFeature;
+import com.condation.cms.api.feature.features.WorkflowStatusFeature;
 import com.condation.cms.api.repository.CollectionAccess;
 import com.condation.cms.api.repository.CollectionRepository;
 import com.condation.cms.api.ui.annotations.RemoteMethod;
@@ -80,7 +80,7 @@ public class RemoteCollectionEndpoints extends AbstractRemoteMethodeExtension {
 	public record CursorItemsDto(List<ItemDto> items, String nextCursor) {
 	}
 
-	@RemoteMethod(name = "collections.items", permissions = {Permissions.CONTENT_EDIT})
+	@RemoteMethod(name = "collections.items", permissions = {UIPermissions.CONTENT_EDIT})
 	public Object items(Map<String, Object> parameters) throws RPCException {
 		var repository = getCollectionRepository(parameters);
 		var collectionName = requiredString(parameters, Parameters.COLLECTION);
@@ -107,7 +107,7 @@ public class RemoteCollectionEndpoints extends AbstractRemoteMethodeExtension {
 				result.getItems().stream().map(this::itemDto).toList());
 	}
 
-	@RemoteMethod(name = "collections.items.cursor", permissions = {Permissions.CONTENT_EDIT})
+	@RemoteMethod(name = "collections.items.cursor", permissions = {UIPermissions.CONTENT_EDIT})
 	public Object cursorItems(Map<String, Object> parameters) throws RPCException {
 		var repository = getCollectionRepository(parameters);
 		var collectionName = requiredString(parameters, Parameters.COLLECTION);
@@ -138,7 +138,7 @@ public class RemoteCollectionEndpoints extends AbstractRemoteMethodeExtension {
 	}
 
 
-	@RemoteMethod(name = "collections.item.get", permissions = {Permissions.CONTENT_EDIT})
+	@RemoteMethod(name = "collections.item.get", permissions = {UIPermissions.CONTENT_EDIT})
 	public Object get(Map<String, Object> parameters) throws RPCException {
 		var item = item(parameters);
 		return new EditableItemDto(
@@ -149,7 +149,7 @@ public class RemoteCollectionEndpoints extends AbstractRemoteMethodeExtension {
 				item.meta());
 	}
 
-	@RemoteMethod(name = "collections.item.save", permissions = {Permissions.CONTENT_EDIT})
+	@RemoteMethod(name = "collections.item.save", permissions = {UIPermissions.CONTENT_EDIT})
 	public synchronized Object save(Map<String, Object> parameters) throws RPCException {
 		var repository = getMutableCollectionRepository(parameters);
 		var item = item(parameters);
@@ -171,7 +171,7 @@ public class RemoteCollectionEndpoints extends AbstractRemoteMethodeExtension {
 		}
 	}
 
-	@RemoteMethod(name = "collections.item.create", permissions = {Permissions.CONTENT_EDIT})
+	@RemoteMethod(name = "collections.item.create", permissions = {UIPermissions.CONTENT_EDIT})
 	public synchronized Object create(Map<String, Object> parameters) throws RPCException {
 		var repository = getMutableCollectionRepository(parameters);
 		var collectionName = requiredString(parameters, Parameters.COLLECTION);
@@ -192,7 +192,7 @@ public class RemoteCollectionEndpoints extends AbstractRemoteMethodeExtension {
 		meta.put("createdBy", getUserName());
 		meta.put(
 				Constants.MetaFields.STATUS,
-				getContext().get(WorkflowFeature.class).workflow().getStatusProvider().newNodeStatus());
+				WorkflowStatusFeature.resolve(getContext()).newNodeStatus());
 		var content = FormHelper.getContent(parameters.get(Parameters.CONTENT));
 
 		try {
@@ -205,7 +205,7 @@ public class RemoteCollectionEndpoints extends AbstractRemoteMethodeExtension {
 		}
 	}
 
-	@RemoteMethod(name = "collections.item.delete", permissions = {Permissions.CONTENT_EDIT})
+	@RemoteMethod(name = "collections.item.delete", permissions = {UIPermissions.CONTENT_EDIT})
 	public Object delete(Map<String, Object> parameters) throws RPCException {
 		var repository = getMutableCollectionRepository(parameters);
 		var collectionName = requiredString(parameters, Parameters.COLLECTION);

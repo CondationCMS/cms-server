@@ -24,12 +24,11 @@ package com.condation.cms.filesystem;
 import com.condation.cms.api.db.ContentNode;
 import com.condation.cms.api.db.ContentQuery;
 import com.condation.cms.api.feature.features.IsPreviewFeature;
-import com.condation.cms.api.feature.features.WorkflowFeature;
+import com.condation.cms.api.feature.features.WorkflowStatusFeature;
 import com.condation.cms.api.request.RequestContext;
 import com.condation.cms.api.request.RequestContextScope;
 import com.condation.cms.api.workflow.WFStatusProvider;
 import com.condation.cms.api.workflow.WFStatusQueryProvider;
-import com.condation.cms.api.workflow.WorkflowInstance;
 import com.condation.cms.core.eventbus.DefaultEventBus;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -411,8 +410,8 @@ class FileSystemCollectionRepositoryStorageTest {
 		try {
 			var requestContext = new RequestContext();
 			requestContext.add(
-					WorkflowFeature.class,
-					new WorkflowFeature(new WorkflowInstance("approval", "Approval", approvalStatusProvider())));
+					WorkflowStatusFeature.class,
+					new WorkflowStatusFeature(approvalStatusProvider()));
 
 			var result = ScopedValue.where(RequestContextScope.REQUEST_CONTEXT, requestContext)
 					.call(() -> collections.collection("blog").query().page(1, 10));

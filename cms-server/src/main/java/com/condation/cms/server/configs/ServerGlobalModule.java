@@ -34,7 +34,6 @@ import com.condation.cms.api.scheduler.CronJobScheduler;
 import com.condation.cms.api.site.SiteService;
 import com.condation.cms.api.utils.ServerUtil;
 import com.condation.cms.auth.services.UserService;
-import com.condation.cms.auth.services.RoleService;
 import com.condation.cms.core.configuration.ConfigurationFactory;
 import com.condation.cms.core.configuration.properties.ExtendedServerProperties;
 import com.condation.cms.core.eventbus.MessagingEventBus;
@@ -83,7 +82,6 @@ public class ServerGlobalModule implements com.condation.cms.api.injector.Module
         injector.register(ServerProperties.class, _ -> provide(this::serverProperties));
         injector.register(Engine.class, _ -> provide(this::engine)).singleton();
         injector.register(UserService.class, _ -> userService()).singleton();
-        injector.register(RoleService.class, _ -> roleService()).singleton();
         injector.register(SiteService.class, _ -> siteService()).singleton();
         injector.register(Constants.DiScopes.SERVER, HookSystem.class, _ -> hookSystem()).singleton();
         injector.register(ServerModuleContext.class,
@@ -152,10 +150,6 @@ public class ServerGlobalModule implements com.condation.cms.api.injector.Module
     public UserService userService() {
         return new UserService(ServerUtil.getHome());
     }
-
-	public RoleService roleService() {
-		return new RoleService(ServerUtil.getHome());
-	}
 
     public SiteService siteService() {
         return new DefaultSiteService();

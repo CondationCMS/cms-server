@@ -21,13 +21,11 @@ package com.condation.cms.api.db;
  * #L%
  */
 
-import com.condation.cms.api.workflow.WFStatusProvider;
 import com.condation.cms.api.Constants;
 import com.condation.cms.api.feature.features.IsPreviewFeature;
-import com.condation.cms.api.feature.features.WorkflowFeature;
+import com.condation.cms.api.feature.features.WorkflowStatusFeature;
 import com.condation.cms.api.request.RequestContextScope;
 import com.condation.cms.api.utils.DateRange;
-import com.condation.cms.api.workflow.DefaultWFStatusProvider;
 import java.time.Instant;
 import java.util.Date;
 import org.jspecify.annotations.NonNull;
@@ -38,15 +36,14 @@ import org.jspecify.annotations.NonNull;
  */
 public class NodeVisibility {
 
-	private static final WFStatusProvider DEFAULT_WF_STATUS_PROVIDER = new DefaultWFStatusProvider();
-    
-    public static boolean isVisible (@NonNull ContentNode node) {
-        if (RequestContextScope.REQUEST_CONTEXT.isBound()
-				&& RequestContextScope.REQUEST_CONTEXT.get().has(IsPreviewFeature.class)) {
+	public static boolean isVisible(@NonNull ContentNode node) {
+		var requestScope = RequestContextScope.REQUEST_CONTEXT;
+		var context = requestScope.isBound() ? requestScope.get() : null;
+		if (context != null && context.has(IsPreviewFeature.class)) {
 			return true;
 		}
 		
-		if (!wfStatusProvider().isPublished(node)) {
+		if (!WorkflowStatusFeature.resolve(context).isPublished(node)) {
 			return false;
 		}
 		
@@ -55,16 +52,5 @@ public class NodeVisibility {
 		var unpublish_date = (Date) node.data().getOrDefault(Constants.MetaFields.UNPUBLISH_DATE, null);
 		
 		return DateRange.isNowWithin(publish_date, unpublish_date);
-    }
-
-	private static WFStatusProvider wfStatusProvider() {
-		if (RequestContextScope.REQUEST_CONTEXT.isBound()
-				&& RequestContextScope.REQUEST_CONTEXT.get().has(WorkflowFeature.class)) {
-			return RequestContextScope.REQUEST_CONTEXT.get()
-					.get(WorkflowFeature.class)
-					.workflow().getStatusProvider();
-		}
-
-		return DEFAULT_WF_STATUS_PROVIDER;
 	}
 }

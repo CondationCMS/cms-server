@@ -21,7 +21,7 @@ package com.condation.cms.modules.ui.extensionpoints.remotemethods;
  * #L%
  */
 
-import com.condation.cms.api.auth.Permissions;
+import com.condation.cms.api.ui.auth.UIPermissions;
 import com.condation.cms.api.feature.features.AuthFeature;
 import com.condation.cms.api.feature.features.InjectorFeature;
 import com.condation.cms.api.module.SiteModuleContext;
@@ -29,8 +29,8 @@ import com.condation.cms.api.request.RequestContext;
 import com.condation.cms.api.request.RequestContextScope;
 import com.condation.cms.api.ui.rpc.RPCException;
 import com.condation.cms.auth.services.Realm;
-import com.condation.cms.auth.services.Role;
-import com.condation.cms.auth.services.RoleService;
+import com.condation.cms.modules.ui.auth.Role;
+import com.condation.cms.modules.ui.auth.RoleService;
 import com.condation.cms.auth.services.UserService;
 import com.condation.cms.core.injector.DefaultInjector;
 import java.nio.file.Path;
@@ -67,18 +67,18 @@ class RemoteAccessManagementEndpointsTest {
 
 		// Persist the built-in roles plus two USER_MANAGE-only roles that a
 		// real admin might create to delegate user administration.
-		roleService.save(new Role("helper", "Helper", Set.of(Permissions.USER_MANAGE)));
-		roleService.save(new Role("support", "Support", Set.of(Permissions.USER_MANAGE)));
+		roleService.save(new Role("helper", "Helper", Set.of(UIPermissions.USER_MANAGE)));
+		roleService.save(new Role("support", "Support", Set.of(UIPermissions.USER_MANAGE)));
 
 		userService.addUser(MANAGER_REALM, "support", "secret123", new String[]{"support"});
 		userService.addUser(MANAGER_REALM, "root", "secret123", new String[]{"admin"});
 
 		var injector = DefaultInjector.create(bindings -> {
 			bindings.register(UserService.class, _ -> userService).singleton();
-			bindings.register(RoleService.class, _ -> roleService).singleton();
 		});
 		var context = new SiteModuleContext();
 		context.add(InjectorFeature.class, new InjectorFeature(injector));
+		context.add(RoleService.class, roleService);
 
 		endpoints = new RemoteAccessManagementEndpoints();
 		endpoints.setContext(context);

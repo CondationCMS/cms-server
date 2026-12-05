@@ -20,12 +20,10 @@ package com.condation.cms.modules.ui.http.auth;
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  * #L%
  */
-import com.condation.cms.api.configuration.configs.ServerConfiguration;
-import com.condation.cms.api.configuration.configs.SiteConfiguration;
-import com.condation.cms.api.feature.features.ConfigurationFeature;
 import com.condation.cms.api.module.SiteModuleContext;
 import com.condation.cms.modules.ui.http.JettyHandler;
 import com.condation.cms.modules.ui.utils.TokenUtils;
+import com.condation.cms.modules.ui.utils.UISettings;
 import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -53,7 +51,7 @@ public class CSRFHandler extends JettyHandler {
 			return false;
 		}
 
-		var secret = moduleContext.get(ConfigurationFeature.class).configuration().get(ServerConfiguration.class).serverProperties().secret();
+		var secret = UISettings.secret(moduleContext);
 
 		// ⛔️ CSRF-Token header
 		String csrfToken = request.getHeaders().get("X-CSRF-Token");

@@ -21,13 +21,13 @@ package com.condation.cms.modules.ui.extensionpoints.remotemethods;
  * #L%
  */
 
-import com.condation.cms.api.auth.Permissions;
+import com.condation.cms.api.ui.auth.UIPermissions;
 import com.condation.cms.api.Constants;
 import com.condation.cms.api.db.ContentNode;
 import com.condation.cms.api.eventbus.events.ReIndexContentMetaDataEvent;
 import com.condation.cms.api.feature.features.EventBusFeature;
 import com.condation.cms.api.feature.features.InjectorFeature;
-import com.condation.cms.api.feature.features.WorkflowFeature;
+import com.condation.cms.api.feature.features.WorkflowStatusFeature;
 import com.condation.cms.api.repository.ContentRepository;
 import com.condation.cms.api.ui.annotations.RemoteMethod;
 import com.condation.cms.api.ui.extensions.UIRemoteMethodExtensionPoint;
@@ -61,7 +61,7 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 public class RemoteVariantEndpoint extends AbstractRemoteMethodeExtension {
 
-	@RemoteMethod(name = "variants.selectors.get", permissions = {Permissions.CONTENT_EDIT})
+	@RemoteMethod(name = "variants.selectors.get", permissions = {UIPermissions.CONTENT_EDIT})
 	public Object getSelectors(Map<String, Object> parameters) throws RPCException {
 		var uri = stringParameter(parameters, "uri");
 		if (uri.isBlank()) {
@@ -83,7 +83,7 @@ public class RemoteVariantEndpoint extends AbstractRemoteMethodeExtension {
 		);
 	}
 
-	@RemoteMethod(name = "variants.selector.set", permissions = {Permissions.CONTENT_EDIT})
+	@RemoteMethod(name = "variants.selector.set", permissions = {UIPermissions.CONTENT_EDIT})
 	public Object setSelector(Map<String, Object> parameters) throws RPCException {
 		var uri = stringParameter(parameters, "uri");
 		var selectorId = stringParameter(parameters, "selector");
@@ -106,7 +106,7 @@ public class RemoteVariantEndpoint extends AbstractRemoteMethodeExtension {
 		}
 	}
 
-	@RemoteMethod(name = "variants.create", permissions = {Permissions.CONTENT_EDIT})
+	@RemoteMethod(name = "variants.create", permissions = {UIPermissions.CONTENT_EDIT})
 	public Object create(Map<String, Object> parameters) throws RPCException {
 		var uri = stringParameter(parameters, "uri");
 		var id = stringParameter(parameters, "id");
@@ -170,8 +170,7 @@ public class RemoteVariantEndpoint extends AbstractRemoteMethodeExtension {
 			Map<String, Object> meta = new HashMap<>();
 			meta.put(Constants.MetaFields.TITLE, title);
 			meta.put(Constants.MetaFields.TEMPLATE, selectedTemplate);
-			meta.put(Constants.MetaFields.STATUS, getContext().get(WorkflowFeature.class)
-					.workflow().getStatusProvider().newNodeStatus());
+			meta.put(Constants.MetaFields.STATUS, WorkflowStatusFeature.resolve(getContext()).newNodeStatus());
 			meta.put("createdAt", Date.from(Instant.now()));
 			meta.put("createdBy", getUserName());
 
@@ -203,7 +202,7 @@ public class RemoteVariantEndpoint extends AbstractRemoteMethodeExtension {
 		}
 	}
 
-	@RemoteMethod(name = "variants.delete", permissions = {Permissions.CONTENT_EDIT})
+	@RemoteMethod(name = "variants.delete", permissions = {UIPermissions.CONTENT_EDIT})
 	public Object delete(Map<String, Object> parameters) throws RPCException {
 		var uri = stringParameter(parameters, "uri");
 		var variantId = stringParameter(parameters, "id");
@@ -238,7 +237,7 @@ public class RemoteVariantEndpoint extends AbstractRemoteMethodeExtension {
 		}
 	}
 
-	@RemoteMethod(name = "variants.get", permissions = {Permissions.CONTENT_EDIT})
+	@RemoteMethod(name = "variants.get", permissions = {UIPermissions.CONTENT_EDIT})
 	public Object get(Map<String, Object> parameters) throws RPCException {
 		var uri = (String) parameters.getOrDefault("uri", "");
 		if (uri.isBlank()) {

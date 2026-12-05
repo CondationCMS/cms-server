@@ -21,7 +21,7 @@ package com.condation.cms.modules.ui.extensionpoints.remotemethods;
  * #L%
  */
 import com.condation.cms.api.Constants;
-import com.condation.cms.api.auth.Permissions;
+import com.condation.cms.api.ui.auth.UIPermissions;
 import com.condation.cms.api.configuration.configs.MediaConfiguration;
 import com.condation.cms.api.db.DB;
 import com.condation.cms.api.eventbus.events.InvalidateMediaCache;
@@ -52,7 +52,7 @@ import java.util.HashMap;
 @Extension(UIRemoteMethodExtensionPoint.class)
 public class RemoteMediaEnpoints extends AbstractRemoteMethodeExtension implements UIRemoteMethodExtensionPoint {
 
-    @RemoteMethod(name = "media.formats.get", permissions = {Permissions.CONTENT_EDIT})
+    @RemoteMethod(name = "media.formats.get", permissions = {UIPermissions.CONTENT_EDIT})
 	public Object getResolutions(Map<String, Object> parameters) throws RPCException {
 		try {
 			var image = (String) parameters.getOrDefault("image", "");
@@ -68,7 +68,7 @@ public class RemoteMediaEnpoints extends AbstractRemoteMethodeExtension implemen
 		}
 	}
     
-	@RemoteMethod(name = "media.meta.get", permissions = {Permissions.CONTENT_EDIT})
+	@RemoteMethod(name = "media.meta.get", permissions = {UIPermissions.CONTENT_EDIT})
 	public Object getMediaMeta(Map<String, Object> parameters) throws RPCException {
 		try {
 			var image = (String) parameters.getOrDefault("image", "");
@@ -82,7 +82,7 @@ public class RemoteMediaEnpoints extends AbstractRemoteMethodeExtension implemen
 		}
 	}
 	
-	@RemoteMethod(name = "media.meta.set", permissions = {Permissions.CONTENT_EDIT})
+	@RemoteMethod(name = "media.meta.set", permissions = {UIPermissions.CONTENT_EDIT})
 	public Object setMediaMeta(Map<String, Object> parameters) throws RPCException {
 		try {
 			var data = (Map<String, Map<String, Object>>) parameters.getOrDefault("meta", Map.of());
@@ -111,7 +111,7 @@ public class RemoteMediaEnpoints extends AbstractRemoteMethodeExtension implemen
 		}
 	}
     
-    @RemoteMethod(name = "media.rename", permissions = {Permissions.CONTENT_EDIT})
+    @RemoteMethod(name = "media.rename", permissions = {UIPermissions.CONTENT_EDIT})
 	public Object renameFile(Map<String, Object> parameters) throws RPCException {
 		final DB db = getDB(parameters);
 		Map<String, Object> result = new HashMap<>();

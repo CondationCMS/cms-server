@@ -39,7 +39,7 @@ import com.condation.cms.api.feature.features.RepositoryFeature;
 import com.condation.cms.api.feature.features.ServerPropertiesFeature;
 import com.condation.cms.api.feature.features.SitePropertiesFeature;
 import com.condation.cms.api.feature.features.ThemeFeature;
-import com.condation.cms.api.feature.features.WorkflowFeature;
+import com.condation.cms.api.feature.features.WorkflowStatusFeature;
 import com.condation.cms.api.injector.Injector;
 import com.condation.cms.api.messaging.Messaging;
 import com.condation.cms.api.module.SiteModuleContext;
@@ -49,7 +49,7 @@ import com.condation.cms.api.repository.MutableCollectionRepository;
 import com.condation.cms.api.repository.MutableContentRepository;
 import com.condation.cms.api.scheduler.CronJobContext;
 import com.condation.cms.api.theme.Theme;
-import com.condation.cms.api.workflow.Workflow;
+import com.condation.cms.api.workflow.WFStatusProvider;
 import com.condation.cms.content.ContentResolver;
 import com.condation.cms.core.scheduler.SiteCronJobScheduler;
 import com.condation.cms.filesystem.FileDB;
@@ -82,7 +82,7 @@ public class SiteConfigInitializer {
 		context.add(MessagingFeature.class, new MessagingFeature(injector.getInstance(Messaging.class)));
 		context.add(ThemeFeature.class, new ThemeFeature(injector.getInstance(Theme.class)));
 		context.add(ConfigurationFeature.class, new ConfigurationFeature(injector.getInstance(Configuration.class)));
-		context.add(WorkflowFeature.class, new WorkflowFeature(injector.getInstance(Workflow.class)));
+		context.add(WorkflowStatusFeature.class, new WorkflowStatusFeature(injector.getInstance(WFStatusProvider.class)));
 		context.add(RepositoryFeature.class, new RepositoryFeature(
 				injector.getInstance(ContentRepository.class),
 				injector.getInstance(CollectionRepository.class)));
@@ -101,7 +101,7 @@ public class SiteConfigInitializer {
 		cmsModuleContext.add(MessagingFeature.class, new MessagingFeature(injector.getInstance(Messaging.class)));
 		cmsModuleContext.add(ThemeFeature.class, new ThemeFeature(injector.getInstance(Theme.class)));
 		cmsModuleContext.add(ConfigurationFeature.class, new ConfigurationFeature(injector.getInstance(Configuration.class)));
-		cmsModuleContext.add(WorkflowFeature.class, new WorkflowFeature(injector.getInstance(Workflow.class)));
+		cmsModuleContext.add(WorkflowStatusFeature.class, new WorkflowStatusFeature(injector.getInstance(WFStatusProvider.class)));
 		cmsModuleContext.add(RepositoryFeature.class, new RepositoryFeature(
 				injector.getInstance(ContentRepository.class),
 				injector.getInstance(CollectionRepository.class)));

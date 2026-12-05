@@ -46,7 +46,6 @@ public enum Hooks {
 	/* http */
 	HTTP_EXTENSION("system/server/http/extension"),
 	HTTP_ROUTE("system/server/http/route"),
-	API_ROUTE("system/server/api/route"),
 	/* Template */
 	TEMPLATE_COMPONENT("system/template/component"),
 	TEMPLATE_SUPPLIER("system/template/supplier"),

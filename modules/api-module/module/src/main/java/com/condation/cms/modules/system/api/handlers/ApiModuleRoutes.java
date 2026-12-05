@@ -25,12 +25,15 @@ import com.condation.cms.api.Constants;
 import com.condation.cms.api.extensions.HttpRoutesExtensionPoint;
 import com.condation.cms.api.extensions.Mapping;
 import com.condation.cms.api.extensions.http.APIHandlerExtensionPoint;
+import com.condation.cms.api.extensions.http.ApiHooks;
+import com.condation.cms.api.feature.features.HookSystemFeature;
 import com.condation.cms.api.feature.features.ModuleManagerFeature;
 import com.condation.cms.api.request.RequestContext;
 import com.condation.cms.api.utils.RequestUtil;
 import com.condation.cms.extensions.http.JettyHttpHandlerWrapper;
-import com.condation.cms.hooksystem.extensions.ServerHooks;
+import com.condation.cms.hooksystem.extensions.HttpHandlerWrapper;
 import com.condation.modules.api.annotation.Extension;
+import java.util.Map;
 import java.util.Optional;
 import org.eclipse.jetty.http.HttpStatus;
 import org.eclipse.jetty.http.pathmap.PathSpec;
@@ -65,8 +68,9 @@ public class ApiModuleRoutes extends HttpRoutesExtensionPoint {
 
 	private boolean handleHookRoute(String route, Request request, Response response, Callback callback) throws Exception {
 		var requestContext = (RequestContext) request.getAttribute(Constants.REQUEST_CONTEXT_ATTRIBUTE_NAME);
-		var handler = requestContext.get(ServerHooks.class).getAPIRoutes()
-				.findHttpHandler(request.getMethod(), route);
+		var routes = new HttpHandlerWrapper();
+		requestContext.get(HookSystemFeature.class).hookSystem().doAction(ApiHooks.ROUTE, Map.of("apiRoutes", routes));
+		var handler = routes.findHttpHandler(request.getMethod(), route);
 		return handler.isPresent()
 				&& new JettyHttpHandlerWrapper(handler.get().handler()).handle(request, response, callback);
 	}

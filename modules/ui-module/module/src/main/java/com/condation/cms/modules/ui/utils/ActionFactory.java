@@ -42,10 +42,9 @@ import lombok.extern.slf4j.Slf4j;
 import com.condation.cms.api.ui.extensions.UIActionsExtensionPoint;
 import com.condation.cms.api.utils.HTTPUtil;
 import com.condation.cms.api.utils.JSONUtil;
-import com.condation.cms.auth.services.AuthorizationService;
+import com.condation.cms.modules.ui.auth.AuthorizationService;
 import com.condation.cms.auth.services.User;
-import com.condation.cms.auth.services.RoleService;
-import com.condation.cms.api.feature.features.InjectorFeature;
+import com.condation.cms.modules.ui.auth.RoleService;
 import com.condation.cms.api.feature.features.RepositoryFeature;
 import com.condation.cms.api.repository.CollectionAccess;
 import java.util.Arrays;
@@ -70,12 +69,8 @@ public class ActionFactory {
 
 	private AuthorizationService authorizationService() {
 		if (authService == null) {
-			if (context.has(InjectorFeature.class)) {
-				authService = new AuthorizationService(context.get(InjectorFeature.class)
-						.injector().getInstance(RoleService.class));
-			} else {
-				authService = new AuthorizationService();
-			}
+			var roleService = context.get(RoleService.class);
+			authService = roleService == null ? new AuthorizationService() : new AuthorizationService(roleService);
 		}
 		return authService;
 	}

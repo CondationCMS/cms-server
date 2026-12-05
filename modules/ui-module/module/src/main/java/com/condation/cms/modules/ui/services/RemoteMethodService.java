@@ -29,7 +29,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import com.condation.cms.api.ui.annotations.RemoteMethod;
-import com.condation.cms.auth.services.AuthorizationService;
+import com.condation.cms.modules.ui.auth.AuthorizationService;
 import com.condation.cms.auth.services.User;
 import java.util.Collections;
 import java.util.function.Function;

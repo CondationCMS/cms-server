@@ -21,9 +21,7 @@ package com.condation.cms.modules.ui.utils;
  * #L%
  */
 import com.condation.cms.api.cache.CacheManager;
-import com.condation.cms.api.configuration.configs.ServerConfiguration;
 import com.condation.cms.api.feature.features.CacheManagerFeature;
-import com.condation.cms.api.feature.features.ConfigurationFeature;
 import com.condation.cms.api.feature.features.InjectorFeature;
 import com.condation.cms.api.module.SiteModuleContext;
 import com.condation.cms.api.request.RequestContext;
@@ -49,7 +47,7 @@ public final class AuthUtil {
 	}
 
 	private static Optional<String> tryRefresh(Request request, Response response, SiteModuleContext moduleContext, RequestContext requestContext) {
-		var secret = moduleContext.get(ConfigurationFeature.class).configuration().get(ServerConfiguration.class).serverProperties().secret();
+		var secret = UISettings.secret(moduleContext);
 
 		var refreshTokenCache = moduleContext.get(CacheManagerFeature.class).cacheManager().get(
 				"refresh-tokens",
@@ -85,7 +83,7 @@ public final class AuthUtil {
 	public static boolean checkAuthTokens(Request request, Response response, SiteModuleContext moduleContext, RequestContext requestContext) {
 		var authCookie = CookieUtil.getCookie(request, UIConstants.COOKIE_CMS_TOKEN);
 
-		var secret = moduleContext.get(ConfigurationFeature.class).configuration().get(ServerConfiguration.class).serverProperties().secret();
+		var secret = UISettings.secret(moduleContext);
 
 		if (authCookie.isEmpty()) {
 			if (tryRefresh(request, response, moduleContext, requestContext).isPresent()) {
@@ -114,7 +112,7 @@ public final class AuthUtil {
 	public static String updateCookies(User user, Response response, RequestContext requestContext, SiteModuleContext moduleContext) {
 
 		try {
-			var secret = moduleContext.get(ConfigurationFeature.class).configuration().get(ServerConfiguration.class).serverProperties().secret();
+			var secret = UISettings.secret(moduleContext);
 			var authToken = TokenUtils.createToken(
 					user.username(),
 					secret,

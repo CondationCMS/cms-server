@@ -1,4 +1,4 @@
-package com.condation.cms.auth.services;
+package com.condation.cms.api.ui.auth;
 
 /*-
  * #%L
@@ -21,13 +21,14 @@ package com.condation.cms.auth.services;
  * #L%
  */
 
-import java.util.Set;
+/** Permission keys for manager actions and RPC methods. */
+public final class UIPermissions {
+	public static final String CONTENT_EDIT = "content.edit";
+	public static final String CACHE_INVALIDATE = "cache.invalidate";
+	public static final String USER_MANAGE = "user.manage";
+	public static final String ROLE_MANAGE = "role.manage";
+	public static final String MENU_MANAGE = "menu.manage";
 
-/** A named collection of permission keys. */
-public record Role(String id, String name, Set<String> permissions) {
-	public Role {
-		id = id == null ? "" : id.trim().toLowerCase();
-		name = name == null || name.isBlank() ? id : name.trim();
-		permissions = permissions == null ? Set.of() : Set.copyOf(permissions);
+	private UIPermissions() {
 	}
 }

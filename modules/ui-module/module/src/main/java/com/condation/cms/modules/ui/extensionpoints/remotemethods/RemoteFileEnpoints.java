@@ -20,7 +20,7 @@ package com.condation.cms.modules.ui.extensionpoints.remotemethods;
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  * #L%
  */
-import com.condation.cms.api.auth.Permissions;
+import com.condation.cms.api.ui.auth.UIPermissions;
 import com.condation.cms.api.Constants;
 import com.condation.cms.api.db.DB;
 import com.condation.cms.api.db.cms.ReadOnlyFile;
@@ -55,7 +55,7 @@ public class RemoteFileEnpoints extends AbstractRemoteMethodeExtension {
 
 	private static final String SUCCESS = "success";
 
-	@RemoteMethod(name = "files.list", permissions = {Permissions.CONTENT_EDIT})
+	@RemoteMethod(name = "files.list", permissions = {UIPermissions.CONTENT_EDIT})
 	public Object list(Map<String, Object> parameters) throws RPCException {
 		var uri = (String) parameters.getOrDefault("uri", "");
 		if (uri == null) {
@@ -108,7 +108,7 @@ public class RemoteFileEnpoints extends AbstractRemoteMethodeExtension {
 		return result;
 	}
 
-	@RemoteMethod(name = "files.delete", permissions = {Permissions.CONTENT_EDIT})
+	@RemoteMethod(name = "files.delete", permissions = {UIPermissions.CONTENT_EDIT})
 	public Object delete(Map<String, Object> parameters) throws RPCException {
 		Map<String, Object> result = new HashMap<>();
 
@@ -148,7 +148,7 @@ public class RemoteFileEnpoints extends AbstractRemoteMethodeExtension {
 		return result;
 	}
 
-	@RemoteMethod(name = "files.rename", permissions = {Permissions.CONTENT_EDIT})
+	@RemoteMethod(name = "files.rename", permissions = {UIPermissions.CONTENT_EDIT})
 	public Object renameFile(Map<String, Object> parameters) throws RPCException {
 		Map<String, Object> result = new HashMap<>();
 
@@ -236,7 +236,7 @@ public class RemoteFileEnpoints extends AbstractRemoteMethodeExtension {
 		return result;
 	}
 
-	@RemoteMethod(name = "folders.create", permissions = {Permissions.CONTENT_EDIT})
+	@RemoteMethod(name = "folders.create", permissions = {UIPermissions.CONTENT_EDIT})
 	public Object createFolder(Map<String, Object> parameters) throws RPCException {
 		Map<String, Object> result = new HashMap<>();
 
@@ -270,7 +270,7 @@ public class RemoteFileEnpoints extends AbstractRemoteMethodeExtension {
 		return result;
 	}
 
-	@RemoteMethod(name = "files.create", permissions = {Permissions.CONTENT_EDIT})
+	@RemoteMethod(name = "files.create", permissions = {UIPermissions.CONTENT_EDIT})
 	public Object createFile(Map<String, Object> parameters) throws RPCException {
 		Map<String, Object> result = new HashMap<>();
 

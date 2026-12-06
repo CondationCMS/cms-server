@@ -22,6 +22,7 @@ package com.condation.cms.modules.system.api.handlers;
  */
 
 import com.condation.cms.api.Constants;
+import static com.condation.cms.api.Constants.PATH_SEPARATOR;
 import com.condation.cms.api.extensions.HttpRoutesExtensionPoint;
 import com.condation.cms.api.extensions.Mapping;
 import com.condation.cms.api.extensions.http.APIHandlerExtensionPoint;
@@ -44,19 +45,19 @@ import org.eclipse.jetty.util.Callback;
 @Extension(HttpRoutesExtensionPoint.class)
 public class ApiModuleRoutes extends HttpRoutesExtensionPoint {
 
-	private static final String API_PREFIX = "/api";
+	private static final String API_PREFIX = PATH_SEPARATOR + "api";
 
 	@Override
 	public Mapping getMapping() {
 		var mapping = new Mapping();
-		mapping.add(PathSpec.from(API_PREFIX + "/*"), this::handle);
+		mapping.add(PathSpec.from(API_PREFIX + PATH_SEPARATOR + "*"), this::handle);
 		return mapping;
 	}
 
 	private boolean handle(Request request, Response response, Callback callback) throws Exception {
-		String path = "/" + RequestUtil.getContentPath(request);
+		String path = PATH_SEPARATOR + RequestUtil.getContentPath(request);
 		boolean barePrefix = path.equals(API_PREFIX);
-		String route = barePrefix ? "/" : path.substring(API_PREFIX.length());
+		String route = barePrefix ? PATH_SEPARATOR : path.substring(API_PREFIX.length());
 		// Keep the legacy hook lookup for requests to /api without a trailing slash.
 		String hookRoute = barePrefix ? request.getHttpURI().getPath() : route;
 		if (!handleHookRoute(hookRoute, request, response, callback)

@@ -43,7 +43,7 @@ public class TomlConfigSource extends FileConfigSource {
 	}
 
 	@SuppressWarnings("unchecked")
-	private static Map<String, Object> read(Path file) throws IOException {
+	private static Map<String, Object> read(Path file) {
 		var document = JTOML.read(file);
 		var json = JTOML.fromToml(JsonObject.class, document);
 		return GSONProvider.GSON.fromJson(GSONProvider.GSON.toJson(json), HashMap.class);

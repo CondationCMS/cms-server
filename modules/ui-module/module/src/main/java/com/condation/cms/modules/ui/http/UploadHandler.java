@@ -178,74 +178,74 @@ public class UploadHandler extends JettyHandler {
 				uri = "%s/%s/".formatted(year, month);
 			}
 
-			if (filePart != null) {
-				String rawFilename = filePart.getFileName();
-				if (StringUtil.isNotBlank(rawFilename)) {
-					// Temporäre Datei erzeugen, um MIME-Type zu ermitteln
-					Path tempFile = SecureFileUtils.createPrivateTempFile(
-							directories.work(), "upload-", ".tmp");
-					try {
-						long bytesCopied;
-						try (InputStream inputStream = ByteStreams.limit(
-								Content.Source.asInputStream(filePart.getContentSource()),
-								MAX_FILE_SIZE_BYTES + 1); OutputStream outputStream = Files.newOutputStream(tempFile)) {
-							bytesCopied = ByteStreams.copy(inputStream, outputStream);
-						}
-
-						if (bytesCopied > MAX_FILE_SIZE_BYTES) {
-							throw new IOException("Uploaded file too large (more than "
-									+ MAX_FILE_SIZE_BYTES + " bytes)");
-						}
-
-						String detectedMimeType = tika.detect(tempFile);
-						log.debug("Detected MIME type: {}", detectedMimeType);
-
-						if (!ALLOWED_MIME_TYPES.contains(detectedMimeType)) {
-							throw new IOException("Unsupported file type: " + detectedMimeType);
-						}
-
-						String safeFilename = slugifyFilename(rawFilename);
-						Path targetDir = directories.output();
-
-						if (StringUtil.isNotBlank(uri)) {
-							uri = uri.replaceAll("[^a-zA-Z0-9/_\\-]", "_");
-							targetDir = targetDir.resolve(uri).normalize();
-						}
-
-						// Check before creating directories, then resolve symlinks and check again.
-						if (!targetDir.startsWith(directories.output())) {
-							throw new IOException("Upload target escapes the configured output directory");
-						}
-						ensureDirExists(targetDir);
-						Path realTargetDir = targetDir.toRealPath();
-						if (!realTargetDir.startsWith(directories.output())) {
-							throw new IOException("Upload target resolves outside the configured output directory");
-						}
-
-						Path outputFile = realTargetDir.resolve(safeFilename).normalize();
-						if (!realTargetDir.equals(outputFile.getParent())) {
-							throw new IOException("Invalid upload filename");
-						}
-
-						Files.move(
-								tempFile,
-								outputFile,
-								java.nio.file.StandardCopyOption.REPLACE_EXISTING);
-						log.info("Saved uploaded file to {}", outputFile);
-
-						return PathUtil.toRelativeFile(outputFile, directories.output());
-					} finally {
-						Files.deleteIfExists(tempFile);
-					}
-				}
+			if (filePart == null) {
+				return "";
 			}
+			String rawFilename = filePart.getFileName();
+			if (StringUtil.isNotBlank(rawFilename)) {
+				return saveUpload(filePart, rawFilename, uri, directories);
+			}
+			return "";
 		} finally {
 			for (MultiPart.Part part : parts) {
 				part.delete();
 			}
 		}
+	}
 
-		return "";
+	private String saveUpload(MultiPart.Part filePart, String rawFilename, String uri, UploadDirectories directories)
+			throws IOException {
+		Path tempFile = SecureFileUtils.createPrivateTempFile(directories.work(), "upload-", ".tmp");
+		try {
+			long bytesCopied;
+			try (InputStream inputStream = ByteStreams.limit(
+					Content.Source.asInputStream(filePart.getContentSource()), MAX_FILE_SIZE_BYTES + 1);
+					OutputStream outputStream = Files.newOutputStream(tempFile)) {
+				bytesCopied = ByteStreams.copy(inputStream, outputStream);
+			}
+
+			if (bytesCopied > MAX_FILE_SIZE_BYTES) {
+				throw new IOException("Uploaded file too large (more than " + MAX_FILE_SIZE_BYTES + " bytes)");
+			}
+
+			String detectedMimeType = tika.detect(tempFile);
+			log.debug("Detected MIME type: {}", detectedMimeType);
+			if (!ALLOWED_MIME_TYPES.contains(detectedMimeType)) {
+				throw new IOException("Unsupported file type: " + detectedMimeType);
+			}
+
+			String safeFilename = slugifyFilename(rawFilename);
+			Path targetDir = resolveTargetDirectory(directories.output(), uri);
+			Path outputFile = targetDir.resolve(safeFilename).normalize();
+			if (!targetDir.equals(outputFile.getParent())) {
+				throw new IOException("Invalid upload filename");
+			}
+
+			Files.move(tempFile, outputFile, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+			log.info("Saved uploaded file to {}", outputFile);
+			return PathUtil.toRelativeFile(outputFile, directories.output());
+		} finally {
+			Files.deleteIfExists(tempFile);
+		}
+	}
+
+	private static Path resolveTargetDirectory(Path outputDir, String uri) throws IOException {
+		Path targetDir = outputDir;
+		if (StringUtil.isNotBlank(uri)) {
+			String safeUri = uri.replaceAll("[^a-zA-Z0-9/_\\-]", "_");
+			targetDir = outputDir.resolve(safeUri).normalize();
+		}
+
+		// Check before creating directories, then resolve symlinks and check again.
+		if (!targetDir.startsWith(outputDir)) {
+			throw new IOException("Upload target escapes the configured output directory");
+		}
+		ensureDirExists(targetDir);
+		Path realTargetDir = targetDir.toRealPath();
+		if (!realTargetDir.startsWith(outputDir)) {
+			throw new IOException("Upload target resolves outside the configured output directory");
+		}
+		return realTargetDir;
 	}
 
 	String slugifyFilename(String rawFilename) throws IOException {

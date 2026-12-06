@@ -63,7 +63,7 @@ public abstract class FileConfigSource implements ConfigSource {
 	private FileTime modifiedTime() throws IOException {
 		try {
 			return Files.getLastModifiedTime(file);
-		} catch (NoSuchFileException e) {
+		} catch (NoSuchFileException _) {
 			return null;
 		}
 	}

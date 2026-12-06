@@ -65,7 +65,8 @@ class DefaultSiteServiceTest {
 
 		Assertions.assertThat(site.hasActiveModule("example-module")).isFalse();
 
-		when(moduleManager.module("example-module")).thenReturn(mock(com.condation.modules.api.Module.class));
+		var activeModule = mock(com.condation.modules.api.Module.class);
+		when(moduleManager.module("example-module")).thenReturn(activeModule);
 
 		Assertions.assertThat(site.hasActiveModule("example-module")).isTrue();
 	}

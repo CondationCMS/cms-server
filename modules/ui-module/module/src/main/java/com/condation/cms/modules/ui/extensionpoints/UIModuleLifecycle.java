@@ -43,6 +43,7 @@ public class UIModuleLifecycle extends ModuleLifeCycleExtension<Context> {
 
 	@Override
 	public void init() {
+		// Site features are registered when the module is activated.
 	}
 
 	@Override

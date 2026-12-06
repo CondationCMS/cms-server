@@ -47,7 +47,7 @@ class ConfigMap extends HashMap<String, Object> {
 		}
 		var value = super.get(key);
 
-		return resolveValue(value);
+		return resolveValue(value, ENV);
 	}
 
 	@Override
@@ -57,17 +57,15 @@ class ConfigMap extends HashMap<String, Object> {
 		}
 		var value = super.getOrDefault(key, defaultValue);
 
-		return resolveValue(value);
+		return resolveValue(value, ENV);
 	}
 
-	// Extrahiere in private Hilfsmethode
-	private Object resolveValue(Object value) {
-		if (value == null) {
-			return null;
-		}
+	@SuppressWarnings("unchecked")
+	static Object resolveValue(Object value, EnvironmentVariables environment) {
 		return switch (value) {
+			case null -> null;
 			case String s ->
-				ENV.resolveEnvVars(s);
+				environment.resolveEnvVars(s);
 			case Map<?, ?> m ->
 				new ConfigMap((Map<String, Object>) m);
 			case List<?> l -> new ConfigList(l);

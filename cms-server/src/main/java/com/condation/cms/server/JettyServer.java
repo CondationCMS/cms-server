@@ -37,6 +37,7 @@ import com.condation.cms.api.module.ServerModuleContext;
 import com.condation.cms.api.site.Site;
 import com.condation.cms.api.site.SiteService;
 import com.condation.cms.api.utils.ServerUtil;
+import com.condation.cms.core.configuration.ConfigurationFactory;
 import com.condation.cms.core.utils.SiteUtil;
 import com.condation.cms.core.eventbus.DefaultEventBus;
 import com.condation.cms.core.utils.MdcScope;
@@ -115,6 +116,7 @@ public class JettyServer implements AutoCloseable {
         globalInjector.getInstance(MeterRegistry.class);
 
 		var properties = globalInjector.getInstance(ServerProperties.class);
+		var siteContext = ConfigurationFactory.siteConfigurationContext();
         
         initServerModules();
 
@@ -126,7 +128,8 @@ public class JettyServer implements AutoCloseable {
 		SiteUtil.sitesStream().forEach((site) -> {
 			MdcScope.forSite(site.id()).run(() -> {
 				try {
-					var host = new VHost(site.id(), site.basePath(), ServerUtil.getPath(Constants.Folders.MODULES), globalInjector, server);
+					var host = new VHost(site.id(), site.basePath(), ServerUtil.getPath(Constants.Folders.MODULES),
+							globalInjector, server, siteContext);
 					log.debug("warmup host {}", site.id());
 					host.startUpWarmup();
 					log.debug("init host {}", site.id());

@@ -39,6 +39,10 @@ public class SiteCronJobScheduler extends AbstractCronJobScheduler implements Cr
 	public SiteCronJobScheduler(Scheduler scheduler, CronJobContext context, SiteProperties siteProperties) {
 		super(scheduler, context, siteProperties);
 	}
+
+	public SiteCronJobScheduler(String siteId, Scheduler scheduler, CronJobContext context) {
+		super(scheduler, context, () -> siteId);
+	}
 	
 	@Override
 	public void schedule(String cronExpression, String name, CronJob job) {

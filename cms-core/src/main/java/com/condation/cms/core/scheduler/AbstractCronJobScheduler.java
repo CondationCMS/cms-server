@@ -25,6 +25,8 @@ package com.condation.cms.core.scheduler;
 import com.condation.cms.api.SiteProperties;
 import com.condation.cms.api.scheduler.CronJob;
 import com.condation.cms.api.scheduler.CronJobContext;
+import java.util.function.Supplier;
+import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.quartz.CronScheduleBuilder;
@@ -42,7 +44,7 @@ import org.quartz.TriggerBuilder;
  *
  * @author t.marx
  */
-@RequiredArgsConstructor
+@RequiredArgsConstructor(access = AccessLevel.PROTECTED)
 @Slf4j
 public class AbstractCronJobScheduler {
 
@@ -51,7 +53,11 @@ public class AbstractCronJobScheduler {
     
 	private final Scheduler scheduler;
 	private final CronJobContext context;
-	private final SiteProperties siteProperties;
+	private final Supplier<String> siteId;
+
+	public AbstractCronJobScheduler(Scheduler scheduler, CronJobContext context, SiteProperties siteProperties) {
+		this(scheduler, context, siteProperties::id);
+	}
 	
 	protected void schedule(
 			String cronExpression, 
@@ -59,7 +65,7 @@ public class AbstractCronJobScheduler {
 			CronJob job, 
 			Class<? extends Job> jobClass) {
 		
-		var identity = "%s-%s".formatted(siteProperties.id(), name);
+		var identity = "%s-%s".formatted(siteId.get(), name);
 		
 		JobDataMap data = new JobDataMap();
 		data.put(AbstractCronJobScheduler.DATA_CRONJOB, job);

@@ -72,7 +72,7 @@ public class ThemesUtil {
 					.forEach(site -> {
 						try {
 							var hostProperties = new ExtendedSiteProperties(
-									ConfigurationFactory.siteConfiguration("bla", site)
+								ConfigurationFactory.baseSiteConfiguration(site)
 							);
 							if (!Strings.isNullOrEmpty(hostProperties.theme())) {
 								requiredThemes.add(hostProperties.theme());

@@ -55,6 +55,7 @@ import com.condation.cms.api.template.TemplateEngine;
 import com.condation.cms.api.theme.Theme;
 import com.condation.cms.core.utils.SiteUtil;
 import com.condation.cms.core.configuration.ConfigManagement;
+import com.condation.cms.core.configuration.SiteConfigurationContext;
 import com.condation.cms.core.injector.DefaultInjector;
 import com.condation.cms.filesystem.FileDB;
 import com.condation.cms.media.MediaManager;
@@ -119,12 +120,17 @@ public class VHost {
     List<String> requiredDirs = List.of("content", "assets", "public");
 
     public VHost(final String siteId, final Path hostBase, Path modulesPath, Injector globalInjector, Server server) {
+        this(siteId, hostBase, modulesPath, globalInjector, server, null);
+    }
+
+    public VHost(final String siteId, final Path hostBase, Path modulesPath, Injector globalInjector, Server server,
+            SiteConfigurationContext siteContext) {
         this.siteId = siteId;
         this.hostBase = hostBase;
         this.server = server;
 
         this.injector = DefaultInjector.create(globalInjector, new SiteGlobalModule(),
-                new SiteModule(siteId, hostBase, this.configuration),
+                new SiteModule(siteId, hostBase, this.configuration, siteContext),
                 new SiteModulesModule(modulesPath),
                 new SiteHandlerModule(),
                 new ThemeModule());

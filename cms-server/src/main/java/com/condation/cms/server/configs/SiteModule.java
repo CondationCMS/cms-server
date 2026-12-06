@@ -27,6 +27,7 @@ import java.time.Duration;
 
 import org.apache.commons.jexl3.JexlBuilder;
 import org.graalvm.polyglot.Engine;
+import org.quartz.Scheduler;
 
 
 import com.condation.cms.api.Constants;
@@ -78,7 +79,7 @@ import com.condation.cms.content.template.functions.taxonomy.TaxonomyFunction;
 import com.condation.cms.core.request.visitor.VisitorContextService;
 import com.condation.cms.core.configuration.ConfigManagement;
 import com.condation.cms.core.configuration.ConfigurationFactory;
-import com.condation.cms.core.configuration.properties.ExtendedSiteProperties;
+import com.condation.cms.core.configuration.SiteConfigurationContext;
 import com.condation.cms.core.eventbus.MessagingEventBus;
 import com.condation.cms.core.mail.DefaultMailService;
 import com.condation.cms.core.menu.CachingMenuService;
@@ -113,6 +114,11 @@ public class SiteModule implements com.condation.cms.api.injector.Module {
 	private final String siteId;
 	private final Path hostBase;
 	private final Configuration configuration;
+	private final SiteConfigurationContext siteContext;
+
+	public SiteModule(String siteId, Path hostBase, Configuration configuration) {
+		this(siteId, hostBase, configuration, null);
+	}
 
 	@Override
 	public void register(Injector injector) {
@@ -133,11 +139,14 @@ public class SiteModule implements com.condation.cms.api.injector.Module {
 				i -> contentParser(i.getInstance(Configuration.class), i.getInstance(CacheManager.class))).singleton();
 		injector.register(ShortCodeParser.class,
 				i -> ShortCodeParser(i.getInstance(Configuration.class), i.getInstance(MarkdownRenderer.class))).singleton();
+		injector.register(SiteCronJobScheduler.class,
+				i -> new SiteCronJobScheduler(siteId, i.getInstance(Scheduler.class),
+						i.getInstance(CronJobContext.class))).singleton();
 		injector.register(ConfigManagement.class,
 				i -> provide(() -> configurationManagement(i.getInstance(SiteCronJobScheduler.class),
 						i.getInstance(EventBus.class)))).singleton();
 		injector.register(SiteProperties.class,
-				i -> provide(() -> siteProperties(i.getInstance(ServerProperties.class))));
+				i -> i.getInstance(ConfigManagement.class).siteProperties()).singleton();
 		injector.register(Theme.class,
 				i -> provide(() -> loadTheme(i.getInstance(SiteProperties.class), i.getInstance(ServerProperties.class),
 						i.getInstance(MessageSource.class), i.getInstance(CacheManager.class))));
@@ -242,20 +251,7 @@ public class SiteModule implements com.condation.cms.api.injector.Module {
 	}
 	
 	public ConfigManagement configurationManagement(SiteCronJobScheduler scheduler, EventBus eventBus) throws IOException {
-		ConfigManagement cm = ConfigurationFactory.create(hostBase, eventBus, scheduler);		
-		return cm;
-	}
-	/**
-	 * must not be singleton because some site properties (theme...) are allowed to be changed
-	 * 
-	 * @param serverProperties
-	 * @return
-	 * @throws IOException 
-	 */
-	public SiteProperties siteProperties(ServerProperties serverProperties) throws IOException {
-		return new ExtendedSiteProperties(ConfigurationFactory.siteConfiguration(
-				serverProperties.env(), 
-				hostBase));
+		return ConfigurationFactory.create(hostBase, siteId, eventBus, scheduler, siteContext);
 	}
 
 	/**

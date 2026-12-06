@@ -2,18 +2,3 @@
 
 hostname = [ "localhost5" ]           # hostnames for this site, used for request matching
 
-[modules]
-active = ["ui-module"]
-
-# ui manager application configuration
-[ui]
-force2fa = false                    # force 2fa for all users
-
-[ui.2fa]
-mail_sender = "CondationCMS"
-mail_title = "CondationCMS: your login code"
-mail_message = '''
-Hello <username>,
-
-your login code: <code>
-'''

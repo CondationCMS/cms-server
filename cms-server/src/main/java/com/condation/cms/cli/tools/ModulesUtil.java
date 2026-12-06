@@ -67,7 +67,7 @@ public class ModulesUtil {
 					hostStream.filter(ModulesUtil::isHost)
 							.forEach(site -> {
 								try {
-									var hostProperties = new ExtendedSiteProperties(ConfigurationFactory.siteConfiguration("bla", site));
+									var hostProperties = new ExtendedSiteProperties(ConfigurationFactory.baseSiteConfiguration(site));
 									requiredModules.addAll(hostProperties.activeModules());
 								} catch (IOException ex) {
 									log.error("", ex);

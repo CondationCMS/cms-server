@@ -35,9 +35,15 @@ import org.eclipse.jetty.util.AtomicBiInteger;
 public class ExtendedSiteProperties implements SiteProperties {
 
 	private final SimpleConfiguration configuration;
+	private final String siteId;
 
 	public ExtendedSiteProperties(SimpleConfiguration configuration) {
+		this(configuration, null);
+	}
+
+	public ExtendedSiteProperties(SimpleConfiguration configuration, String siteId) {
 		this.configuration = configuration;
+		this.siteId = siteId;
 	}
 
 	@Override
@@ -74,7 +80,7 @@ public class ExtendedSiteProperties implements SiteProperties {
 
 	@Override
 	public String id() {
-		return configuration.getString("id", "default-site");
+		return siteId != null ? siteId : configuration.getString("id", "default-site");
 	}
 
 	@Override

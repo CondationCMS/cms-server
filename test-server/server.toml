@@ -1,6 +1,8 @@
 # environment: dev and prod
 env = "dev"
 
+profiles = ["authoring"]
+
 # server settings
 [server]
 port = 2020			  # server port

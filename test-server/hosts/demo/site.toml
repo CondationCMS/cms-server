@@ -13,6 +13,5 @@ group = "demo"
 [modules]
 active = ["api-module", "example-module"]         # list of active modules for this site
 
-
 [index.fields.location]
 type = "geo"

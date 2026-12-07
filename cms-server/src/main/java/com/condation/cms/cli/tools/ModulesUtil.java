@@ -62,16 +62,11 @@ public class ModulesUtil {
 			requiredModules.addAll(serverProperties.activeModules());
 
 			var hosts = ServerUtil.getPath(Constants.Folders.HOSTS);
+			var themes = serverProperties.getThemesFolder();
 			if (Files.exists(hosts)) {
 				try (var hostStream = Files.list(hosts)) {
 					for (var site : hostStream.filter(ModulesUtil::isHost).toList()) {
-						try {
-							var siteProperties = new ExtendedSiteProperties(ConfigurationFactory.siteConfiguration(site, siteContext));
-							requiredModules.addAll(siteProperties.activeModules());
-							addThemeModules(requiredModules, serverProperties.getThemesFolder(), siteProperties.theme());
-						} catch (IOException ex) {
-							log.error("Could not read required modules for site {}", site, ex);
-						}
+						addSiteModules(requiredModules, site, siteContext, themes);
 					}
 				}
 			}
@@ -80,6 +75,16 @@ public class ModulesUtil {
 		}
 
 		return requiredModules;
+	}
+
+	private static void addSiteModules(Set<String> modules, Path site, SiteConfigurationContext siteContext, Path themes) {
+		try {
+			var siteProperties = new ExtendedSiteProperties(ConfigurationFactory.siteConfiguration(site, siteContext));
+			modules.addAll(siteProperties.activeModules());
+			addThemeModules(modules, themes, siteProperties.theme());
+		} catch (IOException ex) {
+			log.error("Could not read required modules for site {}", site, ex);
+		}
 	}
 
 	private static void addThemeModules(Set<String> modules, Path themes, String theme) throws IOException {

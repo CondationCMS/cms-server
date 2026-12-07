@@ -62,6 +62,7 @@ class GetAllCommandTest {
 			var cli = new CommandLine(new CLICommand());
 			var getAll = (GetAllCommand) cli.getSubcommands().get("module").getSubcommands().get("get-all").getCommand();
 			var repository = getAll.getRepository();
+			assertThat(repositories.constructed()).contains(repository);
 			var moduleInfo = new ModuleInfo();
 			moduleInfo.setCompatibility("*");
 			moduleInfo.setFile("ui-module.zip");

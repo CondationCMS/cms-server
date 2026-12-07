@@ -12,7 +12,7 @@
 		<lombok.version>1.18.48</lombok.version>
 		<exec.mainClass>com.condation.cms.Startup</exec.mainClass>
 		<maven.build.timestamp.format>yyyy-MM-dd HH:mm</maven.build.timestamp.format>
-		<jetty.version>12.1.15</jetty.version>
+		<jetty.version>12.1.16</jetty.version>
 		<lucene.version>10.6.0</lucene.version>
 		<modules-framework.version>1.5.1</modules-framework.version>
 		<mockito.version>5.25.0</mockito.version>

@@ -47,7 +47,7 @@ public record SiteConfigurationContext(String environment, List<String> profiles
 		}
 	}
 
-	static SiteConfigurationContext from(SimpleConfiguration server) {
+	public static SiteConfigurationContext from(SimpleConfiguration server) {
 		var profiles = new ArrayList<String>();
 		for (var source : server.getSources()) {
 			var value = source.get("profiles");

@@ -188,6 +188,10 @@ public class ConfigurationFactory {
 		return siteConfiguration(null, env, hostBase, new NoReload());
 	}
 
+	public static SimpleConfiguration siteConfiguration(Path hostBase, SiteConfigurationContext context) throws IOException {
+		return siteConfiguration(null, context, hostBase, new NoReload());
+	}
+
 	public static SimpleConfiguration baseSiteConfiguration(Path siteBase) throws IOException {
 		var builder = SimpleConfiguration.builder().id("site");
 		for (var path : ConfigSourceResolver.formats(siteBase.resolve(SITE_CONFIG_NAME))) {

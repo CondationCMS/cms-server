@@ -2,8 +2,11 @@
 <project name="distribution" default="distribution" basedir=".">
 	<property name="cms.version">8.4.0</property>
 	<property name="cms.update.minimum.version">8.2.0</property>
-	<property name="condation.version">8.4.0</property>
-	<property name="jdk.version">jdk-27+35</property> <!-- jdk-27+35 -->
+	<property name="condation.version">8.5.0</property>
+	<property name="jdk.version">jdk-27.0.1.1+4</property> <!-- jdk-27+35 -->
+    <!--
+        get the current release name: https://api.adoptium.net/v3/assets/feature_releases/27/ga?os=windows&architecture=x64&image_type=jdk&page_size=1&sort_order=DESC
+    -->
 
 	<target name="copy-server" description="--> copy server">
 		<unzip src="../cms-server/target/cms-server-${cms.version}.zip" dest="temp/" />
@@ -184,7 +187,9 @@
 
 		<!-- Kopiere Build-Inhalt -->
 		<copy todir="${dist.path}">
-			<fileset dir="build"/>
+			<fileset dir="build">
+                <exclude name="migrations/**"/>
+            </fileset>
 		</copy>
 
 		<!-- Entpacke JRE temporär -->
@@ -239,6 +244,7 @@
 			<zipfileset file="dist/java/${system.name}_${system.arch}/${java.path}/bin/java" fullpath="condation-server/java/bin/java"/>
 			<zipfileset file="dist/server.toml" prefix="condation-server"/>
 			<zipfileset dir="dist/config" prefix="condation-server/config"/>
+            <tarfileset file="README.md" prefix="condation-server"/>
 		</zip>
 	</target>
 

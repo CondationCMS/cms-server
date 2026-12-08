@@ -22,7 +22,6 @@ package com.condation.cms.modules.ui.extensionpoints.remotemethods;
  */
 
 import com.condation.cms.api.db.ContentNode;
-import com.condation.cms.api.eventbus.EventBus;
 import com.condation.cms.api.feature.features.EventBusFeature;
 import com.condation.cms.api.module.SiteModuleContext;
 import com.condation.cms.api.repository.ContentRepository;
@@ -33,6 +32,7 @@ import com.condation.cms.api.variants.VariantContext;
 import com.condation.cms.content.ConfigurableVariantSelector;
 import com.condation.cms.content.VariantSelectorConfigurationRepository;
 import com.condation.cms.modules.ui.extensionpoints.remotemethods.dto.VariantDto;
+import com.condation.elements.events.api.EventBus;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;

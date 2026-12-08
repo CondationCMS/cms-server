@@ -76,6 +76,7 @@ public class SiteModulesModule implements com.condation.cms.api.injector.Module 
                         "org.slf4j",
                         "com.condation.cms",
                         "com.condation.modules",
+                        "com.condation.elements",
                         "org.apache.logging",
                         "org.graalvm.polyglot",
                         "org.graalvm.js",

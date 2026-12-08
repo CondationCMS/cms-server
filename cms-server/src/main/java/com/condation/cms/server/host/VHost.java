@@ -40,8 +40,6 @@ import com.condation.cms.api.configuration.Configuration;
 import com.condation.cms.api.configuration.configs.ServerConfiguration;
 import com.condation.cms.api.configuration.configs.SiteConfiguration;
 import com.condation.cms.api.content.ContentParser;
-import com.condation.cms.api.eventbus.EventBus;
-import com.condation.cms.api.eventbus.EventListener;
 import com.condation.cms.api.eventbus.events.ConfigurationReloadEvent;
 import com.condation.cms.api.eventbus.events.InvalidateContentCacheEvent;
 import com.condation.cms.api.eventbus.events.InvalidateMediaCache;
@@ -96,6 +94,8 @@ import lombok.extern.slf4j.Slf4j;
 import com.condation.cms.server.filter.metrics.PipelineRequestMetricsFilter;
 import com.condation.cms.server.filter.metrics.RequestMetricsFilter;
 import com.condation.cms.server.handler.WellKnownHandler;
+import com.condation.elements.events.api.EventBus;
+import com.condation.elements.events.api.EventListener;
 import io.micrometer.core.instrument.MeterRegistry;
 
 /**

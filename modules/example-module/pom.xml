@@ -26,6 +26,11 @@
 			<artifactId>api-module-api</artifactId>
 			<scope>provided</scope>
 		</dependency>
+        <dependency>
+			<groupId>com.condation.elements</groupId>
+			<artifactId>elements-events-api</artifactId>
+			<scope>provided</scope>
+		</dependency>
 		<dependency>
 			<groupId>com.condation.cms</groupId>
 			<artifactId>cms-api</artifactId>

@@ -21,10 +21,10 @@ package com.condation.cms.core.configuration.reload;
  * #L%
  */
 
-import com.condation.cms.api.eventbus.Event;
-import com.condation.cms.api.eventbus.EventBus;
 import com.condation.cms.core.configuration.IConfiguration;
 import com.condation.cms.core.configuration.ReloadStrategy;
+import com.condation.elements.events.api.Event;
+import com.condation.elements.events.api.EventBus;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 

@@ -23,7 +23,6 @@ package com.condation.cms.core.configuration;
 
 import com.condation.cms.api.Constants;
 import com.condation.cms.core.configuration.configs.SimpleConfiguration;
-import com.condation.cms.api.eventbus.EventBus;
 import com.condation.cms.api.eventbus.events.ReloadMediaConfig;
 import com.condation.cms.api.eventbus.events.ReloadCollectionsConfig;
 import com.condation.cms.api.eventbus.events.ReloadParentThemeConfig;
@@ -43,6 +42,7 @@ import com.condation.cms.core.configuration.source.FileConfigSource;
 import com.condation.cms.core.configuration.source.LayeredConfigSource;
 import com.condation.cms.core.configuration.source.TomlConfigSource;
 import com.condation.cms.core.configuration.source.YamlConfigSource;
+import com.condation.elements.events.api.EventBus;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.ArrayList;

@@ -23,6 +23,10 @@
 			<groupId>com.condation.cms</groupId>
 			<artifactId>cms-core</artifactId>
 		</dependency>
+        <dependency>
+            <groupId>com.condation.elements</groupId>
+            <artifactId>elements-events-api</artifactId>
+        </dependency>
 		<dependency>
 			<groupId>com.condation.cms</groupId>
 			<artifactId>cms-test</artifactId>

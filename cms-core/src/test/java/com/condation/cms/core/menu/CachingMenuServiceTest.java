@@ -26,7 +26,7 @@ import com.condation.cms.api.eventbus.events.MenuChangedEvent;
 import com.condation.cms.api.menu.Menu;
 import com.condation.cms.api.menu.MenuService;
 import com.condation.cms.core.cache.LocalCacheProvider;
-import com.condation.cms.core.eventbus.DefaultEventBus;
+import com.condation.elements.events.DefaultEventBus;
 import java.io.IOException;
 import java.time.Duration;
 import java.util.LinkedHashMap;

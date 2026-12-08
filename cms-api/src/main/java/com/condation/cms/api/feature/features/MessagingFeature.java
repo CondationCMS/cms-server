@@ -23,7 +23,7 @@ package com.condation.cms.api.feature.features;
 
 import com.condation.cms.api.annotations.FeatureScope;
 import com.condation.cms.api.feature.Feature;
-import com.condation.cms.api.messaging.Messaging;
+import com.condation.elements.messaging.api.Messaging;
 
 /**
  *

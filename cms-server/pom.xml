@@ -59,12 +59,21 @@
             <groupId>com.condation.cms</groupId>
             <artifactId>cms-auth</artifactId>
         </dependency>
+        <dependency>
+            <groupId>com.condation.elements</groupId>
+            <artifactId>elements-events-impl</artifactId>
+        </dependency>
 		
         <dependency>
             <groupId>com.condation.cms.modules</groupId>
             <artifactId>cms-system-modules</artifactId>
         </dependency>
 		
+        <dependency>
+            <groupId>com.condation.elements</groupId>
+            <artifactId>elements-logging</artifactId>
+        </dependency>
+        
         <dependency>
             <groupId>com.condation.cms</groupId>
             <artifactId>cms-test</artifactId>
@@ -82,6 +91,11 @@
         <dependency>
             <groupId>org.eclipse.jetty.websocket</groupId>
             <artifactId>jetty-websocket-jetty-server</artifactId>
+            <version>${jetty.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.eclipse.jetty.websocket</groupId>
+            <artifactId>jetty-websocket-jetty-api</artifactId>
             <version>${jetty.version}</version>
         </dependency>
         <dependency>

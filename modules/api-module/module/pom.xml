@@ -38,6 +38,11 @@
             <scope>provided</scope>
         </dependency>
         <dependency>
+            <groupId>com.condation.elements</groupId>
+            <artifactId>elements-events-impl</artifactId>
+            <scope>provided</scope>
+        </dependency>
+        <dependency>
             <groupId>com.condation.modules.framework</groupId>
             <artifactId>modules-api</artifactId>
             <scope>provided</scope>

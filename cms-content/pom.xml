@@ -40,6 +40,11 @@
 			<groupId>com.condation.cms</groupId>
 			<artifactId>cms-hooksystem</artifactId>
 		</dependency>
+        <dependency>
+            <groupId>com.condation.elements</groupId>
+            <artifactId>elements-events-impl</artifactId>
+            <scope>test</scope>
+        </dependency>
 		<dependency>
 			<groupId>org.projectlombok</groupId>
 			<artifactId>lombok</artifactId>

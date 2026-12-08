@@ -22,13 +22,11 @@ package com.condation.cms.server.configs;
  */
 import com.condation.cms.api.Constants;
 import com.condation.cms.api.ServerProperties;
-import com.condation.cms.api.eventbus.EventBus;
 import com.condation.cms.api.feature.features.InjectorFeature;
 import com.condation.cms.api.feature.features.ModuleManagerFeature;
 import com.condation.cms.api.feature.features.ServerHookSystemFeature;
 import com.condation.cms.api.hooks.HookSystem;
 import com.condation.cms.api.injector.Injector;
-import com.condation.cms.api.messaging.Messaging;
 import com.condation.cms.api.module.ServerModuleContext;
 import com.condation.cms.api.scheduler.CronJobScheduler;
 import com.condation.cms.api.site.SiteService;
@@ -36,8 +34,6 @@ import com.condation.cms.api.utils.ServerUtil;
 import com.condation.cms.auth.services.UserService;
 import com.condation.cms.core.configuration.ConfigurationFactory;
 import com.condation.cms.core.configuration.properties.ExtendedServerProperties;
-import com.condation.cms.core.eventbus.MessagingEventBus;
-import com.condation.cms.core.messaging.DefaultMessaging;
 import com.condation.cms.core.scheduler.ServerCronJobScheduler;
 import com.condation.cms.core.site.DefaultSiteService;
 import com.condation.cms.hooksystem.CMSHookSystem;
@@ -45,6 +41,10 @@ import com.condation.modules.api.ModuleManager;
 import com.condation.modules.manager.ModuleAPIClassLoader;
 import com.condation.modules.manager.ModuleManagerImpl;
 import static com.condation.cms.server.configs.ProviderSupport.provide;
+import com.condation.elements.events.MessagingEventBus;
+import com.condation.elements.events.api.EventBus;
+import com.condation.elements.messaging.DefaultMessaging;
+import com.condation.elements.messaging.api.Messaging;
 import io.micrometer.core.instrument.Clock;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.binder.jvm.ClassLoaderMetrics;
@@ -174,6 +174,7 @@ public class ServerGlobalModule implements com.condation.cms.api.injector.Module
                         "org.slf4j",
                         "com.condation.cms",
                         "com.condation.modules",
+                        "com.condation.elements",
                         "org.apache.logging",
                         "org.graalvm.polyglot",
                         "org.graalvm.js",

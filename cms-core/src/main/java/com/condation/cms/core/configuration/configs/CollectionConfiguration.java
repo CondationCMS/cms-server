@@ -23,12 +23,12 @@ package com.condation.cms.core.configuration.configs;
 
 import com.condation.cms.api.configuration.configs.CollectionDefinition;
 import com.condation.cms.api.configuration.configs.CollectionDetailConfiguration;
-import com.condation.cms.api.eventbus.EventBus;
 import com.condation.cms.api.eventbus.events.ConfigurationReloadEvent;
 import com.condation.cms.core.configuration.ConfigSource;
 import com.condation.cms.core.configuration.IConfiguration;
 import com.condation.cms.core.configuration.ReloadStrategy;
 import com.condation.cms.core.configuration.reload.NoReload;
+import com.condation.elements.events.api.EventBus;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;

@@ -83,7 +83,7 @@
 			</dependency>
 			<dependency>
 				<groupId>com.condation.cms</groupId>
-				<artifactId>migration-8.4.0-to-8.5.0</artifactId>
+				<artifactId>migration-8.4.0-to-9.0.0</artifactId>
 				<version>${project.version}</version>
 			</dependency>
 			<dependency>

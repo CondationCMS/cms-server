@@ -46,14 +46,12 @@ import com.condation.cms.api.eventbus.events.InvalidateTemplateCacheEvent;
 import com.condation.cms.api.eventbus.events.lifecycle.HostReloadedEvent;
 import com.condation.cms.api.eventbus.events.lifecycle.HostStoppedEvent;
 import com.condation.cms.api.feature.features.ThemeFeature;
-import com.condation.cms.api.injector.Injector;
 import com.condation.cms.api.module.SiteModuleContext;
 import com.condation.cms.api.template.TemplateEngine;
 import com.condation.cms.api.theme.Theme;
 import com.condation.cms.core.utils.SiteUtil;
 import com.condation.cms.core.configuration.ConfigManagement;
 import com.condation.cms.core.configuration.SiteConfigurationContext;
-import com.condation.cms.core.injector.DefaultInjector;
 import com.condation.cms.filesystem.FileDB;
 import com.condation.cms.media.MediaManager;
 import com.condation.cms.media.SiteMediaManager;
@@ -96,6 +94,8 @@ import com.condation.cms.server.handler.WellKnownHandler;
 import com.condation.elements.cache.api.CacheManager;
 import com.condation.elements.events.api.EventBus;
 import com.condation.elements.events.api.EventListener;
+import com.condation.elements.injector.DefaultInjector;
+import com.condation.elements.injector.api.Injector;
 import io.micrometer.core.instrument.MeterRegistry;
 
 /**

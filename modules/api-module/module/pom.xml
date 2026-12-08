@@ -43,6 +43,12 @@
             <scope>provided</scope>
         </dependency>
         <dependency>
+            <groupId>com.condation.elements</groupId>
+            <artifactId>elements-injector-api</artifactId>
+            <scope>provided</scope>
+        </dependency>
+        
+        <dependency>
             <groupId>com.condation.modules.framework</groupId>
             <artifactId>modules-api</artifactId>
             <scope>provided</scope>

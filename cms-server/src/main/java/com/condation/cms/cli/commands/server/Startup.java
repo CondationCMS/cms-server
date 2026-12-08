@@ -31,7 +31,7 @@ import com.condation.cms.cli.tools.ThemesUtil;
 import com.condation.cms.ipc.IPCServer;
 import com.condation.cms.server.configs.ServerGlobalModule;
 import com.condation.cms.server.JettyServer;
-import com.condation.cms.core.injector.DefaultInjector;
+import com.condation.elements.injector.DefaultInjector;
 import java.io.IOException;
 import java.util.Properties;
 import lombok.extern.slf4j.Slf4j;

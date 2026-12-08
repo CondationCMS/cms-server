@@ -122,6 +122,10 @@
             <artifactId>elements-events-impl</artifactId>
             <scope>test</scope>
         </dependency>
+        <dependency>
+            <groupId>com.condation.elements</groupId>
+            <artifactId>elements-injector-api</artifactId>
+        </dependency>
         
         <dependency>
             <groupId>com.condation.cms.modules</groupId>

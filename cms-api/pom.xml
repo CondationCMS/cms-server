@@ -35,6 +35,10 @@
             <groupId>com.condation.elements</groupId>
             <artifactId>elements-cache-api</artifactId>
         </dependency>
+        <dependency>
+            <groupId>com.condation.elements</groupId>
+            <artifactId>elements-injector-api</artifactId>
+        </dependency>
 		<dependency>
 			<groupId>org.eclipse.jetty</groupId>
 			<artifactId>jetty-server</artifactId>

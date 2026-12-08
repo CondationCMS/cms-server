@@ -23,9 +23,6 @@ package com.condation.cms.modules.ui.utils;
 
 import com.condation.cms.api.SiteProperties;
 import com.condation.cms.api.ui.auth.UIPermissions;
-import com.condation.cms.api.db.DB;
-import com.condation.cms.api.feature.features.DBFeature;
-import com.condation.cms.api.feature.features.InjectorFeature;
 import com.condation.cms.api.feature.features.RepositoryFeature;
 import com.condation.cms.api.repository.CollectionAccess;
 import com.condation.cms.api.repository.CollectionRepository;
@@ -41,7 +38,6 @@ import com.condation.cms.api.ui.elements.ContentTypes;
 import com.condation.cms.api.ui.extensions.UIActionsExtensionPoint;
 import com.condation.cms.auth.services.User;
 import com.condation.modules.api.ModuleManager;
-import com.condation.cms.api.injector.Injector;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;

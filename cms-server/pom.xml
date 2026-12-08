@@ -67,6 +67,10 @@
             <groupId>com.condation.elements</groupId>
             <artifactId>elements-cache-impl</artifactId>
         </dependency>
+        <dependency>
+            <groupId>com.condation.elements</groupId>
+            <artifactId>elements-injector-impl</artifactId>
+        </dependency>
 		
         <dependency>
             <groupId>com.condation.cms.modules</groupId>

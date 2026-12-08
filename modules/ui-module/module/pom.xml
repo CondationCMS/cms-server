@@ -44,7 +44,17 @@
         </dependency>
         <dependency>
             <groupId>com.condation.elements</groupId>
+            <artifactId>elements-injector-api</artifactId>
+            <scope>provided</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.condation.elements</groupId>
             <artifactId>elements-cache-impl</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.condation.elements</groupId>
+            <artifactId>elements-injector-impl</artifactId>
             <scope>test</scope>
         </dependency>
         <dependency>

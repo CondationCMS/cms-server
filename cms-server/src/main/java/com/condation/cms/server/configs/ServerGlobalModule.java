@@ -26,7 +26,6 @@ import com.condation.cms.api.feature.features.InjectorFeature;
 import com.condation.cms.api.feature.features.ModuleManagerFeature;
 import com.condation.cms.api.feature.features.ServerHookSystemFeature;
 import com.condation.cms.api.hooks.HookSystem;
-import com.condation.cms.api.injector.Injector;
 import com.condation.cms.api.module.ServerModuleContext;
 import com.condation.cms.api.scheduler.CronJobScheduler;
 import com.condation.cms.api.site.SiteService;
@@ -43,6 +42,7 @@ import com.condation.modules.manager.ModuleManagerImpl;
 import static com.condation.cms.server.configs.ProviderSupport.provide;
 import com.condation.elements.events.MessagingEventBus;
 import com.condation.elements.events.api.EventBus;
+import com.condation.elements.injector.api.Injector;
 import com.condation.elements.messaging.DefaultMessaging;
 import com.condation.elements.messaging.api.Messaging;
 import io.micrometer.core.instrument.Clock;
@@ -69,7 +69,7 @@ import org.quartz.simpl.SimpleThreadPool;
  * @author t.marx
  */
 @Slf4j
-public class ServerGlobalModule implements com.condation.cms.api.injector.Module {
+public class ServerGlobalModule implements com.condation.elements.injector.api.Module {
 
     @Override
     public void register(Injector injector) {

@@ -52,11 +52,10 @@ import com.condation.cms.hooksystem.CMSHookSystem;
 import com.condation.cms.hooksystem.extensions.DBHooks;
 import com.condation.cms.hooksystem.extensions.TemplateHooks;
 import com.condation.cms.test.TestSiteProperties;
-import com.condation.cms.api.injector.Injector;
+import com.condation.elements.injector.api.Injector;
 import java.io.IOException;
 import java.util.Map;
 import org.apache.commons.jexl3.JexlBuilder;
-import org.junit.jupiter.api.Tags;
 import org.mockito.Mockito;
 
 /**

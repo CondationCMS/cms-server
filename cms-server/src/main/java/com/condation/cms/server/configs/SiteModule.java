@@ -41,7 +41,6 @@ import com.condation.cms.api.db.DB;
 import com.condation.cms.api.workflow.DefaultWFStatusProvider;
 import com.condation.cms.api.workflow.WFStatusProvider;
 import com.condation.cms.api.db.cms.ReadOnlyFile;
-import com.condation.cms.api.injector.Injector;
 import com.condation.cms.api.eventbus.events.ConfigurationReloadEvent;
 import com.condation.cms.api.mail.MailService;
 import com.condation.cms.api.menu.Menu;
@@ -97,6 +96,8 @@ import com.condation.elements.cache.api.CacheManager;
 import com.condation.elements.cache.api.ICache;
 import com.condation.elements.events.MessagingEventBus;
 import com.condation.elements.events.api.EventBus;
+import com.condation.elements.injector.api.Injector;
+import com.condation.elements.injector.api.Module;
 import com.condation.elements.messaging.DefaultMessaging;
 import com.condation.elements.messaging.api.Messaging;
 
@@ -109,7 +110,7 @@ import lombok.extern.slf4j.Slf4j;
  */
 @RequiredArgsConstructor
 @Slf4j
-public class SiteModule implements com.condation.cms.api.injector.Module {
+public class SiteModule implements Module {
 
 	private final String siteId;
 	private final Path hostBase;

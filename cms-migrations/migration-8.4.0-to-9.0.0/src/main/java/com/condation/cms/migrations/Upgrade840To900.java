@@ -26,9 +26,9 @@ import com.condation.cms.updater.MigrationContext;
 import java.util.logging.Logger;
 
 /** Example migration that logs the transition versions. */
-public final class Upgrade840To850 implements Migration {
-    private static final Logger LOGGER = Logger.getLogger(Upgrade840To850.class.getName());
-    public static final String MIGRATION_ID = "migration-8.4.0-to-8.5.0";
+public final class Upgrade840To900 implements Migration {
+    private static final Logger LOGGER = Logger.getLogger(Upgrade840To900.class.getName());
+    public static final String MIGRATION_ID = "migration-8.4.0-to-9.0.0";
 
     @Override
     public String id() {

@@ -23,7 +23,6 @@ package com.condation.cms.server.configs;
 
 import com.condation.cms.api.ServerProperties;
 import com.condation.cms.api.SiteProperties;
-import com.condation.cms.api.cache.CacheManager;
 import com.condation.cms.api.configuration.Configuration;
 import com.condation.cms.api.feature.features.CacheManagerFeature;
 import com.condation.cms.api.feature.features.ConfigurationFeature;
@@ -53,6 +52,7 @@ import com.condation.cms.core.scheduler.SiteCronJobScheduler;
 import com.condation.cms.filesystem.FileDB;
 import com.condation.cms.module.DefaultRenderContentFunction;
 import com.condation.cms.request.RequestContextFactory;
+import com.condation.elements.cache.api.CacheManager;
 import com.condation.elements.events.api.EventBus;
 import com.condation.elements.messaging.api.Messaging;
 

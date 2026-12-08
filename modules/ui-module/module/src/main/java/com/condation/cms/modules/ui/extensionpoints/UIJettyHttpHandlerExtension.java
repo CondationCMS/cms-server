@@ -21,8 +21,6 @@ package com.condation.cms.modules.ui.extensionpoints;
  * #L%
  */
 import com.condation.cms.api.Constants;
-import com.condation.cms.api.cache.CacheManager;
-import com.condation.cms.api.cache.ICache;
 import com.condation.cms.api.extensions.HttpRoutesExtensionPoint;
 import com.condation.cms.api.extensions.Mapping;
 import com.condation.cms.api.feature.features.CacheManagerFeature;
@@ -46,6 +44,8 @@ import com.condation.cms.modules.ui.http.auth.RefreshTokenHandler;
 import com.condation.cms.modules.ui.http.auth.UIAuthHandler;
 import com.condation.cms.modules.ui.http.auth.UIAuthRedirectHandler;
 import com.condation.cms.modules.ui.services.RemoteMethodService;
+import com.condation.elements.cache.api.CacheManager;
+import com.condation.elements.cache.api.ICache;
 import com.condation.modules.api.annotation.Extension;
 import java.io.IOException;
 import java.net.URI;

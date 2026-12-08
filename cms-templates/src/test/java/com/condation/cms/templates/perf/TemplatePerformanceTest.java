@@ -22,12 +22,12 @@ package com.condation.cms.templates.perf;
  */
 
 import com.condation.cms.api.Constants;
-import com.condation.cms.api.cache.CacheManager;
-import com.condation.cms.core.cache.LocalCacheProvider;
 import com.condation.cms.templates.CMSTemplateEngine;
 import com.condation.cms.templates.Template;
 import com.condation.cms.templates.TemplateEngineFactory;
 import com.condation.cms.templates.loaders.StringTemplateLoader;
+import com.condation.elements.cache.LocalCacheProvider;
+import com.condation.elements.cache.api.CacheManager;
 import com.github.noconnor.junitperf.JUnitPerfInterceptor;
 import com.github.noconnor.junitperf.JUnitPerfReportingConfig;
 import com.github.noconnor.junitperf.JUnitPerfTest;

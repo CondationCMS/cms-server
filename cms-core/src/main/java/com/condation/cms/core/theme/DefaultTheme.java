@@ -28,8 +28,6 @@ import com.condation.cms.api.Constants;
 import com.condation.cms.api.ServerProperties;
 import com.condation.cms.api.SiteProperties;
 import com.condation.cms.api.ThemeProperties;
-import com.condation.cms.api.cache.CacheManager;
-import com.condation.cms.api.cache.ICache;
 import com.condation.cms.api.messages.MessageSource;
 import com.condation.cms.api.theme.Theme;
 import com.condation.cms.api.utils.PathUtil;
@@ -37,6 +35,8 @@ import com.condation.cms.core.configuration.ConfigurationFactory;
 import com.condation.cms.core.configuration.properties.ExtendedThemeProperties;
 import com.condation.cms.core.messages.EmptyMessageSource;
 import com.condation.cms.core.messages.ThemeMessageSource;
+import com.condation.elements.cache.api.CacheManager;
+import com.condation.elements.cache.api.ICache;
 import java.time.Duration;
 
 import lombok.RequiredArgsConstructor;

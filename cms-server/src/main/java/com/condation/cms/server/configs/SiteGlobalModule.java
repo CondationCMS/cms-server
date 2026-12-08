@@ -24,11 +24,11 @@ package com.condation.cms.server.configs;
 
 import com.condation.cms.api.Constants;
 import com.condation.cms.api.SiteProperties;
-import com.condation.cms.api.cache.CacheManager;
-import com.condation.cms.api.cache.CacheProvider;
 import com.condation.cms.api.extensions.CacheProviderExtensionPoint;
 import com.condation.cms.api.injector.Injector;
-import com.condation.cms.core.cache.LocalCacheProvider;
+import com.condation.elements.cache.LocalCacheProvider;
+import com.condation.elements.cache.api.CacheManager;
+import com.condation.elements.cache.api.CacheProvider;
 import com.condation.modules.api.ModuleManager;
 import java.util.List;
 import java.util.Optional;

@@ -21,11 +21,11 @@ package com.condation.cms.core.menu;
  * #L%
  */
 
-import com.condation.cms.api.cache.CacheManager;
 import com.condation.cms.api.eventbus.events.MenuChangedEvent;
 import com.condation.cms.api.menu.Menu;
 import com.condation.cms.api.menu.MenuService;
-import com.condation.cms.core.cache.LocalCacheProvider;
+import com.condation.elements.cache.LocalCacheProvider;
+import com.condation.elements.cache.api.CacheManager;
 import com.condation.elements.events.DefaultEventBus;
 import java.io.IOException;
 import java.time.Duration;

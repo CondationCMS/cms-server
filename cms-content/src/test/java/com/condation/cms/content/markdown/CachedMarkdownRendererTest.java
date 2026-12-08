@@ -21,9 +21,9 @@ package com.condation.cms.content.markdown;
  * #L%
  */
 
-import com.condation.cms.api.cache.CacheManager;
-import com.condation.cms.api.cache.ICache;
-import com.condation.cms.core.cache.LocalCacheProvider;
+import com.condation.elements.cache.LocalCacheProvider;
+import com.condation.elements.cache.api.CacheManager;
+import com.condation.elements.cache.api.ICache;
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;

@@ -23,8 +23,8 @@ package com.condation.cms.api.feature.features;
 
 
 import com.condation.cms.api.annotations.FeatureScope;
-import com.condation.cms.api.cache.CacheManager;
 import com.condation.cms.api.feature.Feature;
+import com.condation.elements.cache.api.CacheManager;
 
 /**
  *

@@ -21,7 +21,6 @@ package com.condation.cms.templates;
  * #L%
  */
 
-import com.condation.cms.api.cache.ICache;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
@@ -31,6 +30,7 @@ import com.condation.cms.templates.error.LenientErrorHandler;
 import com.condation.cms.templates.error.StrictErrorHandler;
 import com.condation.cms.templates.filter.Filter;
 import com.condation.cms.templates.filter.FilterRegistry;
+import com.condation.elements.cache.api.ICache;
 
 import lombok.Getter;
 import lombok.Setter;

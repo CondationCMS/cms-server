@@ -55,7 +55,7 @@
             <groupId>com.condation.cms</groupId>
             <artifactId>cms-hooksystem</artifactId>
         </dependency>
-		<dependency>
+        <dependency>
             <groupId>com.condation.cms</groupId>
             <artifactId>cms-auth</artifactId>
         </dependency>
@@ -70,6 +70,10 @@
         <dependency>
             <groupId>com.condation.elements</groupId>
             <artifactId>elements-injector-impl</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.condation.elements</groupId>
+            <artifactId>elements-hooks-impl</artifactId>
         </dependency>
 		
         <dependency>

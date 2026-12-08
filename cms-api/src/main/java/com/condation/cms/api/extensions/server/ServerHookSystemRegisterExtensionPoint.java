@@ -21,7 +21,7 @@ package com.condation.cms.api.extensions.server;
  * #L%
  */
 
-import com.condation.cms.api.hooks.HookSystem;
+import com.condation.elements.hooks.api.HookSystem;
 
 /**
  * ExtensionPoint for modules to register hooks.

@@ -38,7 +38,7 @@ public final class ServerHookType extends BaseType {
                 package {{package}};
 
                 import com.condation.cms.api.extensions.server.ServerHookSystemRegisterExtensionPoint;
-                import com.condation.cms.api.hooks.HookSystem;
+                import com.condation.elements.hooks.api.HookSystem;
                 import com.condation.modules.api.annotation.Extension;
 
                 @Extension(ServerHookSystemRegisterExtensionPoint.class)

@@ -39,6 +39,14 @@
             <scope>test</scope>
         </dependency>
         <dependency>
+            <groupId>com.condation.elements</groupId>
+            <artifactId>elements-hooks-api</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.condation.elements</groupId>
+            <artifactId>elements-annotations</artifactId>
+        </dependency>
+        <dependency>
             <groupId>com.google.code.gson</groupId>
             <artifactId>gson</artifactId>
         </dependency>

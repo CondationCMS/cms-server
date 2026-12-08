@@ -26,6 +26,12 @@
         <dependency>
 			<groupId>com.condation.elements</groupId>
 			<artifactId>elements-cache-api</artifactId>
+            <scope>provided</scope>
+		</dependency>
+        <dependency>
+			<groupId>com.condation.elements</groupId>
+			<artifactId>elements-hooks-api</artifactId>
+            <scope>provided</scope>
 		</dependency>
 		<dependency>
 			<groupId>org.projectlombok</groupId>

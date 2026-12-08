@@ -24,7 +24,6 @@ import com.condation.cms.api.annotations.Action;
 import com.condation.cms.api.annotations.Scope;
 import com.condation.cms.api.extensions.HookSystemRegisterExtensionPoint;
 
-import com.condation.cms.api.hooks.HookSystem;
 import com.condation.modules.api.annotation.Extension;
 
 /**

@@ -42,6 +42,14 @@
         </dependency>
         <dependency>
             <groupId>com.condation.elements</groupId>
+            <artifactId>elements-hooks-api</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.condation.elements</groupId>
+            <artifactId>elements-hooks-impl</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.condation.elements</groupId>
             <artifactId>elements-events-impl</artifactId>
             <scope>test</scope>
         </dependency>

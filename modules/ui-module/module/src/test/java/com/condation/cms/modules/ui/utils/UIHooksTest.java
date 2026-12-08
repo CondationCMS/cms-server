@@ -20,15 +20,15 @@ package com.condation.cms.modules.ui.utils;
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  * #L%
  */
-import com.condation.cms.api.hooks.FilterContext;
 import com.condation.cms.api.hooks.ContentTypeHooks;
-import com.condation.cms.api.hooks.HookSystem;
 import com.condation.cms.api.ui.elements.CollectionType;
 import com.condation.cms.api.ui.elements.ContentTypes;
 import com.condation.cms.api.ui.elements.PageTemplate;
 import com.condation.cms.api.ui.elements.Menu;
 import com.condation.cms.api.ui.elements.MenuEntry;
-import com.condation.cms.hooksystem.CMSHookSystem;
+import com.condation.elements.hooks.CMSHookSystem;
+import com.condation.elements.hooks.api.FilterContext;
+import com.condation.elements.hooks.api.HookSystem;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;

@@ -21,10 +21,10 @@ package com.condation.cms.modules.ui.utils;
  * #L%
  */
 import com.condation.cms.api.hooks.ContentTypeHooks;
-import com.condation.cms.api.hooks.HookSystem;
 import com.condation.cms.api.ui.elements.ContentTypes;
 import com.condation.cms.api.ui.elements.MediaForms;
 import com.condation.cms.api.ui.elements.Menu;
+import com.condation.elements.hooks.api.HookSystem;
 import java.util.HashMap;
 import java.util.Map;
 

@@ -47,6 +47,16 @@
             <artifactId>elements-injector-api</artifactId>
             <scope>provided</scope>
         </dependency>
+        <dependency>
+            <groupId>com.condation.elements</groupId>
+            <artifactId>elements-hooks-api</artifactId>
+            <scope>provided</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.condation.elements</groupId>
+            <artifactId>elements-hooks-impl</artifactId>
+            <scope>test</scope>
+        </dependency>
         
         <dependency>
             <groupId>com.condation.modules.framework</groupId>
@@ -123,13 +133,17 @@
                             <execution>
                                 <id>replace-test-server-module-libs</id>
                                 <phase>package</phase>
-                                <goals><goal>clean</goal></goals>
+                                <goals>
+                                    <goal>clean</goal>
+                                </goals>
                                 <configuration>
                                     <excludeDefaultDirectories>true</excludeDefaultDirectories>
                                     <filesets>
                                         <fileset>
                                             <directory>${dev.module.directory}/libs</directory>
-                                            <includes><include>*.jar</include></includes>
+                                            <includes>
+                                                <include>*.jar</include>
+                                            </includes>
                                             <followSymlinks>false</followSymlinks>
                                         </fileset>
                                     </filesets>
@@ -144,7 +158,9 @@
                             <execution>
                                 <id>unpack-module-for-test-server</id>
                                 <phase>package</phase>
-                                <goals><goal>unpack</goal></goals>
+                                <goals>
+                                    <goal>unpack</goal>
+                                </goals>
                                 <configuration>
                                     <artifactItems>
                                         <artifactItem>

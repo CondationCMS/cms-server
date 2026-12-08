@@ -28,7 +28,7 @@ import com.condation.cms.api.eventbus.events.InvalidateTemplateCacheEvent;
 import com.condation.cms.api.extensions.HookSystemRegisterExtensionPoint;
 import com.condation.cms.api.feature.features.CacheManagerFeature;
 import com.condation.cms.api.feature.features.EventBusFeature;
-import com.condation.cms.api.hooks.ActionContext;
+import com.condation.elements.hooks.api.ActionContext;
 import com.condation.modules.api.annotation.Extension;
 
 

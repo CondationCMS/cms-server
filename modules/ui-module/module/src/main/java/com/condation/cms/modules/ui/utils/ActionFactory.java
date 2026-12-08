@@ -22,7 +22,6 @@ package com.condation.cms.modules.ui.utils;
  */
 import com.condation.cms.api.SiteProperties;
 import com.condation.cms.api.annotations.Action;
-import com.condation.cms.api.hooks.HookSystem;
 import com.condation.cms.api.module.SiteModuleContext;
 import com.condation.cms.api.ui.action.UIHookAction;
 import com.condation.cms.api.ui.action.UIAction;
@@ -47,6 +46,7 @@ import com.condation.cms.auth.services.User;
 import com.condation.cms.modules.ui.auth.RoleService;
 import com.condation.cms.api.feature.features.RepositoryFeature;
 import com.condation.cms.api.repository.CollectionAccess;
+import com.condation.elements.hooks.api.HookSystem;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.LinkedHashMap;

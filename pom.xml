@@ -18,7 +18,7 @@
 		<surefire.extraArgLine></surefire.extraArgLine>
 		<mockito.version>5.25.0</mockito.version>
 		<cyclonedx-maven-plugin.version>2.9.3</cyclonedx-maven-plugin.version>
-        <condation-elements.version>1.1.1</condation-elements.version>
+        <condation-elements.version>1.2.0</condation-elements.version>
 	</properties>
 	<modules>
 		<module>cms-api</module>

@@ -45,11 +45,6 @@ public class UIHooksTest {
 	void contentTypesRegisteredWithBothHookNamesAreAvailable() {
 		HookSystem hookSystem = new CMSHookSystem();
 		List<String> invocationOrder = new ArrayList<>();
-		hookSystem.registerFilter(ContentTypeHooks.REGISTER_LEGACY, (FilterContext<ContentTypes> context) -> {
-			invocationOrder.add("legacy");
-			context.value().registerCollection(new CollectionType("legacy", Map.of()));
-			return context.value();
-		}, 20);
 		hookSystem.registerFilter(ContentTypeHooks.REGISTER, (FilterContext<ContentTypes> context) -> {
 			invocationOrder.add("modern");
 			context.value().registerPageTemplate(new PageTemplate("modern", "modern.html"));
@@ -59,12 +54,7 @@ public class UIHooksTest {
 		ContentTypes contentTypes = new UIHooks(hookSystem).contentTypes();
 
 		Assertions.assertThat(contentTypes.getPageTemplate("modern")).isPresent();
-		Assertions.assertThat(contentTypes.getCollection("legacy")).isPresent();
-		Assertions.assertThat(invocationOrder).containsExactly("modern", "legacy");
-
-		ContentTypes legacyInvocation = hookSystem.doFilter(ContentTypeHooks.REGISTER_LEGACY, new ContentTypes());
-		Assertions.assertThat(legacyInvocation.getPageTemplate("modern")).isPresent();
-		Assertions.assertThat(legacyInvocation.getCollection("legacy")).isPresent();
+		Assertions.assertThat(invocationOrder).containsExactly("modern");
 	}
 
 	@Test

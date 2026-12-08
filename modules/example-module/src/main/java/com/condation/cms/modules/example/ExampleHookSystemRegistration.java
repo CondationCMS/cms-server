@@ -20,9 +20,11 @@ package com.condation.cms.modules.example;
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  * #L%
  */
-import com.condation.cms.api.annotations.Action;
-import com.condation.cms.api.annotations.Scope;
+
+
 import com.condation.cms.api.extensions.HookSystemRegisterExtensionPoint;
+import com.condation.elements.hooks.api.annotations.Action;
+import com.condation.elements.hooks.api.annotations.Scope;
 
 import com.condation.modules.api.annotation.Extension;
 

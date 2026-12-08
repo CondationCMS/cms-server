@@ -17,6 +17,16 @@
 	</properties>
 	<dependencies>
 		<dependency>
+			<groupId>com.condation.cms.modules</groupId>
+			<artifactId>ui-module-api</artifactId>
+			<scope>provided</scope>
+		</dependency>
+		<dependency>
+			<groupId>com.condation.cms.modules</groupId>
+			<artifactId>api-module-api</artifactId>
+			<scope>provided</scope>
+		</dependency>
+		<dependency>
 			<groupId>com.condation.cms</groupId>
 			<artifactId>cms-api</artifactId>
 			<scope>provided</scope>

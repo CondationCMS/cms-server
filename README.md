@@ -97,6 +97,35 @@ http://localhost:2020/manager/login
 
 Sign in with the Manager user created in the previous step.
 
+### Activate site profiles
+
+Set `profiles` at the top level of `server.toml`, before the first table.
+The same list can be set at the top level of `server.yaml`.
+
+```toml
+env = "prod"
+profiles = ["delivery", "authoring"]
+```
+
+Place site overrides in `hosts/<site>/profiles/<name>/site.toml` or `site.yaml`.
+The server loads the site's base files, then its environment files, then each
+active profile in list order. In the base and profile layers, YAML follows TOML.
+In the environment layer, TOML follows YAML. If both server formats define the
+profile list, the TOML entries come first. Use distinct names made from letters,
+digits, dots, underscores or hyphens, beginning with a letter or digit and ending
+with a character other than a dot. Names that differ only by case count as duplicates.
+Each site can supply just the profile files it needs.
+
+With profiles enabled, later scalar values win, maps merge recursively, and lists
+append in source order, including duplicates. An empty list adds zero entries.
+A YAML null leaves the previous value in place. If the type changes, the later
+value replaces the previous one.
+
+Restart the server after changing the active profile list. Site configuration
+reloads pick up edits, additions and deletions in the active profile directories.
+When a file fails to load during a reload, the server keeps its last valid values
+and logs the file path. On startup, the log lists the loaded site files in order.
+
 ### Rebuild a site's metadata indexes
 
 With the server running, rebuild the content and collection metadata indexes
@@ -110,7 +139,7 @@ for a site after changing its index configuration:
 
 Detailed information about installing, configuring, using, and extending CondationCMS is available in the official [CondationCMS documentation](https://condation.com/documentation).
 
-For the built-in read-only HTTP API, see [API activation and configuration](docs/api-module.md).
+See [API activation and configuration](docs/api-module.md) for the read-only HTTP API and [core module development](modules/README.md) for the Maven build and shared Java APIs.
 
 ## License
 

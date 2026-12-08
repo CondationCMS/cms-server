@@ -26,6 +26,7 @@ import com.condation.cms.api.utils.ServerUtil;
 import com.condation.cms.core.utils.SiteUtil;
 import com.condation.cms.cli.commands.modules.AbstractModuleCommand;
 import com.condation.cms.core.configuration.ConfigurationFactory;
+import com.condation.cms.core.configuration.SiteConfigurationContext;
 import com.condation.cms.core.configuration.properties.ExtendedServerProperties;
 import com.condation.cms.core.configuration.properties.ExtendedSiteProperties;
 import com.condation.cms.core.configuration.properties.ExtendedThemeProperties;
@@ -55,38 +56,18 @@ public class ModulesUtil {
 	public static Set<String> getRequiredModules() {
 		Set<String> requiredModules = new HashSet<>();
 		try {
-
 			var serverConfig = ConfigurationFactory.serverConfiguration();
-			ExtendedServerProperties serverProperties = new ExtendedServerProperties(serverConfig);
+			var serverProperties = new ExtendedServerProperties(serverConfig);
+			var siteContext = SiteConfigurationContext.from(serverConfig);
 			requiredModules.addAll(serverProperties.activeModules());
-			
+
 			var hosts = ServerUtil.getPath(Constants.Folders.HOSTS);
-			var themes = ServerUtil.getPath(Constants.Folders.THEMES);
+			var themes = serverProperties.getThemesFolder();
 			if (Files.exists(hosts)) {
 				try (var hostStream = Files.list(hosts)) {
-					hostStream.filter(ModulesUtil::isHost)
-							.forEach(site -> {
-								try {
-									var hostProperties = new ExtendedSiteProperties(ConfigurationFactory.siteConfiguration("bla", site));
-									requiredModules.addAll(hostProperties.activeModules());
-								} catch (IOException ex) {
-									log.error("", ex);
-								}
-							});
-				}
-			}
-			if (Files.exists(themes)) {
-				try (var themesStream = Files.list(themes)) {
-					themesStream
-						.filter(ModulesUtil::isTheme)
-						.forEach(themeConfig -> {
-							try {
-								var themeProperties = new ExtendedThemeProperties(ConfigurationFactory.themeConfiguration("theme", themeConfig.getFileName().toString()));
-								requiredModules.addAll(themeProperties.activeModules());
-							} catch (IOException ex) {
-								log.error("", ex);
-							}
-						});
+					for (var site : hostStream.filter(ModulesUtil::isHost).toList()) {
+						addSiteModules(requiredModules, site, siteContext, themes);
+					}
 				}
 			}
 		} catch (IOException ex) {
@@ -96,12 +77,32 @@ public class ModulesUtil {
 		return requiredModules;
 	}
 
-	public static boolean isHost(Path host) {
-		return SiteUtil.isSite(host);
+	private static void addSiteModules(Set<String> modules, Path site, SiteConfigurationContext siteContext, Path themes) {
+		try {
+			var siteProperties = new ExtendedSiteProperties(ConfigurationFactory.siteConfiguration(site, siteContext));
+			modules.addAll(siteProperties.activeModules());
+			addThemeModules(modules, themes, siteProperties.theme());
+		} catch (IOException ex) {
+			log.error("Could not read required modules for site {}", site, ex);
+		}
 	}
 
-	public static boolean isTheme(Path host) {
-		return Files.exists(host.resolve("theme.yaml"))
-				|| Files.exists(host.resolve("theme.toml"));
+	private static void addThemeModules(Set<String> modules, Path themes, String theme) throws IOException {
+		if (theme == null) {
+			return;
+		}
+		var themeProperties = themeProperties(themes.resolve(theme));
+		modules.addAll(themeProperties.activeModules());
+		if (themeProperties.parent() != null) {
+			modules.addAll(themeProperties(themes.resolve(themeProperties.parent())).activeModules());
+		}
+	}
+
+	private static ExtendedThemeProperties themeProperties(Path themePath) throws IOException {
+		return new ExtendedThemeProperties(ConfigurationFactory.themeConfiguration("theme", themePath.getFileName().toString()));
+	}
+
+	public static boolean isHost(Path host) {
+		return SiteUtil.isSite(host);
 	}
 }

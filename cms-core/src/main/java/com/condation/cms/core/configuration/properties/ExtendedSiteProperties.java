@@ -23,7 +23,6 @@ package com.condation.cms.core.configuration.properties;
 import com.condation.cms.api.Constants;
 import com.condation.cms.api.SiteProperties;
 import com.condation.cms.api.MultisiteProperties;
-import com.condation.cms.api.UIProperties;
 import com.condation.cms.core.configuration.configs.SimpleConfiguration;
 import java.util.List;
 import java.util.Locale;
@@ -36,9 +35,15 @@ import org.eclipse.jetty.util.AtomicBiInteger;
 public class ExtendedSiteProperties implements SiteProperties {
 
 	private final SimpleConfiguration configuration;
+	private final String siteId;
 
 	public ExtendedSiteProperties(SimpleConfiguration configuration) {
+		this(configuration, null);
+	}
+
+	public ExtendedSiteProperties(SimpleConfiguration configuration, String siteId) {
 		this.configuration = configuration;
+		this.siteId = siteId;
 	}
 
 	@Override
@@ -75,7 +80,7 @@ public class ExtendedSiteProperties implements SiteProperties {
 
 	@Override
 	public String id() {
-		return configuration.getString("id", "default-site");
+		return siteId != null ? siteId : configuration.getString("id", "default-site");
 	}
 
 	@Override
@@ -156,10 +161,6 @@ public class ExtendedSiteProperties implements SiteProperties {
 		return (T) configuration.getOrDefault(field, defaultValue);
 	}
 
-	@Override
-	public UIProperties ui() {
-		return configuration.get("ui", ExtendedUIProperties.class);
-	}
 
 	@Override
 	public MultisiteProperties multisite() {

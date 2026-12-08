@@ -21,6 +21,7 @@ package com.condation.cms.core.configuration;
  * #L%
  */
 
+import com.condation.cms.api.SiteProperties;
 import com.condation.cms.api.configuration.Configuration;
 import com.condation.cms.api.configuration.configs.ServerConfiguration;
 import com.condation.cms.api.configuration.configs.SiteConfiguration;
@@ -38,6 +39,15 @@ import java.util.Optional;
 public class ConfigManagement {
 	
 	private final Map<String, IConfiguration> configurations = new HashMap<>();
+	private final String siteId;
+
+	public ConfigManagement() {
+		this(null);
+	}
+
+	ConfigManagement(String siteId) {
+		this.siteId = siteId;
+	}
 
 	public boolean has (String key) {
 		return configurations.containsKey(key);
@@ -54,10 +64,14 @@ public class ConfigManagement {
 	public void reload () {
 		configurations.values().forEach(IConfiguration::reload);
 	}
+
+	public SiteProperties siteProperties() {
+		return new ExtendedSiteProperties(require("site", SimpleConfiguration.class), siteId);
+	}
 	
 	public void initConfiguration (Configuration configuration) {
 		var serverConfiguration = require("server", SimpleConfiguration.class);
-		var siteConfiguration = require("site", SimpleConfiguration.class);
+		var siteProperties = siteProperties();
 		var taxonomyConfiguration = require(
 				"taxonomy", com.condation.cms.core.configuration.configs.TaxonomyConfiguration.class);
 		var collectionConfiguration = require(
@@ -72,7 +86,7 @@ public class ConfigManagement {
 		
 		configuration.add(
 				SiteConfiguration.class, 
-				new SiteConfiguration(new ExtendedSiteProperties(siteConfiguration))
+				new SiteConfiguration(siteProperties)
 		);
 		configuration.add(
 				com.condation.cms.api.configuration.configs.TaxonomyConfiguration.class, 

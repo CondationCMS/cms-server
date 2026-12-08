@@ -84,7 +84,7 @@ class NodeAlternatesTest {
 	private SiteDescriptor descriptor(String id, Locale locale, String contextPath) {
 		return new SiteDescriptor(
 				id, "demo", locale, "https://example.test", contextPath,
-				List.of("example.test"), List.of(), true, Map.of());
+				List.of("example.test"), List.of(), Map.of());
 	}
 
 	private void registerLinkService(String siteId, String uri, String absoluteUrl) {

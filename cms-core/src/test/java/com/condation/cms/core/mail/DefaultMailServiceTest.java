@@ -45,7 +45,8 @@ public class DefaultMailServiceTest {
 	Path tempDir;
 
 	@RegisterExtension
-	static GreenMailExtension greenMail = new GreenMailExtension(ServerSetupTest.SMTP);
+	static GreenMailExtension greenMail = new GreenMailExtension(
+			ServerSetupTest.SMTP.createCopy().setStartTlsEnabled(false));
 
 	@Test
 	public void test_mailer() throws IOException {

@@ -21,17 +21,35 @@ package com.condation.cms.core.configuration;
  * #L%
  */
 
+import com.condation.cms.api.eventbus.EventBus;
+import com.condation.cms.api.eventbus.events.ConfigurationReloadEvent;
+import com.condation.cms.api.exceptions.IllegalConfigurationException;
+import com.condation.cms.api.scheduler.CronJobScheduler;
+import com.condation.cms.api.utils.ServerUtil;
 import com.condation.cms.core.configuration.configs.SimpleConfiguration;
 import com.condation.cms.core.configuration.properties.ExtendedSiteProperties;
 import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.attribute.FileTime;
+import java.time.Instant;
+import java.util.List;
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.quartz.SchedulerException;
+import org.yaml.snakeyaml.error.YAMLException;
+
+import static org.mockito.Mockito.CALLS_REAL_METHODS;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.verify;
 
 /**
  *
@@ -61,5 +79,120 @@ public class SiteConfigurationTest {
 		Assertions.assertThat(hostnames).contains("localhost", "condation.com");
 	}
 
-	
+	@Test
+	void retriesAnInvalidOverlayWithoutLosingTheLastValidData(@TempDir Path siteBase) throws IOException {
+		var overlay = siteBase.resolve("site-prod.yaml");
+		Files.writeString(overlay, "theme: current");
+		var configuration = ConfigurationFactory.siteConfiguration("prod", siteBase);
+
+		var updatedTime = FileTime.from(Instant.now().plusSeconds(10));
+		Files.writeString(overlay, "theme: [");
+		Files.setLastModifiedTime(overlay, updatedTime);
+		Assertions.assertThatThrownBy(configuration::reload).isInstanceOf(YAMLException.class);
+		Assertions.assertThat(configuration.getString("theme")).isEqualTo("current");
+
+		Files.writeString(overlay, "theme: updated");
+		Files.setLastModifiedTime(overlay, updatedTime);
+		configuration.reload();
+		Assertions.assertThat(configuration.getString("theme")).isEqualTo("updated");
+	}
+
+	@Test
+	void mergesServerSelectedProfilesAfterTheEnvironment(@TempDir Path home) throws IOException {
+		Files.writeString(home.resolve("server.toml"), "profiles = ['delivery']");
+		Files.writeString(home.resolve("server.yaml"), "profiles: [authoring]");
+		var host = Files.createDirectory(home.resolve("demo"));
+		var delivery = Files.createDirectories(host.resolve("profiles/delivery"));
+		var authoring = Files.createDirectories(host.resolve("profiles/authoring"));
+		var environment = System.getenv().getOrDefault("CMS_ENV", System.getProperty("cms.env", "prod"));
+		Files.writeString(host.resolve("site.yaml"), """
+				hostname: base.example
+				baseurl: /base
+				options:
+				  paths: [one]
+				  region: europe
+				ui:
+				  label: Base
+				""");
+		Files.writeString(host.resolve("site-%s.toml".formatted(environment)), "baseurl = '/env'");
+		Files.writeString(delivery.resolve("site.yaml"), "options: {paths: [one], delivery: true}\nbaseurl: /delivery");
+		Files.writeString(authoring.resolve("site.toml"), "baseurl = '/authoring-toml'");
+		Files.writeString(authoring.resolve("site.yaml"), """
+				baseurl: /authoring-yaml
+				hostname: [author.example]
+				options: {paths: [two]}
+				ui: false
+				""");
+
+		try (var serverUtil = mockStatic(ServerUtil.class, CALLS_REAL_METHODS)) {
+			serverUtil.when(ServerUtil::getHome).thenReturn(home);
+			var manager = ConfigurationFactory.create(host, "demo", mock(EventBus.class), mock(CronJobScheduler.class));
+			var config = manager.<SimpleConfiguration>get("site").orElseThrow();
+			Assertions.assertThat(manager.siteProperties().baseUrl()).isEqualTo("/authoring-yaml");
+			Assertions.assertThat(manager.siteProperties().hostnames()).containsExactly("author.example");
+			Assertions.assertThat(config.getMap("options")).containsEntry("region", "europe")
+					.containsEntry("delivery", true).containsEntry("paths", List.of("one", "one", "two"));
+			Assertions.assertThat(config.getList("options.paths")).containsExactly("one", "one", "two");
+			Assertions.assertThat(config.get("ui.label")).isNull();
+
+			var otherSite = Files.createDirectory(home.resolve("other"));
+			Files.writeString(otherSite.resolve("site.yaml"), "baseurl: /other");
+			var other = ConfigurationFactory.create(otherSite, "other", mock(EventBus.class), mock(CronJobScheduler.class));
+			Assertions.assertThat(other.siteProperties().baseUrl()).isEqualTo("/other");
+		}
+	}
+
+	@Test
+	void reloadsProfileFilesWithTheStartupSelectionAndKeepsLastValidValues(@TempDir Path home) throws IOException {
+		var server = home.resolve("server.toml");
+		Files.writeString(server, "profiles = ['authoring']");
+		var host = Files.createDirectory(home.resolve("demo"));
+		var authoring = Files.createDirectories(host.resolve("profiles/authoring"));
+		var overlay = authoring.resolve("site.yaml");
+		var delivery = Files.createDirectories(host.resolve("profiles/delivery"));
+		Files.writeString(delivery.resolve("site.yaml"), "baseurl: /delivery");
+		Files.writeString(host.resolve("site.yaml"), "baseurl: /base");
+
+		try (var serverUtil = mockStatic(ServerUtil.class, CALLS_REAL_METHODS)) {
+			serverUtil.when(ServerUtil::getHome).thenReturn(home);
+			var bus = mock(EventBus.class);
+			var manager = ConfigurationFactory.create(host, "demo", bus, mock(CronJobScheduler.class));
+			var config = manager.<SimpleConfiguration>get("site").orElseThrow();
+			Assertions.assertThat(manager.siteProperties().baseUrl()).isEqualTo("/base");
+
+			Files.writeString(overlay, "baseurl: /authoring");
+			config.reload();
+			Assertions.assertThat(manager.siteProperties().baseUrl()).isEqualTo("/authoring");
+			verify(bus).publish(new ConfigurationReloadEvent("site"));
+
+			var changeTime = FileTime.from(Instant.now().plusSeconds(10));
+			Files.writeString(overlay, "baseurl: [");
+			Files.setLastModifiedTime(overlay, changeTime);
+			Files.writeString(server, "profiles = ['delivery']");
+			manager.reload();
+			Assertions.assertThat(manager.siteProperties().baseUrl()).isEqualTo("/authoring");
+
+			Files.writeString(overlay, "baseurl: /fixed");
+			Files.setLastModifiedTime(overlay, changeTime);
+			config.reload();
+			Assertions.assertThat(manager.siteProperties().baseUrl()).isEqualTo("/fixed");
+
+			Files.delete(overlay);
+			config.reload();
+			Assertions.assertThat(manager.siteProperties().baseUrl()).isEqualTo("/base");
+			var restarted = ConfigurationFactory.create(host, "demo", mock(EventBus.class), mock(CronJobScheduler.class));
+			Assertions.assertThat(restarted.siteProperties().baseUrl()).isEqualTo("/delivery");
+		}
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = {"authoring", "[42]", "['../authoring']", "[authoring, Authoring]"})
+	void rejectsInvalidServerProfileLists(String profiles, @TempDir Path home) throws IOException {
+		Files.writeString(home.resolve("server.yaml"), "profiles: " + profiles);
+		try (var serverUtil = mockStatic(ServerUtil.class, CALLS_REAL_METHODS)) {
+			serverUtil.when(ServerUtil::getHome).thenReturn(home);
+			Assertions.assertThatThrownBy(ConfigurationFactory::siteConfigurationContext)
+					.isInstanceOf(IllegalConfigurationException.class);
+		}
+	}
 }

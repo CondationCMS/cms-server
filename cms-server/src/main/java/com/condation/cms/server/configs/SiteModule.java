@@ -27,6 +27,7 @@ import java.time.Duration;
 
 import org.apache.commons.jexl3.JexlBuilder;
 import org.graalvm.polyglot.Engine;
+import org.quartz.Scheduler;
 
 
 import com.condation.cms.api.Constants;
@@ -61,9 +62,6 @@ import com.condation.cms.api.repository.ContentStore;
 import com.condation.cms.api.scheduler.CronJobContext;
 import com.condation.cms.api.template.TemplateEngine;
 import com.condation.cms.api.theme.Theme;
-import com.condation.cms.api.workflow.WFTransition;
-import com.condation.cms.api.workflow.Workflow;
-import com.condation.cms.api.workflow.WorkflowInstance;
 import com.condation.cms.auth.services.AuthService;
 import com.condation.cms.content.CollectionResolver;
 import com.condation.cms.content.ContentRenderer;
@@ -81,7 +79,7 @@ import com.condation.cms.content.template.functions.taxonomy.TaxonomyFunction;
 import com.condation.cms.core.request.visitor.VisitorContextService;
 import com.condation.cms.core.configuration.ConfigManagement;
 import com.condation.cms.core.configuration.ConfigurationFactory;
-import com.condation.cms.core.configuration.properties.ExtendedSiteProperties;
+import com.condation.cms.core.configuration.SiteConfigurationContext;
 import com.condation.cms.core.eventbus.MessagingEventBus;
 import com.condation.cms.core.mail.DefaultMailService;
 import com.condation.cms.core.menu.CachingMenuService;
@@ -116,6 +114,11 @@ public class SiteModule implements com.condation.cms.api.injector.Module {
 	private final String siteId;
 	private final Path hostBase;
 	private final Configuration configuration;
+	private final SiteConfigurationContext siteContext;
+
+	public SiteModule(String siteId, Path hostBase, Configuration configuration) {
+		this(siteId, hostBase, configuration, null);
+	}
 
 	@Override
 	public void register(Injector injector) {
@@ -128,7 +131,7 @@ public class SiteModule implements com.condation.cms.api.injector.Module {
 				i -> new TaxonomyResolver(i.getInstance(ContentRenderer.class), i.getInstance(DB.class),
 						i.getInstance(ContentNodeMapper.class), i.getInstance(ContentRepository.class))).singleton();
 		injector.register(DefaultContentParser.class, _ -> new DefaultContentParser());
-		injector.register(Workflow.class, _ -> workflow()).singleton();
+		injector.register(WFStatusProvider.class, _ -> new DefaultWFStatusProvider()).singleton();
 		injector.register(Messaging.class, _ -> messaging()).singleton();
 		injector.register(ContentNodeMapper.class,
 				i -> contentNodeMapper(i.getInstance(ContentRepository.class))).singleton();
@@ -136,11 +139,14 @@ public class SiteModule implements com.condation.cms.api.injector.Module {
 				i -> contentParser(i.getInstance(Configuration.class), i.getInstance(CacheManager.class))).singleton();
 		injector.register(ShortCodeParser.class,
 				i -> ShortCodeParser(i.getInstance(Configuration.class), i.getInstance(MarkdownRenderer.class))).singleton();
+		injector.register(SiteCronJobScheduler.class,
+				i -> new SiteCronJobScheduler(siteId, i.getInstance(Scheduler.class),
+						i.getInstance(CronJobContext.class))).singleton();
 		injector.register(ConfigManagement.class,
 				i -> provide(() -> configurationManagement(i.getInstance(SiteCronJobScheduler.class),
 						i.getInstance(EventBus.class)))).singleton();
 		injector.register(SiteProperties.class,
-				i -> provide(() -> siteProperties(i.getInstance(ServerProperties.class))));
+				i -> i.getInstance(ConfigManagement.class).siteProperties()).singleton();
 		injector.register(Theme.class,
 				i -> provide(() -> loadTheme(i.getInstance(SiteProperties.class), i.getInstance(ServerProperties.class),
 						i.getInstance(MessageSource.class), i.getInstance(CacheManager.class))));
@@ -208,31 +214,6 @@ public class SiteModule implements com.condation.cms.api.injector.Module {
 		injector.register(VisitorContextService.class, _ -> visitorContextService()).eager();
 	}
 
-	public Workflow workflow () {
-		WorkflowInstance wf = new WorkflowInstance("release", "Release", new DefaultWFStatusProvider());
-		
-				wf.addTransition(new WFTransition(
-				"publish",
-				"Publish",
-                "Sets the state of the node to published",
-				"published",
-				(node) -> node.data().put("status", DefaultWFStatusProvider.STATUS_PUBLISHED),
-				(node) -> node.data().getOrDefault("status", DefaultWFStatusProvider.STATUS_DRAFT).equals(DefaultWFStatusProvider.STATUS_DRAFT),
-				java.util.Set.of(com.condation.cms.api.auth.Permissions.WORKFLOW_PUBLISH)
-		));
-
-		wf.addTransition(new WFTransition(
-				"unpublish",
-				"Unpublish",
-                "Sets the state of the node to draft",
-				"draft",
-				(node) -> node.data().put("status", DefaultWFStatusProvider.STATUS_DRAFT),
-				(node) -> node.data().getOrDefault("status", DefaultWFStatusProvider.STATUS_DRAFT).equals(DefaultWFStatusProvider.STATUS_PUBLISHED)
-		));
-		
-		return wf;
-	}
-	
 	public Messaging messaging () {
 		return new DefaultMessaging(this.siteId);
 	}
@@ -270,20 +251,7 @@ public class SiteModule implements com.condation.cms.api.injector.Module {
 	}
 	
 	public ConfigManagement configurationManagement(SiteCronJobScheduler scheduler, EventBus eventBus) throws IOException {
-		ConfigManagement cm = ConfigurationFactory.create(hostBase, eventBus, scheduler);		
-		return cm;
-	}
-	/**
-	 * must not be singleton because some site properties (theme...) are allowed to be changed
-	 * 
-	 * @param serverProperties
-	 * @return
-	 * @throws IOException 
-	 */
-	public SiteProperties siteProperties(ServerProperties serverProperties) throws IOException {
-		return new ExtendedSiteProperties(ConfigurationFactory.siteConfiguration(
-				serverProperties.env(), 
-				hostBase));
+		return ConfigurationFactory.create(hostBase, siteId, eventBus, scheduler, siteContext);
 	}
 
 	/**

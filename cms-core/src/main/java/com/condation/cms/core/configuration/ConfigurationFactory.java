@@ -39,28 +39,42 @@ import com.condation.cms.core.configuration.reload.CompositeReload;
 import com.condation.cms.core.configuration.reload.CronReload;
 import com.condation.cms.core.configuration.reload.EventReload;
 import com.condation.cms.core.configuration.reload.NoReload;
+import com.condation.cms.core.configuration.source.FileConfigSource;
+import com.condation.cms.core.configuration.source.LayeredConfigSource;
 import com.condation.cms.core.configuration.source.TomlConfigSource;
 import com.condation.cms.core.configuration.source.YamlConfigSource;
 import java.io.IOException;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import lombok.extern.slf4j.Slf4j;
 
 /**
  *
  * @author t.marx
  */
+@Slf4j
 public class ConfigurationFactory {
 	private static final String CONFIG_RELOAD_CRON = "0/10 * * * * ?";
+	private static final Path SITE_CONFIG_NAME = Path.of("site");
 
 	public static ConfigManagement create(Path hostBase, EventBus eventBus, CronJobScheduler cronScheduler) throws IOException {
-		ConfigManagement management = new ConfigManagement();
+		return create(hostBase, null, eventBus, cronScheduler);
+	}
+
+	public static ConfigManagement create(Path hostBase, String siteId, EventBus eventBus, CronJobScheduler cronScheduler) throws IOException {
+		return create(hostBase, siteId, eventBus, cronScheduler, null);
+	}
+
+	public static ConfigManagement create(Path hostBase, String siteId, EventBus eventBus, CronJobScheduler cronScheduler,
+			SiteConfigurationContext startupContext) throws IOException {
+		ConfigManagement management = new ConfigManagement(siteId);
 
 		final SimpleConfiguration serverConfiguration = serverConfiguration(eventBus);
+		var context = startupContext == null ? SiteConfigurationContext.from(serverConfiguration) : startupContext;
 		final SimpleConfiguration siteConfiguration = siteConfiguration(
-				eventBus, 
-				serverConfiguration.getString("env", "dev"), 
+				eventBus,
+				context,
 				hostBase,
 				new CompositeReload(
 					new CronReload(CONFIG_RELOAD_CRON, cronScheduler),
@@ -137,6 +151,10 @@ public class ConfigurationFactory {
 	public static SimpleConfiguration serverConfiguration() throws IOException {
 		return serverConfiguration(null);
 	}
+
+	public static SiteConfigurationContext siteConfigurationContext() throws IOException {
+		return SiteConfigurationContext.from(serverConfiguration());
+	}
 	private static SimpleConfiguration serverConfiguration(EventBus eventBus) throws IOException {
 		return SimpleConfiguration.builder(eventBus)
 				.id("server")
@@ -169,29 +187,38 @@ public class ConfigurationFactory {
 	public static SimpleConfiguration siteConfiguration(String env, Path hostBase) throws IOException {
 		return siteConfiguration(null, env, hostBase, new NoReload());
 	}
-	
+
+	public static SimpleConfiguration siteConfiguration(Path hostBase, SiteConfigurationContext context) throws IOException {
+		return siteConfiguration(null, context, hostBase, new NoReload());
+	}
+
+	public static SimpleConfiguration baseSiteConfiguration(Path siteBase) throws IOException {
+		var builder = SimpleConfiguration.builder().id("site");
+		for (var path : ConfigSourceResolver.formats(siteBase.resolve(SITE_CONFIG_NAME))) {
+			builder.addSource(FileConfigSource.open(path));
+		}
+		return builder.build();
+	}
+
 	public static SimpleConfiguration siteConfiguration(EventBus eventBus, String env, Path siteBase, ReloadStrategy reloadStrategy) throws IOException {
+		return siteConfiguration(eventBus, new SiteConfigurationContext(env, List.of()), siteBase, reloadStrategy);
+	}
 
-		List<ConfigSource> siteSources = new ArrayList<>();
-		siteSources.add(TomlConfigSource.build(siteBase.resolve("site.toml")));
-		siteSources.add(YamlConfigSource.build(siteBase.resolve("site.yaml")));
-
-		var envFile = siteBase.resolve("site-%s.yaml".formatted(env));
-		if (Files.exists(envFile)) {
-			siteSources.add(YamlConfigSource.build(envFile));
+	private static SimpleConfiguration siteConfiguration(EventBus eventBus, SiteConfigurationContext context, Path siteBase,
+			ReloadStrategy reloadStrategy) throws IOException {
+		var files = new ArrayList<FileConfigSource>();
+		for (var path : ConfigSourceResolver.resolve(siteBase, context, SITE_CONFIG_NAME)) {
+			files.add(FileConfigSource.open(path));
 		}
-		envFile = siteBase.resolve("site-%s.toml".formatted(env));
-		if (Files.exists(envFile)) {
-			siteSources.add(TomlConfigSource.build(envFile));
+		log.info("Site configuration for {} in source order: {}", siteBase,
+				files.stream().filter(FileConfigSource::exists).map(FileConfigSource::path).toList());
+		var builder = SimpleConfiguration.builder(eventBus).id("site").reloadStrategy(reloadStrategy);
+		if (context.profiles().isEmpty()) {
+			files.forEach(builder::addSource);
+		} else {
+			builder.addSource(new LayeredConfigSource(files));
 		}
-
-		var config = SimpleConfiguration.builder(eventBus)
-				.id("site")
-				.reloadStrategy(reloadStrategy);
-
-		siteSources.forEach(config::addSource);
-
-		return config.build();
+		return builder.build();
 	}
 
 	private static TaxonomyConfiguration taxonomyConfiguration(EventBus eventBus, Path hostBase, ReloadStrategy reloadStrategy) throws IOException {

@@ -111,7 +111,9 @@ public class JettyAuthenticationHandler extends Handler.Abstract {
 							if (authPath.allowed(userOpt.get())) {
 
 								var requestContext = (RequestContext) request.getAttribute(Constants.REQUEST_CONTEXT_ATTRIBUTE_NAME);
-								requestContext.add(AuthFeature.class, new AuthFeature(username));
+								var auth = new AuthFeature(username);
+								requestContext.add(AuthFeature.class, auth);
+								request.setAttribute(AuthFeature.class.getName(), auth);
 
 								loginFails.invalidate(RequestUtil.clientAddress(request));
 								loginFails.invalidate(userLoginFailKey(username));

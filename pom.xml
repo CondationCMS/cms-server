@@ -15,6 +15,7 @@
 		<jetty.version>12.1.16</jetty.version>
 		<lucene.version>10.6.0</lucene.version>
 		<modules-framework.version>1.5.1</modules-framework.version>
+		<surefire.extraArgLine></surefire.extraArgLine>
 		<mockito.version>5.25.0</mockito.version>
 		<cyclonedx-maven-plugin.version>2.9.3</cyclonedx-maven-plugin.version>
 	</properties>
@@ -82,7 +83,7 @@
 			</dependency>
 			<dependency>
 				<groupId>com.condation.cms</groupId>
-				<artifactId>migration-8.4.0-to-8.5.0</artifactId>
+				<artifactId>migration-8.4.0-to-9.0.0</artifactId>
 				<version>${project.version}</version>
 			</dependency>
 			<dependency>
@@ -152,13 +153,13 @@
 			</dependency>
 			<dependency>
 				<groupId>com.condation.cms.modules</groupId>
-				<artifactId>api-module</artifactId>
+				<artifactId>api-module-api</artifactId>
 				<version>${project.version}</version>
 			</dependency>
 			
 			<dependency>
 				<groupId>com.condation.cms.modules</groupId>
-				<artifactId>ui-module</artifactId>
+				<artifactId>ui-module-api</artifactId>
 				<version>${project.version}</version>
 			</dependency>
 			
@@ -568,6 +569,7 @@
 						--enable-preview
 						-javaagent:${settings.localRepository}/org/mockito/mockito-core/${mockito.version}/mockito-core-${mockito.version}.jar
 						-Xshare:off
+						@{surefire.extraArgLine}
 					</argLine>
 				</configuration>
 			</plugin>
@@ -660,11 +662,6 @@
 						<groupId>org.apache.maven.plugins</groupId>
 						<artifactId>maven-surefire-plugin</artifactId>
 						<configuration>
-							<argLine>
-								--enable-preview
-								-javaagent:${settings.localRepository}/org/mockito/mockito-core/${mockito.version}/mockito-core-${mockito.version}.jar
-								-Xshare:off
-							</argLine>
 							<excludedGroups>performance</excludedGroups>
 						</configuration>
 					</plugin>

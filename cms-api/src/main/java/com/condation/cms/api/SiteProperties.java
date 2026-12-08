@@ -68,7 +68,6 @@ public interface SiteProperties {
 		return false;
 	}
 	
-	public UIProperties ui();
 	
 	/**
 	 * Multisite metadata for this site. Independent sites return an empty

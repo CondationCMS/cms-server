@@ -24,7 +24,7 @@
         </dependency>
         <dependency>
             <groupId>com.condation.cms</groupId>
-            <artifactId>migration-8.4.0-to-8.5.0</artifactId>
+            <artifactId>migration-8.4.0-to-9.0.0</artifactId>
             <scope>provided</scope>
         </dependency>
         <dependency>
@@ -63,14 +63,6 @@
         <dependency>
             <groupId>com.condation.cms.modules</groupId>
             <artifactId>cms-system-modules</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>com.condation.cms.modules</groupId>
-            <artifactId>api-module</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>com.condation.cms.modules</groupId>
-            <artifactId>ui-module</artifactId>
         </dependency>
 		
         <dependency>
@@ -196,6 +188,24 @@
     <profiles>
         <profile>
             <id>dist</id>
+            <dependencies>
+                <dependency>
+                    <groupId>com.condation.cms.modules</groupId>
+                    <artifactId>api-module</artifactId>
+                    <version>${project.version}</version>
+                    <type>zip</type>
+                    <classifier>bin</classifier>
+                    <scope>provided</scope>
+                </dependency>
+                <dependency>
+                    <groupId>com.condation.cms.modules</groupId>
+                    <artifactId>ui-module</artifactId>
+                    <version>${project.version}</version>
+                    <type>zip</type>
+                    <classifier>bin</classifier>
+                    <scope>provided</scope>
+                </dependency>
+            </dependencies>
             <build>
                 <plugins>
                     <plugin>

@@ -55,6 +55,7 @@ import com.condation.cms.api.template.TemplateEngine;
 import com.condation.cms.api.theme.Theme;
 import com.condation.cms.core.utils.SiteUtil;
 import com.condation.cms.core.configuration.ConfigManagement;
+import com.condation.cms.core.configuration.SiteConfigurationContext;
 import com.condation.cms.core.injector.DefaultInjector;
 import com.condation.cms.filesystem.FileDB;
 import com.condation.cms.media.MediaManager;
@@ -80,7 +81,6 @@ import com.condation.cms.server.handler.content.JettyContentHandler;
 import com.condation.cms.server.handler.content.JettyTaxonomyHandler;
 import com.condation.cms.server.handler.content.JettyViewHandler;
 import com.condation.cms.server.handler.extensions.JettyHttpHandlerExtensionHandler;
-import com.condation.cms.server.handler.http.APIHandler;
 import com.condation.cms.server.handler.http.RoutesHandler;
 import com.condation.cms.server.handler.media.JettyMediaHandler;
 import com.condation.cms.server.handler.module.JettyModuleHandler;
@@ -120,12 +120,17 @@ public class VHost {
     List<String> requiredDirs = List.of("content", "assets", "public");
 
     public VHost(final String siteId, final Path hostBase, Path modulesPath, Injector globalInjector, Server server) {
+        this(siteId, hostBase, modulesPath, globalInjector, server, null);
+    }
+
+    public VHost(final String siteId, final Path hostBase, Path modulesPath, Injector globalInjector, Server server,
+            SiteConfigurationContext siteContext) {
         this.siteId = siteId;
         this.hostBase = hostBase;
         this.server = server;
 
         this.injector = DefaultInjector.create(globalInjector, new SiteGlobalModule(),
-                new SiteModule(siteId, hostBase, this.configuration),
+                new SiteModule(siteId, hostBase, this.configuration, siteContext),
                 new SiteModulesModule(modulesPath),
                 new SiteHandlerModule(),
                 new ThemeModule());
@@ -241,9 +246,9 @@ public class VHost {
 
     public Handler buildHttpHandler() {
 
-		var uiPreviewFilter = injector.getInstance(PreviewFilter.class);
+		var previewFilter = injector.getInstance(PreviewFilter.class);
 		
-        var rootSequence = createRootSequence (uiPreviewFilter);
+        var rootSequence = createRootSequence (previewFilter);
 		
 		PathMappingsHandler pathMappingsHandler = new PathMappingsHandler();
 		
@@ -270,7 +275,7 @@ public class VHost {
         final JettyMediaHandler mediaHandler = this.injector.getInstance("site.media", JettyMediaHandler.class);
 
         var siteMediaHandlerSequence = new Handler.Sequence(
-                uiPreviewFilter,
+                previewFilter,
                 mediaHandler
         );
         pathMappingsHandler.addMapping(
@@ -293,14 +298,6 @@ public class VHost {
                 PathSpec.from("/" + JettyHttpHandlerExtensionHandler.PATH + "/*"),
                 requestContextFilter(
 						instrument("extensions", createExtensionHandler()), 
-						injector
-				)
-        );
-
-        pathMappingsHandler.addMapping(
-                PathSpec.from("/" + APIHandler.PATH + "/*"),
-                requestContextFilter(
-						instrument("api", createAPIHandler()), 
 						injector
 				)
         );
@@ -362,18 +359,6 @@ public class VHost {
         hostHandler = logContextHandler;
 
         return new RequestMetricsFilter(hostHandler, siteId, injector.getInstance(MeterRegistry.class));
-    }
-
-    private Handler createAPIHandler() {
-        var authHandler = injector.getInstance(JettyAuthenticationHandler.class);
-        var initContextHandler = injector.getInstance(InitRequestContextFilter.class);
-        var apiHandler = injector.getInstance(APIHandler.class);
-        var handlerSequence = new Handler.Sequence(
-                authHandler,
-                initContextHandler,
-                apiHandler
-        );
-        return handlerSequence;
     }
 
     private Handler createExtensionHandler() {
@@ -442,7 +427,7 @@ public class VHost {
                 pipeline);
     }
 
-	private Handler createRootSequence(PreviewFilter uiPreviewFilter) {
+	private Handler createRootSequence(PreviewFilter previewFilter) {
 		Handler contentHandler = null;
 
         contentHandler = injector.getInstance(JettyContentHandler.class);
@@ -466,7 +451,7 @@ public class VHost {
 
         var defaultHandlerSequence = new Handler.Sequence(
                 authHandler,
-                uiPreviewFilter,
+                previewFilter,
                 viewHandler,
                 taxonomyHandler,
                 collectionHandler,

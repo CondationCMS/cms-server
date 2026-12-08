@@ -39,15 +39,21 @@ import lombok.extern.slf4j.Slf4j;
 public class ClasspathTemplateLoader implements TemplateLoader {
 
 	private final String basePath;
+	private final ClassLoader resourceClassLoader;
 
 	public ClasspathTemplateLoader(String basePath) {
+		this(basePath, null);
+	}
+
+	public ClasspathTemplateLoader(String basePath, ClassLoader resourceClassLoader) {
 		this.basePath = basePath.endsWith("/") ? basePath : basePath + "/";
+		this.resourceClassLoader = resourceClassLoader != null ? resourceClassLoader : getClass().getClassLoader();
 	}
 
 	@Override
 	public String load(String template) {
 		var resourcePath = basePath + template;
-		try (var resourceStream = getClass().getClassLoader().getResourceAsStream(resourcePath);) {
+		try (var resourceStream = resourceClassLoader.getResourceAsStream(resourcePath)) {
 			if (resourceStream == null) {
 				throw new TemplateNotFoundException("Template not found in classpath: " + resourcePath);
 			}
@@ -65,6 +71,6 @@ public class ClasspathTemplateLoader implements TemplateLoader {
 	@Override
 	public boolean exists(String template) {
 		var resourcePath = basePath + template;
-		return getClass().getClassLoader().getResource(resourcePath) != null;
+		return resourceClassLoader.getResource(resourcePath) != null;
 	}
 }

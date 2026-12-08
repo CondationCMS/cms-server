@@ -11,12 +11,100 @@
     <name>integration-tests</name>
 	
     <properties>
+        <surefire.extraArgLine>"-Djava.io.tmpdir=${project.build.directory}"</surefire.extraArgLine>
         <maven.deploy.skip>true</maven.deploy.skip>
         <central.publishing.skip>true</central.publishing.skip>
     </properties>
 
     <build>
         <plugins>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-resources-plugin</artifactId>
+                <version>3.5.0</version>
+                <executions>
+                    <execution>
+                        <id>copy-test-server</id>
+                        <phase>process-test-resources</phase>
+                        <goals><goal>copy-resources</goal></goals>
+                        <configuration>
+                            <skip>${skipTests}</skip>
+                            <outputDirectory>${project.build.directory}/test-server</outputDirectory>
+                            <resources>
+                                <resource>
+                                    <directory>${project.basedir}/../test-server</directory>
+                                    <includes>
+                                        <include>server.toml</include>
+                                        <include>log4j2.xml</include>
+                                        <include>hosts/**</include>
+                                        <include>themes/**</include>
+                                    </includes>
+                                    <excludes>
+                                        <exclude>hosts/*/data/**</exclude>
+                                        <exclude>hosts/*/temp/**</exclude>
+                                        <exclude>hosts/*/.condation-upload-work/**</exclude>
+                                    </excludes>
+                                </resource>
+                            </resources>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-dependency-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <id>unpack-test-server-modules</id>
+                        <phase>process-test-resources</phase>
+                        <goals><goal>unpack</goal></goals>
+                        <configuration>
+                            <skip>${skipTests}</skip>
+                            <artifactItems>
+                                <artifactItem>
+                                    <groupId>com.condation.cms.modules</groupId>
+                                    <artifactId>ui-module</artifactId>
+                                    <version>${project.version}</version>
+                                    <type>zip</type>
+                                    <classifier>bin</classifier>
+                                    <overWrite>true</overWrite>
+                                    <outputDirectory>${project.build.directory}/test-server/modules/ui-module</outputDirectory>
+                                </artifactItem>
+                                <artifactItem>
+                                    <groupId>com.condation.cms.modules</groupId>
+                                    <artifactId>api-module</artifactId>
+                                    <version>${project.version}</version>
+                                    <type>zip</type>
+                                    <classifier>bin</classifier>
+                                    <overWrite>true</overWrite>
+                                    <outputDirectory>${project.build.directory}/test-server/modules/api-module</outputDirectory>
+                                </artifactItem>
+                                <artifactItem>
+                                    <groupId>com.condation.cms.modules</groupId>
+                                    <artifactId>example-module</artifactId>
+                                    <version>${project.version}</version>
+                                    <type>zip</type>
+                                    <classifier>bin</classifier>
+                                    <overWrite>true</overWrite>
+                                    <outputDirectory>${project.build.directory}/test-server/modules/example-module</outputDirectory>
+                                </artifactItem>
+                            </artifactItems>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <configuration>
+                    <systemPropertyVariables>
+                        <cms.test.home>${project.build.directory}/test-server</cms.test.home>
+                    </systemPropertyVariables>
+                    <environmentVariables>
+                        <CMS_UI_SECRET>manager-login-integration-fixture-secret-only</CMS_UI_SECRET>
+                    </environmentVariables>
+                </configuration>
+            </plugin>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-deploy-plugin</artifactId>
@@ -29,6 +117,30 @@
     </build>
     
     <dependencies>
+        <dependency>
+            <groupId>com.condation.cms.modules</groupId>
+            <artifactId>ui-module</artifactId>
+            <version>${project.version}</version>
+            <type>zip</type>
+            <classifier>bin</classifier>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.condation.cms.modules</groupId>
+            <artifactId>api-module</artifactId>
+            <version>${project.version}</version>
+            <type>zip</type>
+            <classifier>bin</classifier>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.condation.cms.modules</groupId>
+            <artifactId>example-module</artifactId>
+            <version>${project.version}</version>
+            <type>zip</type>
+            <classifier>bin</classifier>
+            <scope>test</scope>
+        </dependency>
         
         <dependency>
             <groupId>com.condation.cms</groupId>
@@ -39,7 +151,7 @@
         <dependency>
             <groupId>com.microsoft.playwright</groupId>
             <artifactId>playwright</artifactId>
-            <version>1.65.1</version>
+            <version>1.65.2</version>
             <scope>test</scope>
         </dependency>
         

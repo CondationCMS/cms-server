@@ -31,6 +31,7 @@ import com.condation.cms.api.SiteProperties;
 import com.condation.cms.api.theme.Theme;
 import com.condation.cms.api.utils.ServerUtil;
 import com.condation.cms.core.configuration.ConfigurationFactory;
+import com.condation.cms.core.configuration.properties.ExtendedSiteProperties;
 import java.nio.charset.StandardCharsets;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -58,8 +59,8 @@ public class SiteUtil {
 					.filter(SiteUtil::isSite)
 					.map(path -> {
 						try {
-							var siteConfig = ConfigurationFactory.siteConfiguration("---", path);
-							return new Site(siteConfig.getString("id"), path);
+							var siteConfig = ConfigurationFactory.baseSiteConfiguration(path);
+							return new Site(new ExtendedSiteProperties(siteConfig).id(), path);
 						} catch (IOException ioe) {
 							throw new RuntimeException(ioe);
 						}

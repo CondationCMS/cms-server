@@ -25,8 +25,6 @@ import com.condation.cms.api.configuration.Configuration;
 import com.condation.cms.api.configuration.configs.SiteConfiguration;
 import com.condation.cms.api.utils.HTTPUtil;
 import com.condation.cms.core.serivce.Service;
-import java.net.URLEncoder;
-import java.nio.charset.StandardCharsets;
 
 /**
  *
@@ -38,20 +36,6 @@ public class SiteLinkService implements Service {
 	
 	public SiteLinkService (final Configuration configuration) {
 		this.configuration = configuration;
-	}
-	
-	public String managerDeepLink (String url) {
-		var siteProperties = configuration.get(SiteConfiguration.class).siteProperties();
-		url = HTTPUtil.prependContext(url, siteProperties);
-		String encodedUrl = URLEncoder.encode(url, StandardCharsets.UTF_8);
-		var deepLink = HTTPUtil.prependContext("/manager/index.html?page=%s".formatted(encodedUrl), siteProperties);
-	
-		var baseUrl = siteProperties.baseUrl();
-		if (baseUrl.endsWith("/")) {
-			baseUrl = baseUrl.substring(0, baseUrl.length() - 1);
-		}
-		
-		return baseUrl + deepLink;
 	}
 	
 	public String link (String url) {

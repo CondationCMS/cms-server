@@ -1,25 +1,27 @@
 # Enable the read-only API for a site
 
-The built-in `api-module` provides HTTP endpoints for page content, collections, stored menus, navigation, and content queries. The API is currently experimental. These steps apply to one site under `hosts/<site>/`.
+The bundled `api-module` provides HTTP endpoints for page content, collections, stored menus, navigation, and content queries. The API is currently experimental. These steps apply to one site under `hosts/<site>/`.
 
-## 1. Check the prerequisites
+## 1. Install the module
 
-The standard server build includes `api-module` and loads it as a system extension. You do not need to run `./server.sh module get api-module` or add it to `[modules].active` for a site. If you build your own server distribution, include `api-module` as a dependency or JAR on the server classpath.
+The standard distribution ships `api-module` under `modules/api-module`. For other installations, extract `api-module-bin.zip` into `modules/api-module`.
 
-## 2. Enable the API
+## 2. Activate the module
 
-Add the following section to `hosts/<site>/site.toml`:
+Add `"api-module"` to the existing `[modules].active` list in `hosts/<site>/site.toml`:
 
 ```toml
-[api]
-enabled = true
+[modules]
+active = ["api-module"]
 ```
 
-`api.enabled` defaults to `false`. The `path` and `_links` fields in content responses are outside the configurable `data` object.
+Keep the other module IDs already active for the site. The API module registers `/api/*` through the site's standard module routing and serves the built-in endpoints and JavaScript routes registered with `system/server/api/route`. The server applies the site's HTTP authentication rules before dispatching requests to the module. The `path` and `_links` fields in content responses are outside the configurable `data` object.
 
-The test server's demo site already has this setting in `test-server/hosts/demo/site.toml`. Its page and collection field lists are defined in `test-server/themes/demo/extensions/theme.manager.js`.
+Java modules can reference the route hook as `com.condation.cms.api.extensions.http.ApiHooks.ROUTE` from the API module's shared JAR.
 
-To enable the API only in one environment, put the `[api]` section in `site-<env>.toml` instead. For example, use `hosts/<site>/site-dev.toml` when `server.toml` contains `env = "dev"`. The environment-specific file is loaded after `site.toml`.
+The test server's demo site already activates the module. Its page and collection field lists are defined in `test-server/themes/demo/extensions/theme.manager.js`.
+
+To activate the module only in one environment, list it under `[modules].active` in `site-<env>.toml`. This list adds to the modules in `site.toml`.
 
 ## 3. Select public metadata fields in the content type hook
 

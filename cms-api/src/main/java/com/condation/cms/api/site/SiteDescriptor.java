@@ -37,7 +37,6 @@ public record SiteDescriptor(
 		String contextPath,
 		List<String> hostnames,
 		List<String> modules,
-		boolean manager,
 		Map<String, Object> attributes) {
 
 	public SiteDescriptor {
@@ -57,7 +56,6 @@ public record SiteDescriptor(
 				properties.contextPath(),
 				properties.hostnames(),
 				properties.activeModules(),
-				properties.ui().managerEnabled(),
 				multisite.attributes());
 	}
 

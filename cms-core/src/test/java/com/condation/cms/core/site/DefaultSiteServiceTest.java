@@ -27,11 +27,14 @@ import com.condation.cms.api.injector.Injector;
 import com.condation.cms.api.injector.Module;
 import com.condation.cms.api.site.Site;
 import com.condation.cms.core.injector.DefaultInjector;
+import com.condation.modules.api.ModuleManager;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.Test;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 class DefaultSiteServiceTest {
 
@@ -55,12 +58,26 @@ class DefaultSiteServiceTest {
 		Assertions.assertThat(service.relatedSites("missing")).isEmpty();
 	}
 
+	@Test
+	void checksModuleAvailabilityAtRuntime() {
+		var site = site("demo", "demo", Locale.US);
+		var moduleManager = site.injector().getInstance(ModuleManager.class);
+
+		Assertions.assertThat(site.hasActiveModule("example-module")).isFalse();
+
+		var activeModule = mock(com.condation.modules.api.Module.class);
+		when(moduleManager.module("example-module")).thenReturn(activeModule);
+
+		Assertions.assertThat(site.hasActiveModule("example-module")).isTrue();
+	}
+
 	private Site site(String id, String group, Locale locale) {
 		final SiteProperties properties = new StubSiteProperties(id, group, locale);
 		var injector = DefaultInjector.create(new Module() {
 			@Override
 			public void register(Injector injector) {
 				injector.register(SiteProperties.class, (_) -> properties);
+				injector.register(ModuleManager.class, (_) -> mock(ModuleManager.class)).singleton();
 			}
 
 		});
@@ -83,12 +100,6 @@ class DefaultSiteServiceTest {
 		@Override public String cacheEngine() { return "default"; }
 		@Override public String templateEngine() { return "system"; }
 		@Override public List<String> activeModules() { return List.of(); }
-		@Override public com.condation.cms.api.UIProperties ui() {
-			return new com.condation.cms.api.UIProperties() {
-				@Override public boolean force2fa() { return false; }
-				@Override public boolean managerEnabled() { return true; }
-			};
-		}
 		@Override public MultisiteProperties multisite() {
 			return new MultisiteProperties(group, Map.of());
 		}

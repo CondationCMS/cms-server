@@ -21,121 +21,29 @@ package com.condation.cms.core.configuration.source;
  * #L%
  */
 
-import com.condation.cms.api.utils.MapUtil;
-import com.condation.cms.api.utils.ServerUtil;
 import com.condation.cms.core.configuration.ConfigSource;
-import com.condation.cms.core.configuration.EnvironmentVariables;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.Collections;
-import java.util.List;
 import java.util.Map;
-import lombok.extern.slf4j.Slf4j;
 import org.yaml.snakeyaml.Yaml;
 
-/**
- *
- * @author t.marx
- */
-@Slf4j
-public class YamlConfigSource implements ConfigSource {
-	
-	private final EnvironmentVariables ENV;
-	
-	public static ConfigSource build (Path yamlFile) throws IOException {
-		Map<String, Object> result = null;
-		if (Files.exists(yamlFile)) {
-			try (var configReader = Files.newBufferedReader(yamlFile, StandardCharsets.UTF_8)) {
-				result = (Map<String, Object>) new Yaml().load(configReader);
-			}
-		} else {
-			result = Collections.emptyMap();
-		}
-		
-		return new YamlConfigSource(yamlFile, result);
-	}
-	
-	private Map<String, Object> result;
-	private final Path configFile;
-	
-	private long lastModified;
-	
-	private YamlConfigSource (Path configFile, Map<String, Object> result) {
-		this.result = result;
-		this.configFile = configFile;
-		this.ENV = new EnvironmentVariables(ServerUtil.getHome());
-		
-		try {
-			if (Files.exists(configFile)) {
-				this.lastModified = Files.getLastModifiedTime(configFile).toMillis();
-			}
-		} catch (IOException ioe) {
-			log.error("", ioe);
-		}
+public class YamlConfigSource extends FileConfigSource {
+
+	public static ConfigSource build(Path file) throws IOException {
+		return new YamlConfigSource(file);
 	}
 
-	@Override
-	public boolean reload() {
-		if (!Files.exists(configFile)) {
-			return false;
-		}
-		try {
-			
-			var modified = Files.getLastModifiedTime(configFile).toMillis();
-			if (modified <= lastModified) {
-				return false;
-			}
-			lastModified = modified;
-			
-			try (var configByteBuffer = Files.newBufferedReader(configFile, StandardCharsets.UTF_8)) {
-				result = (Map<String, Object>) new Yaml().load(configByteBuffer);
-			}
-			return true;
-		} catch (IOException ex) {
-			log.error("", ex);
-			throw new RuntimeException(ex);
-		}
-	}
-	
-	
-
-	@Override
-	public String getString(String field) {
-		var value = (String)MapUtil.getValue(result, field);
-		
-		return ENV.resolveEnvVars(value);
-	}
-	@Override
-	public Object get(String field) {
-		var value = MapUtil.getValue(result, field);
-		
-		if (value == null) {
-			return null;
-		}
-		
-		return switch (value) {
-			case String stringValue -> ENV.resolveEnvVars(stringValue);
-			case List<?> listValue -> new ConfigList(listValue);
-			case Map<?, ?> mapValue -> new ConfigMap((Map<String, Object>) mapValue);
-			default -> value;
-		};
+	YamlConfigSource(Path file) throws IOException {
+		super(file, YamlConfigSource::read);
 	}
 
-	@Override
-	public Map<String, Object> getMap(String field) {
-		Map<String, Object> value = MapUtil.getValue(result, field, Collections.emptyMap());
-		return new ConfigMap(value);
-	}
-	@Override
-	public List<Object> getList(String field) {
-		var value = MapUtil.getValue(result, field, Collections.emptyList());
-		return new ConfigList(value);
-	}
-
-	@Override
-	public boolean exists() {
-		return Files.exists(configFile);
+	@SuppressWarnings("unchecked")
+	private static Map<String, Object> read(Path file) throws IOException {
+		try (var reader = Files.newBufferedReader(file, StandardCharsets.UTF_8)) {
+			Map<String, Object> values = new Yaml().load(reader);
+			return values == null ? Map.of() : values;
+		}
 	}
 }

@@ -32,6 +32,10 @@
 			<includes>
 				<include>**/*</include>
 			</includes>
+			<excludes>
+				<exclude>ui-module/**</exclude>
+				<exclude>api-module/**</exclude>
+			</excludes>
 		</fileSet>
 	</fileSets>
 	<files>
@@ -55,6 +59,20 @@
 			<excludes>
 				<exclude>${project.groupId}:${project.artifactId}:jar:*</exclude>
 			</excludes>
+		</dependencySet>
+		<dependencySet>
+			<outputDirectory>modules/ui-module</outputDirectory>
+			<includes><include>com.condation.cms.modules:ui-module</include></includes>
+			<scope>provided</scope>
+			<useProjectArtifact>false</useProjectArtifact>
+			<unpack>true</unpack>
+		</dependencySet>
+		<dependencySet>
+			<outputDirectory>modules/api-module</outputDirectory>
+			<includes><include>com.condation.cms.modules:api-module</include></includes>
+			<scope>provided</scope>
+			<useProjectArtifact>false</useProjectArtifact>
+			<unpack>true</unpack>
 		</dependencySet>
 	</dependencySets>
 </assembly>

@@ -1,8 +1,11 @@
-POST http://localhost:1010/module/ui-module/command
+POST http://localhost:2020/manager/rpc
+Content-Type: application/json
+Cookie: {{managerCookie}}
+X-CSRF-Token: {{csrfToken}}
 
 {
-    type: "getContentNode",
-    parameters: {
-        "url": "http://localhost:1010/"
+    "method": "content.node",
+    "parameters": {
+        "url": "http://localhost:2020/"
     }
 }

@@ -65,6 +65,10 @@ public final class UpdatePackageBuilder {
             }
         }
 
+        List<String> replacedDirectories = new ArrayList<>();
+        replacedDirectories.add("lib");
+        addBundledModules(home, payload, replacedDirectories);
+
         for (String script : List.of("server.sh", "server.bat", "debug.sh", "debug.bat", "cms-update.sh", "cms-update.bat")) {
             Path file = scriptsDirectory.resolve(script);
             if (Files.isRegularFile(file)) payload.add(payload(file, script));
@@ -84,7 +88,7 @@ public final class UpdatePackageBuilder {
         List<UpdateManifest.UpdateFile> manifestFiles = payload.stream()
                 .map(file -> new UpdateManifest.UpdateFile(file.entryName(), file.target(), file.sha256(), file.executable())).toList();
         UpdateManifest manifest = new UpdateManifest(PRODUCT, version, minimumVersion, manifestFiles,
-                migrations, List.of("lib"), List.of("cms-server-*.jar"));
+                migrations, replacedDirectories, List.of("cms-server-*.jar"));
         Files.createDirectories(outputFile.getParent());
         try (ZipArchiveOutputStream zip = new ZipArchiveOutputStream(outputFile)) {
             put(zip, "manifest.json", new GsonBuilder().setPrettyPrinting().create().toJson(manifest).getBytes(java.nio.charset.StandardCharsets.UTF_8));
@@ -94,6 +98,30 @@ public final class UpdatePackageBuilder {
             }
         }
         return outputFile;
+    }
+
+    private static void addBundledModules(Path home, List<PayloadFile> payload, List<String> replacedDirectories)
+            throws IOException {
+        for (String moduleId : List.of("ui-module", "api-module")) {
+            String modulePath = "modules/" + moduleId;
+            Path module = home.resolve(modulePath);
+            Path properties = module.resolve("module.properties");
+            if (!Files.isRegularFile(properties)) {
+                continue;
+            }
+
+            payload.add(payload(properties, modulePath + "/module.properties"));
+            try (var entries = Files.list(module.resolve("libs"))) {
+                var jars = entries.filter(Files::isRegularFile)
+                        .filter(path -> path.toString().endsWith(".jar"))
+                        .sorted()
+                        .toList();
+                for (Path jar : jars) {
+                    payload.add(payload(jar, modulePath + "/libs/" + jar.getFileName()));
+                }
+            }
+            replacedDirectories.add(modulePath + "/libs");
+        }
     }
 
     private static PayloadFile payload(Path file, String target) throws IOException {

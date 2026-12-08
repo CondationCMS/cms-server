@@ -1,7 +1,7 @@
 package ${package};
 
 import ${package}.api.ModuleMessage;
-import com.condation.cms.api.annotations.Action;
+import com.condation.elements.hooks.api.annotations.Action;
 import com.condation.cms.api.extensions.HookSystemRegisterExtensionPoint;
 import com.condation.modules.api.annotation.Extension;
 

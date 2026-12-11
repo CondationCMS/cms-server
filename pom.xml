@@ -13,7 +13,7 @@
 		<exec.mainClass>com.condation.cms.Startup</exec.mainClass>
 		<maven.build.timestamp.format>yyyy-MM-dd HH:mm</maven.build.timestamp.format>
 		<jetty.version>12.1.16</jetty.version>
-		<lucene.version>10.6.0</lucene.version>
+		<lucene.version>10.6.1</lucene.version>
 		<modules-framework.version>1.5.1</modules-framework.version>
 		<surefire.extraArgLine></surefire.extraArgLine>
 		<mockito.version>5.25.0</mockito.version>

@@ -11,8 +11,8 @@
     <name>CondationCMS Maven Plugin</name>
 
     <properties>
-        <maven.api.version>3.10.2</maven.api.version>
-        <maven.resolver.version>2.0.26</maven.resolver.version>
+        <maven.api.version>3.10.3</maven.api.version>
+        <maven.resolver.version>2.0.27</maven.resolver.version>
         <maven-plugin-tools.version>3.16.0</maven-plugin-tools.version>
         <jline.version>4.7.1</jline.version>
     </properties>

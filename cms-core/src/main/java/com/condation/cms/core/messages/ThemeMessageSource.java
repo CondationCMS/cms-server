@@ -23,8 +23,8 @@ package com.condation.cms.core.messages;
 
 
 import com.condation.cms.api.SiteProperties;
-import com.condation.cms.api.cache.ICache;
 import com.condation.cms.api.messages.MessageSource;
+import com.condation.elements.cache.api.ICache;
 import java.nio.file.Path;
 import java.text.MessageFormat;
 import java.util.List;

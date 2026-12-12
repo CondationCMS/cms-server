@@ -24,7 +24,7 @@ package com.condation.cms.content.pipeline;
 import com.condation.cms.api.feature.features.HookSystemFeature;
 import com.condation.cms.api.request.RequestContext;
 import com.condation.cms.api.template.TemplateEngine;
-import com.condation.cms.hooksystem.CMSHookSystem;
+import com.condation.elements.hooks.CMSHookSystem;
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
 

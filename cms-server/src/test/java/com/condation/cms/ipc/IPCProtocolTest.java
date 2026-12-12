@@ -22,8 +22,8 @@ package com.condation.cms.ipc;
  */
 
 import com.condation.cms.api.IPCProperties;
-import com.condation.cms.api.eventbus.Event;
 import com.condation.cms.api.eventbus.events.lifecycle.ReIndexHostEvent;
+import com.condation.elements.events.api.Event;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicReference;
 import org.assertj.core.api.Assertions;

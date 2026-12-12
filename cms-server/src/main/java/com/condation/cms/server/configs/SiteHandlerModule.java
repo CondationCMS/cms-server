@@ -32,9 +32,6 @@ import org.eclipse.jetty.server.handler.ResourceHandler;
 
 import com.condation.cms.api.ServerProperties;
 import com.condation.cms.api.SiteProperties;
-import com.condation.cms.api.cache.CacheManager;
-import com.condation.cms.api.cache.ICache;
-import com.condation.cms.api.injector.Injector;
 import com.condation.cms.api.theme.Theme;
 import com.condation.cms.content.CollectionResolver;
 import com.condation.cms.content.ContentResolver;
@@ -61,6 +58,10 @@ import com.condation.cms.server.handler.media.JettyMediaHandler;
 import com.condation.cms.server.handler.module.JettyModuleHandler;
 import com.condation.modules.api.ModuleManager;
 import static com.condation.cms.server.configs.ProviderSupport.provide;
+import com.condation.elements.cache.api.CacheManager;
+import com.condation.elements.cache.api.ICache;
+import com.condation.elements.injector.api.Injector;
+import com.condation.elements.injector.api.Module;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -71,7 +72,7 @@ import lombok.RequiredArgsConstructor;
  * @author t.marx
  */
 @RequiredArgsConstructor
-public class SiteHandlerModule implements com.condation.cms.api.injector.Module {
+public class SiteHandlerModule implements Module {
 
 	@Override
 	public void register(Injector injector) {

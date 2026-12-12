@@ -20,13 +20,13 @@ package com.condation.cms.modules.ui.extensionpoints;
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  * #L%
  */
-import com.condation.cms.api.annotations.Action;
-import com.condation.cms.api.annotations.Filter;
 import com.condation.cms.api.extensions.HookSystemRegisterExtensionPoint;
 import com.condation.cms.api.ui.action.UIHookAction;
 import com.condation.cms.api.ui.action.UIScriptAction;
 import com.condation.cms.api.ui.elements.Menu;
 import com.condation.cms.api.ui.elements.MenuEntry;
+import com.condation.elements.hooks.api.annotations.Action;
+import com.condation.elements.hooks.api.annotations.Filter;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;

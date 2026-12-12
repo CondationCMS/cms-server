@@ -33,8 +33,6 @@ import org.quartz.Scheduler;
 import com.condation.cms.api.Constants;
 import com.condation.cms.api.ServerProperties;
 import com.condation.cms.api.SiteProperties;
-import com.condation.cms.api.cache.CacheManager;
-import com.condation.cms.api.cache.ICache;
 import com.condation.cms.api.configuration.Configuration;
 import com.condation.cms.api.configuration.configs.ServerConfiguration;
 import com.condation.cms.api.content.ContentParser;
@@ -43,8 +41,6 @@ import com.condation.cms.api.db.DB;
 import com.condation.cms.api.workflow.DefaultWFStatusProvider;
 import com.condation.cms.api.workflow.WFStatusProvider;
 import com.condation.cms.api.db.cms.ReadOnlyFile;
-import com.condation.cms.api.eventbus.EventBus;
-import com.condation.cms.api.injector.Injector;
 import com.condation.cms.api.eventbus.events.ConfigurationReloadEvent;
 import com.condation.cms.api.mail.MailService;
 import com.condation.cms.api.menu.Menu;
@@ -53,7 +49,6 @@ import com.condation.cms.api.mapper.ContentNodeMapper;
 import com.condation.cms.api.markdown.MarkdownRenderer;
 import com.condation.cms.api.media.MediaService;
 import com.condation.cms.api.messages.MessageSource;
-import com.condation.cms.api.messaging.Messaging;
 import com.condation.cms.api.repository.ContentRepository;
 import com.condation.cms.api.repository.CollectionRepository;
 import com.condation.cms.api.repository.MutableCollectionRepository;
@@ -80,12 +75,10 @@ import com.condation.cms.core.request.visitor.VisitorContextService;
 import com.condation.cms.core.configuration.ConfigManagement;
 import com.condation.cms.core.configuration.ConfigurationFactory;
 import com.condation.cms.core.configuration.SiteConfigurationContext;
-import com.condation.cms.core.eventbus.MessagingEventBus;
 import com.condation.cms.core.mail.DefaultMailService;
 import com.condation.cms.core.menu.CachingMenuService;
 import com.condation.cms.core.menu.FileMenuService;
 import com.condation.cms.core.messages.DefaultMessageSource;
-import com.condation.cms.core.messaging.DefaultMessaging;
 import com.condation.cms.core.scheduler.SiteCronJobScheduler;
 import com.condation.cms.core.theme.DefaultTheme;
 import com.condation.cms.extensions.ExtensionManager;
@@ -99,6 +92,14 @@ import com.condation.cms.module.DefaultRenderContentFunction;
 import com.condation.cms.request.RequestContextFactory;
 import com.condation.modules.api.ModuleManager;
 import static com.condation.cms.server.configs.ProviderSupport.provide;
+import com.condation.elements.cache.api.CacheManager;
+import com.condation.elements.cache.api.ICache;
+import com.condation.elements.events.MessagingEventBus;
+import com.condation.elements.events.api.EventBus;
+import com.condation.elements.injector.api.Injector;
+import com.condation.elements.injector.api.Module;
+import com.condation.elements.messaging.DefaultMessaging;
+import com.condation.elements.messaging.api.Messaging;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -109,7 +110,7 @@ import lombok.extern.slf4j.Slf4j;
  */
 @RequiredArgsConstructor
 @Slf4j
-public class SiteModule implements com.condation.cms.api.injector.Module {
+public class SiteModule implements Module {
 
 	private final String siteId;
 	private final Path hostBase;

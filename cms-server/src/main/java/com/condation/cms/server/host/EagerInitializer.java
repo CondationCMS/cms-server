@@ -21,7 +21,7 @@ package com.condation.cms.server.host;
  * #L%
  */
 
-import com.condation.cms.api.injector.Injector;
+import com.condation.elements.injector.api.Injector;
 
 /** Creates eager bindings before the first request. */
 final class EagerInitializer {

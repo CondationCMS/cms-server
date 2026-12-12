@@ -20,10 +20,10 @@ package com.condation.cms.modules.ui.http;
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  * #L%
  */
-import com.condation.cms.api.hooks.HookSystem;
 import java.util.List;
 import com.condation.cms.modules.ui.model.HookCall;
 import com.condation.cms.modules.ui.utils.json.UIGsonProvider;
+import com.condation.elements.hooks.api.HookSystem;
 import java.util.HashMap;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;

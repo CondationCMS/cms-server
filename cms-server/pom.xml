@@ -55,9 +55,25 @@
             <groupId>com.condation.cms</groupId>
             <artifactId>cms-hooksystem</artifactId>
         </dependency>
-		<dependency>
+        <dependency>
             <groupId>com.condation.cms</groupId>
             <artifactId>cms-auth</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.condation.elements</groupId>
+            <artifactId>elements-events-impl</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.condation.elements</groupId>
+            <artifactId>elements-cache-impl</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.condation.elements</groupId>
+            <artifactId>elements-injector-impl</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.condation.elements</groupId>
+            <artifactId>elements-hooks-impl</artifactId>
         </dependency>
 		
         <dependency>
@@ -65,6 +81,11 @@
             <artifactId>cms-system-modules</artifactId>
         </dependency>
 		
+        <dependency>
+            <groupId>com.condation.elements</groupId>
+            <artifactId>elements-logging</artifactId>
+        </dependency>
+        
         <dependency>
             <groupId>com.condation.cms</groupId>
             <artifactId>cms-test</artifactId>
@@ -82,6 +103,11 @@
         <dependency>
             <groupId>org.eclipse.jetty.websocket</groupId>
             <artifactId>jetty-websocket-jetty-server</artifactId>
+            <version>${jetty.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.eclipse.jetty.websocket</groupId>
+            <artifactId>jetty-websocket-jetty-api</artifactId>
             <version>${jetty.version}</version>
         </dependency>
         <dependency>

@@ -8,22 +8,26 @@
     </parent>
     <artifactId>cms-hooksystem</artifactId>
     <packaging>jar</packaging>
-	<name>CMS HookSystem</name>
+    <name>CMS HookSystem</name>
     
-	<dependencies>
-		<dependency>
-			<groupId>com.condation.cms</groupId>
-			<artifactId>cms-api</artifactId>
-		</dependency>
-		<dependency>
-			<groupId>com.condation.cms</groupId>
-			<artifactId>cms-extensions</artifactId>
-		</dependency>
+    <dependencies>
+        <dependency>
+            <groupId>com.condation.cms</groupId>
+            <artifactId>cms-api</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.condation.cms</groupId>
+            <artifactId>cms-extensions</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.condation.elements</groupId>
+            <artifactId>elements-hooks-impl</artifactId>
+        </dependency>
 		
-		<dependency>
+        <dependency>
             <groupId>org.projectlombok</groupId>
             <artifactId>lombok</artifactId>
             <scope>provided</scope>
         </dependency>
-	</dependencies>
+    </dependencies>
 </project>

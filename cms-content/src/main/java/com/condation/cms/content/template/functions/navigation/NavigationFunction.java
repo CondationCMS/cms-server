@@ -22,9 +22,7 @@ package com.condation.cms.content.template.functions.navigation;
  */
 import com.condation.cms.api.Constants;
 import com.condation.cms.api.db.ContentNode;
-import com.condation.cms.api.feature.features.ContentNodeMapperFeature;
 import com.condation.cms.api.feature.features.HookSystemFeature;
-import com.condation.cms.api.hooks.HookSystem;
 import com.condation.cms.api.hooks.Hooks;
 import com.condation.cms.api.model.NavNode;
 import com.condation.cms.api.request.RequestContext;
@@ -32,6 +30,7 @@ import com.condation.cms.api.repository.ContentRepository;
 import com.condation.cms.api.utils.NodeUtil;
 import com.condation.cms.api.utils.HTTPUtil;
 import com.condation.cms.content.template.functions.AbstractCurrentNodeFunction;
+import com.condation.elements.hooks.api.HookSystem;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;

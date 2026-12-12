@@ -28,7 +28,6 @@ import com.condation.cms.api.db.Content;
 import com.condation.cms.api.db.DB;
 import com.condation.cms.api.db.DBFileSystem;
 import com.condation.cms.api.db.taxonomy.Taxonomies;
-import com.condation.cms.api.eventbus.EventBus;
 import com.condation.cms.api.repository.MutableCollectionRepository;
 import com.condation.cms.filesystem.taxonomy.FileTaxonomies;
 import java.io.IOException;
@@ -37,6 +36,7 @@ import java.util.Map;
 import java.util.function.Function;
 import lombok.RequiredArgsConstructor;
 import com.condation.cms.api.db.cms.ReadOnlyFileSystem;
+import com.condation.elements.events.api.EventBus;
 
 /**
  *

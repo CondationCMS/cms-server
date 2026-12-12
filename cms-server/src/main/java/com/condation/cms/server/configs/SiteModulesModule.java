@@ -26,14 +26,15 @@ import com.condation.cms.api.extensions.HookSystemRegisterExtensionPoint;
 import com.condation.cms.api.extensions.MarkdownRendererProviderExtensionPoint;
 import com.condation.cms.api.extensions.TemplateEngineProviderExtensionPoint;
 import com.condation.cms.api.feature.features.ModuleManagerFeature;
-import com.condation.cms.api.hooks.HookSystem;
-import com.condation.cms.api.injector.Injector;
 import com.condation.cms.api.markdown.MarkdownRenderer;
 import com.condation.cms.api.module.SiteModuleContext;
 import com.condation.cms.api.template.TemplateEngine;
 import com.condation.cms.api.theme.Theme;
 import com.condation.cms.filesystem.FileDB;
-import com.condation.cms.hooksystem.CMSHookSystem;
+import com.condation.elements.hooks.CMSHookSystem;
+import com.condation.elements.hooks.api.HookSystem;
+import com.condation.elements.injector.api.Injector;
+import com.condation.elements.injector.api.Module;
 import com.condation.modules.api.ModuleManager;
 import com.condation.modules.manager.ModuleAPIClassLoader;
 import com.condation.modules.manager.ModuleManagerImpl;
@@ -50,7 +51,7 @@ import lombok.extern.slf4j.Slf4j;
  */
 @RequiredArgsConstructor
 @Slf4j
-public class SiteModulesModule implements com.condation.cms.api.injector.Module {
+public class SiteModulesModule implements Module {
 
     private final Path modulesPath;
 
@@ -76,6 +77,7 @@ public class SiteModulesModule implements com.condation.cms.api.injector.Module 
                         "org.slf4j",
                         "com.condation.cms",
                         "com.condation.modules",
+                        "com.condation.elements",
                         "org.apache.logging",
                         "org.graalvm.polyglot",
                         "org.graalvm.js",

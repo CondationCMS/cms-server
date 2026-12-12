@@ -21,7 +21,6 @@ package com.condation.cms.core.configuration.configs;
  * #L%
  */
 
-import com.condation.cms.api.eventbus.EventBus;
 import com.condation.cms.api.utils.MapUtil;
 import com.condation.cms.core.configuration.ConfigSource;
 import com.condation.cms.core.configuration.GSONProvider;
@@ -29,6 +28,7 @@ import com.condation.cms.core.configuration.IConfiguration;
 import com.condation.cms.core.configuration.ReloadStrategy;
 import com.condation.cms.core.configuration.reload.NoReload;
 import com.condation.cms.api.eventbus.events.ConfigurationReloadEvent;
+import com.condation.elements.events.api.EventBus;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;

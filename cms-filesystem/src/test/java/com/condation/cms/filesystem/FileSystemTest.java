@@ -21,8 +21,8 @@ package com.condation.cms.filesystem;
  * #L%
  */
 
-import com.condation.cms.api.eventbus.EventBus;
 import com.condation.cms.filesystem.metadata.query.ExtendableQuery;
+import com.condation.elements.events.api.EventBus;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;

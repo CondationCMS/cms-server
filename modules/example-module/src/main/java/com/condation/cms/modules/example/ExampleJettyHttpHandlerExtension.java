@@ -26,7 +26,6 @@ import com.condation.cms.api.extensions.HttpHandler;
 import com.condation.cms.api.extensions.HttpHandlerExtensionPoint;
 import com.condation.cms.api.extensions.Mapping;
 import com.condation.cms.api.feature.features.HookSystemFeature;
-import com.condation.cms.api.hooks.ActionContext;
 import com.condation.modules.api.annotation.Extension;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;

@@ -24,14 +24,14 @@ package com.condation.cms.modules.system.markdown;
 import com.condation.cms.api.Constants;
 import java.time.Duration;
 
-import com.condation.cms.api.cache.CacheManager;
-import com.condation.cms.api.cache.ICache;
 import com.condation.cms.api.extensions.MarkdownRendererProviderExtensionPoint;
 import com.condation.cms.api.feature.features.CacheManagerFeature;
 import com.condation.cms.api.feature.features.ServerPropertiesFeature;
 import com.condation.cms.api.markdown.MarkdownRenderer;
 import com.condation.cms.content.markdown.module.CMSMarkdownRenderer;
 import com.condation.cms.content.markdown.module.CachedCMSMarkdownRenderer;
+import com.condation.elements.cache.api.CacheManager;
+import com.condation.elements.cache.api.ICache;
 import com.condation.modules.api.annotation.Extension;
 
 /**

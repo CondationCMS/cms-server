@@ -24,15 +24,16 @@ import com.condation.cms.api.Constants;
 import com.condation.cms.api.ServerProperties;
 import com.condation.cms.api.configuration.Configuration;
 import com.condation.cms.api.db.DB;
-import com.condation.cms.api.eventbus.EventBus;
 import com.condation.cms.api.eventbus.events.ConfigurationReloadEvent;
-import com.condation.cms.api.injector.Injector;
 import com.condation.cms.api.theme.Theme;
 import com.condation.cms.media.ThemeMediaManager;
 import com.condation.cms.server.handler.media.JettyMediaHandler;
 import com.condation.cms.server.FileFolderPathResource;
 import com.condation.cms.server.handler.StaticFileHandler;
 import static com.condation.cms.server.configs.ProviderSupport.provide;
+import com.condation.elements.events.api.EventBus;
+import com.condation.elements.injector.api.Injector;
+import com.condation.elements.injector.api.Module;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -45,7 +46,7 @@ import org.eclipse.jetty.util.resource.ResourceFactory;
  * @author t.marx
  */
 @RequiredArgsConstructor
-public class ThemeModule implements com.condation.cms.api.injector.Module {
+public class ThemeModule implements Module {
 
     @Override
     public void register(Injector injector) {

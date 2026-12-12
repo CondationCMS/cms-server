@@ -49,8 +49,8 @@ public final class HookType extends BaseType {
         return fill(spec, """
                 package {{package}};
 
-                import com.condation.cms.api.annotations.{{annotation}};
-                import com.condation.cms.api.annotations.Scope;
+                import com.condation.elements.hooks.api.annotations.{{annotation}};
+                import com.condation.elements.hooks.api.annotations.Scope;
                 import com.condation.cms.api.extensions.HookSystemRegisterExtensionPoint;
                 import com.condation.modules.api.annotation.Extension;
 

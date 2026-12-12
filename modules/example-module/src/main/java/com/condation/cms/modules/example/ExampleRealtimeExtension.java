@@ -27,6 +27,7 @@ import com.condation.cms.api.realtime.RealtimeEndpoint;
 import com.condation.cms.api.realtime.RealtimeTransport;
 import com.condation.cms.api.realtime.SseConnection;
 import com.condation.cms.api.realtime.WebSocketConnection;
+import com.condation.elements.messaging.api.Topic;
 import com.condation.modules.api.annotation.Extension;
 
 @Extension(RealtimeExtensionPoint.class)
@@ -38,7 +39,7 @@ public class ExampleRealtimeExtension extends RealtimeExtensionPoint {
         var subscription = topic.subscribeWithHandle(
                 message -> connection.send("example", message), String.class);
         connection.onClose(subscription::close);
-        topic.publish("Example module event delivered via Messaging", com.condation.cms.api.messaging.Topic.Mode.SYNC);
+        topic.publish("Example module event delivered via Messaging", Topic.Mode.SYNC);
     }
 
     @RealtimeEndpoint(transport = RealtimeTransport.SSE, path = "example")

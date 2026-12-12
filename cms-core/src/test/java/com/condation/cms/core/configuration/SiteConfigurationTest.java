@@ -21,13 +21,13 @@ package com.condation.cms.core.configuration;
  * #L%
  */
 
-import com.condation.cms.api.eventbus.EventBus;
 import com.condation.cms.api.eventbus.events.ConfigurationReloadEvent;
 import com.condation.cms.api.exceptions.IllegalConfigurationException;
 import com.condation.cms.api.scheduler.CronJobScheduler;
 import com.condation.cms.api.utils.ServerUtil;
 import com.condation.cms.core.configuration.configs.SimpleConfiguration;
 import com.condation.cms.core.configuration.properties.ExtendedSiteProperties;
+import com.condation.elements.events.api.EventBus;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;

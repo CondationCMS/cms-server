@@ -21,7 +21,7 @@ package com.condation.cms.filesystem;
  * #L%
  */
 import com.condation.cms.api.utils.PathUtil;
-import com.condation.cms.core.utils.MdcScope;
+import com.condation.elements.logging.MdcScope;
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.ClosedWatchServiceException;

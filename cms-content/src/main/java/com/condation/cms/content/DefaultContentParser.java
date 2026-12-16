@@ -20,10 +20,10 @@ package com.condation.cms.content;
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  * #L%
  */
-import com.condation.cms.api.cache.ICache;
 import com.condation.cms.api.content.ContentParser;
 import com.condation.cms.api.db.cms.ReadOnlyFile;
 import com.condation.cms.api.repository.ContentResource;
+import com.condation.elements.cache.api.ICache;
 import com.google.common.base.Strings;
 import java.io.IOException;
 import java.util.Collections;

@@ -22,7 +22,7 @@ package com.condation.cms.content.template.functions.hooks;
  */
 
 
-import com.condation.cms.api.hooks.HookSystem;
+import com.condation.elements.hooks.api.HookSystem;
 import java.util.List;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;

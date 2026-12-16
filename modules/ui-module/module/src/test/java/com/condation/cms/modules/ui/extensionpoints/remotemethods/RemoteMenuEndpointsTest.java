@@ -26,7 +26,7 @@ import com.condation.cms.api.menu.Menu;
 import com.condation.cms.api.menu.MenuService;
 import com.condation.cms.api.module.SiteModuleContext;
 import com.condation.cms.core.menu.FileMenuService;
-import com.condation.cms.core.injector.DefaultInjector;
+import com.condation.elements.injector.DefaultInjector;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;

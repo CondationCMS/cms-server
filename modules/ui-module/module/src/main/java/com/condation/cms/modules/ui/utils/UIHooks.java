@@ -21,10 +21,10 @@ package com.condation.cms.modules.ui.utils;
  * #L%
  */
 import com.condation.cms.api.hooks.ContentTypeHooks;
-import com.condation.cms.api.hooks.HookSystem;
 import com.condation.cms.api.ui.elements.ContentTypes;
 import com.condation.cms.api.ui.elements.MediaForms;
 import com.condation.cms.api.ui.elements.Menu;
+import com.condation.elements.hooks.api.HookSystem;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -36,8 +36,8 @@ public class UIHooks {
 
 	public static final String HOOK_MENU = "module/ui/menu";
 	public static final String HOOK_TRANSLATIONS = "module/ui/translations";
-	/** @deprecated Use {@link ContentTypeHooks#REGISTER} for new registrations. */
-	@Deprecated(since = "8.4.0", forRemoval = false)
+	
+    
 	public static final String HOOK_REGISTER_MEDIA_FORMS = "manager/media/forms";
 
 	private final HookSystem hookSystem;

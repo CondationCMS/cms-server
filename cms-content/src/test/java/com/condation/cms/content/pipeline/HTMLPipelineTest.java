@@ -20,9 +20,9 @@ package com.condation.cms.content.pipeline;
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  * #L%
  */
-import com.condation.cms.api.hooks.HookSystem;
 import com.condation.cms.api.hooks.Hooks;
-import com.condation.cms.hooksystem.CMSHookSystem;
+import com.condation.elements.hooks.CMSHookSystem;
+import com.condation.elements.hooks.api.HookSystem;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 

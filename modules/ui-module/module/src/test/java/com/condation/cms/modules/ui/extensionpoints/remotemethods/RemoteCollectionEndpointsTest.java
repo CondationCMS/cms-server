@@ -30,7 +30,6 @@ import com.condation.cms.api.configuration.configs.CollectionDetailConfiguration
 import com.condation.cms.api.repository.CollectionAccess;
 import com.condation.cms.api.repository.CollectionRepository;
 import com.condation.cms.api.repository.MutableCollectionRepository;
-import com.condation.cms.api.eventbus.EventBus;
 import com.condation.cms.api.feature.features.AuthFeature;
 import com.condation.cms.api.feature.features.ConfigurationFeature;
 import com.condation.cms.api.feature.features.EventBusFeature;
@@ -42,6 +41,7 @@ import com.condation.cms.api.request.RequestContextScope;
 import com.condation.cms.api.ui.rpc.RPCException;
 import com.condation.cms.api.workflow.WFStatusProvider;
 import com.condation.cms.filesystem.FileSystemCollectionRepository;
+import com.condation.elements.events.api.EventBus;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Map;

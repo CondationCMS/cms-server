@@ -21,7 +21,7 @@ package com.condation.cms.api.site;
  * #L%
  */
 import com.condation.cms.api.SiteProperties;
-import com.condation.cms.api.injector.Injector;
+import com.condation.elements.injector.api.Injector;
 import com.condation.modules.api.ModuleManager;
 import java.util.List;
 

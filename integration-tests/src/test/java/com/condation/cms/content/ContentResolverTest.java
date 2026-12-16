@@ -39,12 +39,12 @@ import com.condation.cms.api.template.TemplateEngine;
 import com.condation.cms.api.repository.ContentRepository;
 import static com.condation.cms.content.ContentRendererNGTest.contentRenderer;
 import static com.condation.cms.content.ContentRendererNGTest.moduleManager;
-import com.condation.cms.core.eventbus.DefaultEventBus;
 import com.condation.cms.filesystem.FileDB;
 import com.condation.cms.filesystem.FileSystemContentRepository;
 import com.condation.cms.filesystem.FileSystemContentStore;
 import com.condation.cms.filesystem.NIOReadOnlyFile;
 import com.condation.cms.test.TestSiteProperties;
+import com.condation.elements.events.DefaultEventBus;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.Map;
@@ -66,7 +66,7 @@ public class ContentResolverTest {
 	static ContentRepository contentRepository;
 
 	@BeforeAll
-	public static void setup() throws IOException {
+	static void setup() throws IOException {
 		var contentParser = new DefaultContentParser();
 		var hostBase = Path.of("target/test-" + System.currentTimeMillis());
 		TestDirectoryUtils.copyDirectory(Path.of("hosts/test"), hostBase);
@@ -102,12 +102,12 @@ public class ContentResolverTest {
 	}
 
 	@AfterAll
-	public static void shutdown() throws Exception {
+	static void shutdown() throws Exception {
 		db.close();
 	}
 
 	@Test
-	public void test_hidden_folder() throws IOException {
+	void test_hidden_folder() throws IOException {
 
 		var context = TestHelper.requestContext(".technical/404");
 
@@ -118,7 +118,7 @@ public class ContentResolverTest {
 	}
 	
 	@Test
-	public void testAliases() throws IOException {
+	void testAliases() throws IOException {
 
 		var context = TestHelper.requestContext("alias2");
 		var optional = contentResolver.getContent(context);
@@ -134,7 +134,7 @@ public class ContentResolverTest {
 	}
 	
 	@Test
-	public void alias_no_redirect() throws IOException {
+	void alias_no_redirect() throws IOException {
 
 		var context = TestHelper.requestContext("alias_no_redirect");
 		var optional = contentResolver.getContent(context);
@@ -147,7 +147,7 @@ public class ContentResolverTest {
 	}
 	
 	@Test
-	public void test_not_published() throws IOException {
+	void test_not_published() throws IOException {
 
 		var context = TestHelper.requestContext("alias-hidden");
 		var optional = contentResolver.getContent(context);
@@ -159,7 +159,7 @@ public class ContentResolverTest {
 	}
 
 	@Test
-	public void previewVariantOverride() throws IOException {
+	void previewVariantOverride() throws IOException {
 		var context = TestHelper.requestContext("test");
 		context.add(
 				RequestFeature.class,

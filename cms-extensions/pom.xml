@@ -24,6 +24,10 @@
 			<groupId>com.condation.cms</groupId>
 			<artifactId>cms-filesystem</artifactId>
 		</dependency>
+        <dependency>
+            <groupId>com.condation.elements</groupId>
+            <artifactId>elements-hooks-api</artifactId>
+        </dependency>
 		<dependency>
 			<groupId>org.projectlombok</groupId>
 			<artifactId>lombok</artifactId>

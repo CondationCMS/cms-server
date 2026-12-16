@@ -22,8 +22,8 @@ package com.condation.cms.api.feature.features;
  */
 
 import com.condation.cms.api.annotations.FeatureScope;
-import com.condation.cms.api.eventbus.EventBus;
 import com.condation.cms.api.feature.Feature;
+import com.condation.elements.events.api.EventBus;
 
 /**
  *

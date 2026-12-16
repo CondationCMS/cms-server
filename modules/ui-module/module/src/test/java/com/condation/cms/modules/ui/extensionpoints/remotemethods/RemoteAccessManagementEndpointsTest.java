@@ -32,7 +32,7 @@ import com.condation.cms.auth.services.Realm;
 import com.condation.cms.modules.ui.auth.Role;
 import com.condation.cms.modules.ui.auth.RoleService;
 import com.condation.cms.auth.services.UserService;
-import com.condation.cms.core.injector.DefaultInjector;
+import com.condation.elements.injector.DefaultInjector;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;

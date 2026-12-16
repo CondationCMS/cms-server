@@ -21,13 +21,13 @@ package com.condation.cms.server.handler.auth;
  * #L%
  */
 import com.condation.cms.api.Constants;
-import com.condation.cms.api.cache.ICache;
 import com.condation.cms.api.feature.features.AuthFeature;
 import com.condation.cms.api.request.RequestContext;
 import com.condation.cms.api.utils.RequestUtil;
 import com.condation.cms.auth.services.AuthService;
 import com.condation.cms.auth.services.Realm;
 import com.condation.cms.auth.services.UserService;
+import com.condation.elements.cache.api.ICache;
 import java.io.IOException;
 import java.io.UnsupportedEncodingException;
 import java.util.Base64;

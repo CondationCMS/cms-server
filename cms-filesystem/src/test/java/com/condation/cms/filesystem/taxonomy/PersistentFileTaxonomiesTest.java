@@ -23,11 +23,10 @@ package com.condation.cms.filesystem.taxonomy;
 import com.condation.cms.api.configuration.Configuration;
 import com.condation.cms.api.configuration.configs.TaxonomyConfiguration;
 import com.condation.cms.api.db.taxonomy.Taxonomy;
-import com.condation.cms.api.eventbus.EventBus;
 import com.condation.cms.api.utils.FileUtils;
 import com.condation.cms.filesystem.FileContent;
 import com.condation.cms.filesystem.FileSystem;
-import com.condation.cms.filesystem.MetaData;
+import com.condation.elements.events.api.EventBus;
 
 import java.io.IOException;
 import java.nio.file.Files;

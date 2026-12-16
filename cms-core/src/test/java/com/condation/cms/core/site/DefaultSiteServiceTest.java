@@ -23,10 +23,10 @@ package com.condation.cms.core.site;
 
 import com.condation.cms.api.MultisiteProperties;
 import com.condation.cms.api.SiteProperties;
-import com.condation.cms.api.injector.Injector;
-import com.condation.cms.api.injector.Module;
 import com.condation.cms.api.site.Site;
-import com.condation.cms.core.injector.DefaultInjector;
+import com.condation.elements.injector.DefaultInjector;
+import com.condation.elements.injector.api.Injector;
+import com.condation.elements.injector.api.Module;
 import com.condation.modules.api.ModuleManager;
 import java.util.List;
 import java.util.Locale;

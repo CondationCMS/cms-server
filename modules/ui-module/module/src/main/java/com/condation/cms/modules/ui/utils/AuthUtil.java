@@ -20,7 +20,6 @@ package com.condation.cms.modules.ui.utils;
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  * #L%
  */
-import com.condation.cms.api.cache.CacheManager;
 import com.condation.cms.api.feature.features.CacheManagerFeature;
 import com.condation.cms.api.feature.features.InjectorFeature;
 import com.condation.cms.api.module.SiteModuleContext;
@@ -28,6 +27,7 @@ import com.condation.cms.api.request.RequestContext;
 import com.condation.cms.auth.services.Realm;
 import com.condation.cms.auth.services.User;
 import com.condation.cms.auth.services.UserService;
+import com.condation.elements.cache.api.CacheManager;
 import java.time.Duration;
 import java.util.HashMap;
 import java.util.Map;

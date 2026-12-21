@@ -36,12 +36,12 @@
         <dependency>
             <groupId>io.github.cdimascio</groupId>
             <artifactId>dotenv-java</artifactId>
-            <version>3.2.0</version>
+            <version>3.3.0</version>
         </dependency>
         <dependency>
             <groupId>org.simplejavamail</groupId>
             <artifactId>simple-java-mail</artifactId>
-            <version>9.3.11</version>
+            <version>9.3.12</version>
         </dependency>
         <dependency>
             <groupId>com.icegreen</groupId>

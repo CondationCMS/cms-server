@@ -74,6 +74,8 @@ import com.condation.cms.server.filter.InitRequestContextFilter;
 import com.condation.cms.server.filter.PooledRequestContextFilter;
 import com.condation.cms.server.filter.RequestLoggingFilter;
 import com.condation.cms.server.filter.PreviewFilter;
+import com.condation.cms.api.site.SiteActivationService;
+import com.condation.cms.server.filter.SiteActivationHandler;
 import com.condation.cms.server.handler.StaticFileHandler;
 import com.condation.cms.server.handler.auth.JettyAuthenticationHandler;
 import com.condation.cms.server.handler.content.JettyCollectionHandler;
@@ -341,7 +343,9 @@ public class VHost {
                         injector.getInstance(InitRequestContextFilter.class),
                         webSocketUpgradeHandler),
                 injector);
-        defaultContextHandler.setHandler(new Handler.Sequence(webSocketPipeline, pathMappingsHandler));
+        var activation = injector.getInstance(SiteActivationService.class);
+        defaultContextHandler.setHandler(new SiteActivationHandler(
+                new Handler.Sequence(webSocketPipeline, pathMappingsHandler), siteId, activation));
         defaultContextHandler.setVirtualHosts(injector.getInstance(SiteProperties.class).hostnames());
 
         ContextHandlerCollection contextCollection = new ContextHandlerCollection(
@@ -349,7 +353,7 @@ public class VHost {
         );
 
         if (!injector.getInstance(Theme.class).empty()) {
-            var themeContextHandler = themeContextHandler();
+            var themeContextHandler = themeContextHandler(activation);
             themeContextHandler.setVirtualHosts(injector.getInstance(SiteProperties.class).hostnames());
             contextCollection.addHandler(themeContextHandler);
         }
@@ -403,7 +407,7 @@ public class VHost {
         return contextPath + path;
     }
 
-    private ContextHandler themeContextHandler() {
+    private ContextHandler themeContextHandler(SiteActivationService activation) {
         final MediaManager themeAssetsMediaManager = this.injector.getInstance(ThemeMediaManager.class);
         injector.getInstance(EventBus.class).register(ConfigurationReloadEvent.class, themeAssetsMediaManager);
         JettyMediaHandler mediaHandler = this.injector.getInstance("theme.media", JettyMediaHandler.class);
@@ -419,7 +423,8 @@ public class VHost {
                 instrument("theme-media", mediaHandler)
         );
 
-        return new ContextHandler(pathMappingsHandler, appendContextIfNeeded("/theme"));
+        return new ContextHandler(new SiteActivationHandler(pathMappingsHandler, siteId, activation),
+                appendContextIfNeeded("/theme"));
     }
 
     private Handler instrument(String pipeline, Handler handler) {

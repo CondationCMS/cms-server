@@ -28,6 +28,9 @@ import com.condation.cms.api.ServerProperties;
 import com.condation.cms.cli.tools.CLIServerUtils;
 import com.condation.cms.cli.tools.ModulesUtil;
 import com.condation.cms.cli.tools.ThemesUtil;
+import com.condation.cms.api.site.SiteActivationService;
+import com.condation.cms.ipc.HostControl;
+import com.condation.cms.ipc.IPCProtocol;
 import com.condation.cms.ipc.IPCServer;
 import com.condation.cms.server.configs.ServerGlobalModule;
 import com.condation.cms.server.JettyServer;
@@ -49,7 +52,7 @@ public class Startup implements Runnable {
 
 	@Override
 	public void run() {
-		try {
+		try (var startupLock = CLIServerUtils.lockStartup()) {
 			
 			var cmsProcess = CLIServerUtils.getCMSProcess();
 			if (cmsProcess.isPresent()) {
@@ -74,10 +77,10 @@ public class Startup implements Runnable {
 			
 			var server = new JettyServer(globalInjector);
 			
-			var ipcServer = new IPCServer(properties.ipc(), server::fireServerEvent);
-			ipcServer.start();
-
 			server.startup();
+			var hosts = new HostControl(globalInjector.getInstance(SiteActivationService.class), server.siteIds());
+			var protocol = new IPCProtocol(server::fireServerEvent, properties.ipc(), hosts);
+			new IPCServer(properties.ipc(), protocol).start();
 			CLIServerUtils.writePidFile();
 		} catch (Exception e) {
 			throw new RuntimeException(e);

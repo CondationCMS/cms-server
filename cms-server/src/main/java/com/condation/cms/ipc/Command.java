@@ -42,7 +42,7 @@ public class Command {
 	public final String command;
 	
 	public Optional<Object> getHeader (String name) {
-		return Optional.ofNullable(headers.get(name));
+		return headers == null ? Optional.empty() : Optional.ofNullable(headers.get(name));
 	}
 	
 	public Command setHeader (String name, Object value) {

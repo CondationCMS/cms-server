@@ -39,7 +39,7 @@ import com.condation.cms.api.site.SiteService;
 import com.condation.cms.api.utils.ServerUtil;
 import com.condation.cms.core.configuration.ConfigurationFactory;
 import com.condation.cms.core.utils.SiteUtil;
-import com.condation.cms.core.eventbus.DefaultEventBus;
+import com.condation.cms.api.site.SiteActivationService;
 import com.condation.cms.core.utils.MdcScope;
 import com.condation.modules.api.ModuleManager;
 import com.condation.cms.api.injector.Injector;
@@ -48,7 +48,6 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.Executors;
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.eclipse.jetty.compression.server.CompressionConfig;
 import org.eclipse.jetty.compression.server.CompressionHandler;
@@ -72,14 +71,22 @@ import org.quartz.SchedulerException;
  *
  * @author t.marx
  */
-@RequiredArgsConstructor
 @Slf4j
 public class JettyServer implements AutoCloseable {
 
 	private final Injector globalInjector;
 	private Server server;
 
-	private final EventBus serverEventBus = new DefaultEventBus();
+	private final EventBus serverEventBus;
+
+	public JettyServer(Injector globalInjector) {
+		this.globalInjector = globalInjector;
+		serverEventBus = globalInjector.getInstance(Constants.DiScopes.SERVER, EventBus.class);
+	}
+
+	public List<String> siteIds() {
+		return vhosts.stream().map(VHost::id).toList();
+	}
 
 	List<VHost> vhosts = new ArrayList<>();
 	ContextHandlerCollection handlerCollection = new ContextHandlerCollection();
@@ -118,7 +125,9 @@ public class JettyServer implements AutoCloseable {
 		var properties = globalInjector.getInstance(ServerProperties.class);
 		var siteContext = ConfigurationFactory.siteConfigurationContext();
         
-        initServerModules();
+		// Read persisted state before any server module starts a checkout.
+		globalInjector.getInstance(SiteActivationService.class);
+		initServerModules();
 
         QueuedThreadPool threadPool = new QueuedThreadPool();
         threadPool.setName("cms-request-worker");

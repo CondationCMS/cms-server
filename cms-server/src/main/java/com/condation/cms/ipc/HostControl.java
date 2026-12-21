@@ -1,0 +1,57 @@
+package com.condation.cms.ipc;
+
+/*-
+ * #%L
+ * CMS Server
+ * %%
+ * Copyright (C) 2023 - 2026 CondationCMS
+ * %%
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Affero General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU Affero General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ * #L%
+ */
+
+import com.condation.cms.api.site.SiteActivationService;
+import java.io.IOException;
+import java.util.List;
+import java.util.TreeSet;
+import java.util.stream.Collectors;
+
+public record HostControl(SiteActivationService activation, List<String> siteIds) {
+
+	public IPCResponse execute(Command command) throws IOException {
+		var known = new TreeSet<>(siteIds);
+		// A paused repo may not have a working tree yet. Allow it to be enabled.
+		known.addAll(activation.disabledSites());
+		if ("list_hosts".equals(command.getCommand())) {
+			return IPCResponse.ok(known.stream().map(this::status).collect(Collectors.joining("\n")));
+		}
+		if (!(command.getHeader("host").orElse(null) instanceof String id) || id.isBlank()) {
+			return IPCResponse.error("Missing site ID");
+		}
+		if (!known.contains(id)) {
+			return IPCResponse.error("Unknown site: " + id);
+		}
+		switch (command.getCommand()) {
+			case "enable_host" -> activation.enable(id);
+			case "disable_host" -> activation.disable(id);
+			case "status_host" -> { }
+			default -> { return IPCResponse.error("Unknown host command"); }
+		}
+		return IPCResponse.ok(status(id));
+	}
+
+	private String status(String id) {
+		return id + "\t" + (activation.isEnabled(id) ? "enabled" : "disabled");
+	}
+}

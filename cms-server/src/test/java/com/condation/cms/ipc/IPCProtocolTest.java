@@ -28,13 +28,14 @@ import java.util.Optional;
 import java.util.concurrent.atomic.AtomicReference;
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.Test;
+import static org.mockito.Mockito.mock;
 
 class IPCProtocolTest {
 
 	@Test
 	void translatesReindexCommandIntoHostEvent() {
 		var event = new AtomicReference<Event>();
-		var protocol = new IPCProtocol(event::set, new TestIPCProperties());
+		var protocol = new IPCProtocol(event::set, new TestIPCProperties(), mock(HostControl.class));
 		var input = new IPCCommands().toJsonString(
 				new Command("reindex_host").setHeader("host", "demo"));
 

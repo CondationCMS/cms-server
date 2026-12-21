@@ -126,6 +126,29 @@ reloads pick up edits, additions and deletions in the active profile directories
 When a file fails to load during a reload, the server keeps its last valid values
 and logs the file path. On startup, the log lists the loaded site files in order.
 
+### Enable or disable a site
+
+Use the ID from the site's base configuration. The commands work while the
+server is running and while it is stopped.
+
+```bash
+./server.sh host list
+./server.sh host disable <site-id>
+./server.sh host status <site-id>
+./server.sh host enable <site-id>
+```
+
+The server stores disabled IDs in `config/disabled-sites.yaml`. New sites are
+enabled by default. A disabled site returns HTTP 503 for new requests, including
+assets, theme files and WebSocket upgrades. Existing connections, file watchers
+and unrelated background jobs continue running. IPC listens on loopback only.
+
+With the matching [Git server module](https://github.com/CondationCMS/git-server-module),
+set `site: <site-id>` on each associated repository in `config/git.yaml`.
+Disabling a site waits for running checkouts and blocks clones, scheduled updates
+and manual checkouts. Enabling it online starts an asynchronous update.
+Repositories without a site mapping continue to run independently.
+
 ### Rebuild a site's metadata indexes
 
 With the server running, rebuild the content and collection metadata indexes

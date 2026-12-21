@@ -24,6 +24,18 @@ package com.condation.cms.cli.commands;
 
 import com.condation.cms.cli.commands.host.ReloadHost;
 import com.condation.cms.cli.commands.host.ReIndexHost;
+import com.condation.cms.api.site.SiteActivationService;
+import com.condation.cms.cli.tools.CLIServerUtils;
+import com.condation.cms.core.configuration.ConfigurationFactory;
+import com.condation.cms.core.configuration.properties.ExtendedServerProperties;
+import com.condation.cms.core.injector.DefaultInjector;
+import com.condation.cms.core.utils.SiteUtil;
+import com.condation.cms.ipc.Command;
+import com.condation.cms.ipc.HostControl;
+import com.condation.cms.ipc.IPCClient;
+import com.condation.cms.ipc.IPCResponse;
+import com.condation.cms.server.configs.ServerGlobalModule;
+import java.io.IOException;
 import picocli.CommandLine;
 
 /**
@@ -47,6 +59,52 @@ public class HostCommands implements Runnable {
 
 	@Override
 	public void run() {
-		commandSpec.commandLine().getOut().println("Subcommand needed: 'reload' or 'reindex'");
+		commandSpec.commandLine().usage(commandSpec.commandLine().getOut());
+	}
+
+	@CommandLine.Command(name = "enable", description = "Enable a site")
+	int enable(@CommandLine.Parameters(paramLabel = "<site-id>") String id) {
+		return execute(new Command("enable_host").setHeader("host", id));
+	}
+
+	@CommandLine.Command(name = "disable", description = "Disable a site and pause associated checkouts")
+	int disable(@CommandLine.Parameters(paramLabel = "<site-id>") String id) {
+		return execute(new Command("disable_host").setHeader("host", id));
+	}
+
+	@CommandLine.Command(name = "status", description = "Show the activation state of a site")
+	int status(@CommandLine.Parameters(paramLabel = "<site-id>") String id) {
+		return execute(new Command("status_host").setHeader("host", id));
+	}
+
+	@CommandLine.Command(name = "list", description = "List site IDs and activation states")
+	int list() {
+		return execute(new Command("list_hosts"));
+	}
+
+	private int execute(Command command) {
+		var line = commandSpec.commandLine();
+		try {
+			var response = request(command);
+			(response.success() ? line.getOut() : line.getErr()).println(response.message());
+			return response.success() ? 0 : 1;
+		} catch (IOException | RuntimeException e) {
+			line.getErr().println("Host command failed: " + e.getMessage());
+			return 1;
+		}
+	}
+
+	private IPCResponse request(Command command) throws IOException {
+		if (CLIServerUtils.getCMSProcess().isEmpty()) {
+			try (var startupLock = CLIServerUtils.lockStartup()) {
+				if (CLIServerUtils.getCMSProcess().isEmpty()) {
+					var injector = DefaultInjector.create(new ServerGlobalModule());
+					var ids = SiteUtil.sitesStream().map(SiteUtil.Site::id).toList();
+					return new HostControl(injector.getInstance(SiteActivationService.class), ids).execute(command);
+				}
+			}
+		}
+		var properties = new ExtendedServerProperties(ConfigurationFactory.serverConfiguration());
+		return new IPCClient(properties.ipc()).request(command);
 	}
 }

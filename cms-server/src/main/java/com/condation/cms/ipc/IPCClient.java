@@ -24,31 +24,46 @@ package com.condation.cms.ipc;
 
 
 import com.condation.cms.api.IPCProperties;
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.io.InputStreamReader;
 import java.io.PrintWriter;
+import java.net.InetAddress;
 import java.net.Socket;
-import java.util.Map;
+import java.nio.charset.StandardCharsets;
 import lombok.RequiredArgsConstructor;
 
-/**
- *
- * @author t.marx
- */
 @RequiredArgsConstructor
 public class IPCClient {
 
 	private final IPCProperties properties;
-	
-	private final IPCCommands IPCCOMMANDS = new IPCCommands();
 
-	public void send(Command command) throws Exception {
-		try (Socket kkSocket = new Socket("localhost", properties.port()); 
-				PrintWriter out = new PrintWriter(kkSocket.getOutputStream(), true);) {
-			
-			if (properties.password().isPresent()) {
-				command.setHeader("ipc.auth", properties.password().get());
+	public void send(Command command) throws IOException {
+		exchange(command, false);
+	}
+
+	public IPCResponse request(Command command) throws IOException {
+		return exchange(command, true);
+	}
+
+	private IPCResponse exchange(Command command, boolean awaitReply) throws IOException {
+		try (var socket = new Socket(InetAddress.getLoopbackAddress(), properties.port());
+				var out = new PrintWriter(socket.getOutputStream(), true, StandardCharsets.UTF_8)) {
+			properties.password().ifPresent(password -> command.setHeader("ipc.auth", password));
+			out.println(new IPCCommands().toJsonString(command));
+			if (out.checkError()) {
+				throw new IOException("Failed to send IPC command");
 			}
-			
-			out.write(IPCCOMMANDS.toJsonString(command));
+			if (!awaitReply) {
+				return IPCResponse.ok("Sent");
+			}
+			socket.setSoTimeout(120000);
+			var in = new BufferedReader(new InputStreamReader(socket.getInputStream(), StandardCharsets.UTF_8));
+			var response = IPCCommands.GSON.fromJson(in.readLine(), IPCResponse.class);
+			if (response == null) {
+				throw new IOException("Missing IPC response");
+			}
+			return response;
 		}
 	}
 }

@@ -96,7 +96,7 @@ public class HostCommands implements Runnable {
 
 	private IPCResponse request(Command command) throws IOException {
 		if (CLIServerUtils.getCMSProcess().isEmpty()) {
-			try (var startupLock = CLIServerUtils.lockStartup()) {
+			try (var _ = CLIServerUtils.lockStartup()) {
 				if (CLIServerUtils.getCMSProcess().isEmpty()) {
 					var injector = DefaultInjector.create(new ServerGlobalModule());
 					var ids = SiteUtil.sitesStream().map(SiteUtil.Site::id).toList();

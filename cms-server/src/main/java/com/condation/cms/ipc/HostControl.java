@@ -47,40 +47,54 @@ public final class HostControl {
 	}
 
 	public IPCResponse execute(Command command) throws IOException {
-		var known = new TreeSet<>(offlineIds);
-		known.addAll(activation.disabledSites());
-		if ("list_hosts".equals(command.getCommand())) {
-			if (hosts != null) {
-				return IPCResponse.ok(hosts.discover().entrySet().stream()
-						.map(entry -> status(entry.getKey()) + "\t" + entry.getValue())
-						.collect(Collectors.joining("\n")));
-			}
-			return IPCResponse.ok(known.stream().map(this::status).collect(Collectors.joining("\n")));
+		var action = command.getCommand();
+		if ("list_hosts".equals(action)) {
+			return listHosts();
 		}
 		if (!(command.getHeader("host").orElse(null) instanceof String id) || id.isBlank()) {
 			return IPCResponse.error("Missing site ID");
 		}
-		if (hosts != null && "enable_host".equals(command.getCommand())) {
-			try {
-				hosts.enable(id);
-				return IPCResponse.ok(status(id));
-			} catch (IOException e) {
-				return IPCResponse.error(e.getMessage());
-			}
+		if (hosts != null && "enable_host".equals(action)) {
+			return enableHost(id);
 		}
-		if (!known.contains(id) && (hosts == null || !hosts.registered(id))) {
-			if (hosts != null && "status_host".equals(command.getCommand()) && hosts.discover().containsKey(id)) {
-				return IPCResponse.ok(status(id));
-			}
+		if (!knownSite(id, action)) {
 			return IPCResponse.error("Unknown site: " + id);
 		}
-		switch (command.getCommand()) {
+		switch (action) {
 			case "enable_host" -> activation.enable(id);
 			case "disable_host" -> activation.disable(id);
-			case "status_host" -> { }
+			case "status_host" -> { return IPCResponse.ok(status(id)); }
 			default -> { return IPCResponse.error("Unknown host command"); }
 		}
 		return IPCResponse.ok(status(id));
+	}
+
+	private IPCResponse listHosts() throws IOException {
+		if (hosts != null) {
+			return IPCResponse.ok(hosts.discover().entrySet().stream()
+					.map(entry -> status(entry.getKey()) + "\t" + entry.getValue())
+					.collect(Collectors.joining("\n")));
+		}
+		var known = new TreeSet<>(offlineIds);
+		known.addAll(activation.disabledSites());
+		return IPCResponse.ok(known.stream().map(this::status).collect(Collectors.joining("\n")));
+	}
+
+	private boolean knownSite(String id, String action) throws IOException {
+		if (offlineIds.contains(id) || activation.disabledSites().contains(id)) {
+			return true;
+		}
+		return hosts != null && (hosts.registered(id)
+				|| ("status_host".equals(action) && hosts.discover().containsKey(id)));
+	}
+
+	private IPCResponse enableHost(String id) {
+		try {
+			hosts.enable(id);
+			return IPCResponse.ok(status(id));
+		} catch (IOException e) {
+			return IPCResponse.error(e.getMessage());
+		}
 	}
 
 	private String status(String id) {

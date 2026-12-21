@@ -43,9 +43,10 @@ public class SiteCronJobScheduler extends AbstractCronJobScheduler implements Cr
 
 	/** Remove only jobs successfully scheduled by this particular VHost. */
 	public void unscheduleAll() {
-		for (var key : jobs) {
-			super.remove(key.getName());
-			jobs.remove(key);
+		var iterator = jobs.iterator();
+		while (iterator.hasNext()) {
+			super.remove(iterator.next().getName());
+			iterator.remove();
 		}
 	}
 

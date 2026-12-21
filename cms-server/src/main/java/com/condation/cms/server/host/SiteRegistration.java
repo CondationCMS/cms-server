@@ -42,6 +42,18 @@ final class SiteRegistration {
 
 	static SiteUtil.Site validate(String id, List<Path> folders, List<VHost> existing,
 			SiteConfigurationContext context) throws IOException {
+		checkProviderFolders(id, folders);
+		var site = findSite(id);
+		var props = new ExtendedSiteProperties(ConfigurationFactory.siteConfiguration(site.basePath(), context));
+		if (!props.contextPath().startsWith("/") || props.hostnames().stream().anyMatch(String::isBlank)) {
+			throw new IOException("Invalid hostname or context path for " + id);
+		}
+		checkThemes(props);
+		checkConflicts(site, props, existing);
+		return site;
+	}
+
+	private static void checkProviderFolders(String id, List<Path> folders) throws IOException {
 		var root = ServerUtil.getPath(Constants.Folders.HOSTS).toAbsolutePath().normalize();
 		for (var folder : folders) {
 			var path = folder.toAbsolutePath().normalize();
@@ -49,6 +61,9 @@ final class SiteRegistration {
 				throw new IOException("Expected site " + id + " in " + path.getFileName());
 			}
 		}
+	}
+
+	private static SiteUtil.Site findSite(String id) throws IOException {
 		var matches = SiteUtil.sitesStream().filter(site -> id.equals(site.id())).toList();
 		if (matches.isEmpty()) {
 			throw new IOException("Unknown site: " + id);
@@ -61,32 +76,36 @@ final class SiteRegistration {
 		if (!id.equals(config.getString("id"))) {
 			throw new IOException("Missing or incorrect base site ID: " + id);
 		}
-		var props = new ExtendedSiteProperties(ConfigurationFactory.siteConfiguration(site.basePath(), context));
-		if (!props.contextPath().startsWith("/") || props.hostnames().stream().anyMatch(String::isBlank)) {
-			throw new IOException("Invalid hostname or context path for " + id);
-		}
-		checkThemes(props);
+		return site;
+	}
+
+	private static void checkConflicts(SiteUtil.Site site, SiteProperties props, List<VHost> existing) throws IOException {
+		var sitePaths = paths(props);
 		for (var host : existing) {
 			if (Files.isSameFile(host.basePath(), site.basePath())) {
 				throw new IOException("Site directory already in use by " + host.id());
 			}
 			var other = host.getInjector().getInstance(SiteProperties.class);
-			if (paths(props).stream().anyMatch(paths(other)::contains)
+			if (sitePaths.stream().anyMatch(paths(other)::contains)
 					&& props.hostnames().stream().anyMatch(name -> other.hostnames().stream().anyMatch(name::equalsIgnoreCase))) {
 				throw new IOException("Hostname and context path already in use by " + host.id());
 			}
 		}
-		return site;
 	}
 
 	private static Set<String> paths(SiteProperties site) {
 		var path = site.contextPath();
-		return site.theme() == null ? Set.of(path) : Set.of(path, "/".equals(path) ? "/theme" : path + "/theme");
+		if (site.theme() == null) {
+			return Set.of(path);
+		}
+		var themePath = "/".equals(path) ? "/theme" : path + "/theme";
+		return Set.of(path, themePath);
 	}
 
 	private static void checkThemes(SiteProperties props) throws IOException {
 		var visited = new HashSet<String>();
-		for (String name = props.theme(); name != null;) {
+		String name = props.theme();
+		while (name != null) {
 			if (!visited.add(name)) {
 				throw new IOException("Circular theme reference: " + name);
 			}

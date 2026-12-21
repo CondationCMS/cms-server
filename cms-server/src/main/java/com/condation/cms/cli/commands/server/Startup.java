@@ -52,7 +52,7 @@ public class Startup implements Runnable {
 
 	@Override
 	public void run() {
-		try (var startupLock = CLIServerUtils.lockStartup()) {
+		try (var _ = CLIServerUtils.lockStartup()) {
 			
 			var cmsProcess = CLIServerUtils.getCMSProcess();
 			if (cmsProcess.isPresent()) {

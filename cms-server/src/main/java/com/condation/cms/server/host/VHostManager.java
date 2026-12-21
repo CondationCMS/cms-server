@@ -50,6 +50,8 @@ import org.eclipse.jetty.util.Callback;
 @Slf4j
 public final class VHostManager {
 
+	private static final String LOCAL_SOURCE = "local";
+
 	private final Injector injector;
 	private final Server server;
 	private final ContextHandlerCollection handlers;
@@ -78,10 +80,10 @@ public final class VHostManager {
 
 	public Map<String, String> discover() throws IOException {
 		var sources = new TreeMap<String, String>();
-		hosts.forEach(host -> sources.put(host.id(), "local"));
-		activation.disabledSites().forEach(id -> sources.putIfAbsent(id, "local"));
+		hosts.forEach(host -> sources.put(host.id(), LOCAL_SOURCE));
+		activation.disabledSites().forEach(id -> sources.putIfAbsent(id, LOCAL_SOURCE));
 		for (var site : SiteUtil.sitesStream().toList()) {
-			sources.put(site.id(), "local");
+			sources.put(site.id(), LOCAL_SOURCE);
 		}
 		for (var provider : providers) {
 			for (var id : provider.siteIds()) {
@@ -163,7 +165,7 @@ public final class VHostManager {
 		}
 	}
 
-	private void register(String id) throws IOException {
+	private SiteProvisioningExtensionPoint findProvider(String id) throws IOException {
 		SiteProvisioningExtensionPoint provider = null;
 		for (var candidate : providers) {
 			if (candidate.siteIds().contains(id)) {
@@ -173,6 +175,11 @@ public final class VHostManager {
 				provider = candidate;
 			}
 		}
+		return provider;
+	}
+
+	private void register(String id) throws IOException {
+		var provider = findProvider(id);
 		var preparation = provider == null ? null : provider.prepare(id);
 		VHost host = null;
 		Handler handler = null;
@@ -193,17 +200,8 @@ public final class VHostManager {
 			activation.enable(id);
 			add(host);
 		} catch (IOException | RuntimeException failure) {
-			if (handler != null && handlers.getHandlers().contains(handler)) {
-				try {
-					var removed = new Callback.Completable();
-					handlers.undeployHandler(handler, removed);
-					removed.join();
-				} catch (RuntimeException e) {
-					failure.addSuppressed(e);
-				}
-			}
-			if (handler != null && handlers.contains(handler)) {
-				handlers.removeBean(handler);
+			if (handler != null) {
+				removeHandler(handler, failure);
 			}
 			if (host != null) {
 				discard(host);
@@ -214,5 +212,20 @@ public final class VHostManager {
 			throw failure;
 		}
 		ready(host);
+	}
+
+	private void removeHandler(Handler handler, Exception failure) {
+		if (handlers.getHandlers().contains(handler)) {
+			try {
+				var removed = new Callback.Completable();
+				handlers.undeployHandler(handler, removed);
+				removed.join();
+			} catch (RuntimeException e) {
+				failure.addSuppressed(e);
+			}
+		}
+		if (handlers.contains(handler)) {
+			handlers.removeBean(handler);
+		}
 	}
 }

@@ -123,9 +123,12 @@ class HostActivationTest {
 			Files.writeString(site.resolve("site.toml"), "id='demo'\nhostname=['demo.test']\nlanguage='en'\n");
 			Files.writeString(Files.createDirectories(site.resolve("assets")).resolve("style.css"), "body{}");
 			assertThat(control.execute(new Command("list_hosts")).message()).isEqualTo("demo\tunregistered\tlocal");
+			var status = new Command("status_host").setHeader("host", "demo");
+			assertThat(control.execute(status)).isEqualTo(IPCResponse.ok("demo\tunregistered"));
 			var enable = new Command("enable_host").setHeader("host", "demo");
 			assertThat(control.execute(enable)).isEqualTo(IPCResponse.ok("demo\tenabled"));
 			assertThat(control.execute(enable)).isEqualTo(IPCResponse.ok("demo\tenabled"));
+			assertThat(control.execute(status)).isEqualTo(IPCResponse.ok("demo\tenabled"));
 			assertThat(handlers.getHandlers()).hasSize(1);
 			assertThat(injector.getInstance(SiteService.class).sites()).hasSize(1);
 			var other = Files.createDirectories(home.resolve("hosts/four"));

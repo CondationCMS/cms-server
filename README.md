@@ -143,8 +143,37 @@ enabled by default. A disabled site returns HTTP 503 for new requests, including
 assets, theme files and WebSocket upgrades. Existing connections, file watchers
 and unrelated background jobs continue running. IPC listens on loopback only.
 
-With the matching [Git server module](https://github.com/CondationCMS/git-server-module),
-set `site: <site-id>` on each associated repository in `config/git.yaml`.
+### Add a site without restarting the server
+
+Place the site in `hosts/<folder>/` with a `site.toml` or `site.yaml` that
+declares its ID. Alternatively, with the matching
+[Git server module](https://github.com/CondationCMS/git-server-module) active,
+add a repository to `config/git.yaml`. No manual clone is required.
+
+```yaml
+repos:
+  - name: example-content
+    site: example
+    uri: https://example.org/example.git
+    folder: hosts/example
+    branch: main
+    cron: '0 */5 * * * ?'
+```
+
+```bash
+./server.sh host list
+./server.sh host enable example
+./server.sh host status example
+```
+
+On a running server, `host list` shows the site ID, state and source
+(`local` or `git`). A new site appears as `unregistered`. Listing does not
+clone repositories. The first enable waits for the checkout, checks the
+site ID, themes, modules and hostname/context path, then starts the site.
+Repeating the command leaves a running host and its jobs unchanged.
+With the server stopped, the CLI only manages local activation state.
+
+Set `site: <site-id>` on each associated repository in `config/git.yaml`.
 Disabling a site waits for running checkouts and blocks clones, scheduled updates
 and manual checkouts. Enabling it online starts an asynchronous update.
 Repositories without a site mapping continue to run independently.

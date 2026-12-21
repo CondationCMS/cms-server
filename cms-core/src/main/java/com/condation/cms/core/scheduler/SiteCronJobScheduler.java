@@ -27,6 +27,9 @@ import com.condation.cms.api.scheduler.CronJob;
 import com.condation.cms.api.scheduler.CronJobContext;
 import com.condation.cms.api.scheduler.CronJobScheduler;
 import lombok.extern.slf4j.Slf4j;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import org.quartz.JobKey;
 import org.quartz.Scheduler;
 
 /**
@@ -35,6 +38,16 @@ import org.quartz.Scheduler;
  */
 @Slf4j
 public class SiteCronJobScheduler extends AbstractCronJobScheduler implements CronJobScheduler {
+
+	private final Set<JobKey> jobs = ConcurrentHashMap.newKeySet();
+
+	/** Remove only jobs successfully scheduled by this particular VHost. */
+	public void unscheduleAll() {
+		for (var key : jobs) {
+			super.remove(key.getName());
+			jobs.remove(key);
+		}
+	}
 
 	public SiteCronJobScheduler(Scheduler scheduler, CronJobContext context, SiteProperties siteProperties) {
 		super(scheduler, context, siteProperties);
@@ -46,7 +59,7 @@ public class SiteCronJobScheduler extends AbstractCronJobScheduler implements Cr
 	
 	@Override
 	public void schedule(String cronExpression, String name, CronJob job) {
-		super.schedule(cronExpression, name, job, DefaultCronJobRunner.class);
+		jobs.add(super.schedule(cronExpression, name, job, DefaultCronJobRunner.class));
 	}
 
 	@Override

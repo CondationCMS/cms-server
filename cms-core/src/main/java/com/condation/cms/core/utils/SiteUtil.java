@@ -32,11 +32,7 @@ import com.condation.cms.api.theme.Theme;
 import com.condation.cms.api.utils.ServerUtil;
 import com.condation.cms.core.configuration.ConfigurationFactory;
 import com.condation.cms.core.configuration.properties.ExtendedSiteProperties;
-import java.nio.charset.StandardCharsets;
-import java.util.Map;
-import java.util.stream.Collectors;
 import java.util.stream.Stream;
-import org.yaml.snakeyaml.Yaml;
 
 /**
  *
@@ -52,21 +48,25 @@ public class SiteUtil {
 				|| Files.exists(check.resolve("site.toml"));
 	}
 
+	public static Site readSite(Path path) throws IOException {
+		var siteConfig = ConfigurationFactory.baseSiteConfiguration(path);
+		return new Site(new ExtendedSiteProperties(siteConfig).id(), path);
+	}
+
+	public static List<Path> sitePaths() throws IOException {
+		var root = ServerUtil.getPath(Constants.Folders.HOSTS);
+		if (Files.notExists(root)) {
+			return List.of();
+		}
+		try (var paths = Files.list(root)) {
+			return paths.filter(SiteUtil::isSite).toList();
+		}
+	}
+
 	public static Stream<Site> sitesStream() throws IOException {
-		List<Site> sites;
-		try (var siteStream = Files.list(ServerUtil.getPath(Constants.Folders.HOSTS))) {
-			sites = siteStream
-					.filter(SiteUtil::isSite)
-					.map(path -> {
-						try {
-							var siteConfig = ConfigurationFactory.baseSiteConfiguration(path);
-							return new Site(new ExtendedSiteProperties(siteConfig).id(), path);
-						} catch (IOException ioe) {
-							throw new RuntimeException(ioe);
-						}
-							
-					})
-					.collect(Collectors.toList());
+		var sites = new ArrayList<Site>();
+		for (var path : sitePaths()) {
+			sites.add(readSite(path));
 		}
 		return sites.stream();
 	}

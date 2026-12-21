@@ -62,7 +62,7 @@ public class HostCommands implements Runnable {
 		commandSpec.commandLine().usage(commandSpec.commandLine().getOut());
 	}
 
-	@CommandLine.Command(name = "enable", description = "Enable a site")
+	@CommandLine.Command(name = "enable", description = "Register or enable a site by ID")
 	int enable(@CommandLine.Parameters(paramLabel = "<site-id>") String id) {
 		return execute(new Command("enable_host").setHeader("host", id));
 	}

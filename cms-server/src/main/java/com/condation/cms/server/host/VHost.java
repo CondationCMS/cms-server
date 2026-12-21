@@ -54,6 +54,8 @@ import com.condation.cms.api.module.SiteModuleContext;
 import com.condation.cms.api.template.TemplateEngine;
 import com.condation.cms.api.theme.Theme;
 import com.condation.cms.core.utils.SiteUtil;
+import com.condation.cms.core.scheduler.SiteCronJobScheduler;
+import com.condation.cms.core.serivce.ServiceRegistry;
 import com.condation.cms.core.configuration.ConfigManagement;
 import com.condation.cms.core.configuration.SiteConfigurationContext;
 import com.condation.cms.core.injector.DefaultInjector;
@@ -137,10 +139,26 @@ public class VHost {
                 new SiteHandlerModule(),
                 new ThemeModule());
 
-        // start configuration managment
-        injector.getInstance(ConfigManagement.class).initConfiguration(configuration);
-        // run site initializer
-        injector.getInstance(SiteConfigInitializer.class).init();
+        try {
+            injector.getInstance(ConfigManagement.class).initConfiguration(configuration);
+            injector.getInstance(SiteConfigInitializer.class).init();
+        } catch (RuntimeException e) {
+            discardRegistration();
+            throw e;
+        }
+    }
+
+    void discardRegistration() {
+        ServiceRegistry.getInstance().removeSite(siteId);
+        try {
+            injector.getInstance(SiteCronJobScheduler.class).unscheduleAll();
+        } catch (RuntimeException e) {
+            log.error("Failed to remove jobs for {}", siteId, e);
+        }
+    }
+
+    Path basePath() {
+        return hostBase;
     }
 
     public String id() {
@@ -212,17 +230,22 @@ public class VHost {
 
         var moduleManager = injector.getInstance(ModuleManager.class);
         moduleManager.initModules();
-        List<String> activeModules = getActiveModules();
-        activeModules.stream()
-                .filter(module_id -> moduleManager.getModuleIds().contains(module_id))
-                .forEach(module_id -> {
-                    try {
-                        log.debug("activate module {}", module_id);
-                        moduleManager.activateModule(module_id);
-                    } catch (IOException ex) {
-                        log.error(null, ex);
-                    }
-                });
+        for (String moduleId : getActiveModules().stream().distinct().toList()) {
+            if (!moduleManager.getModuleIds().contains(moduleId)) {
+                if (server.isStarted()) {
+                    throw new IOException("Missing module: " + moduleId);
+                }
+                continue;
+            }
+            try {
+                moduleManager.activateModule(moduleId);
+            } catch (IOException ex) {
+                if (server.isStarted()) {
+                    throw new IOException("Cannot activate module: " + moduleId, ex);
+                }
+                log.error("Cannot activate module {}", moduleId, ex);
+            }
+        }
 
         injector.getInstance(EventBus.class).register(InvalidateContentCacheEvent.class, (EventListener<InvalidateContentCacheEvent>) (InvalidateContentCacheEvent event) -> {
             log.debug("invalidate content cache");

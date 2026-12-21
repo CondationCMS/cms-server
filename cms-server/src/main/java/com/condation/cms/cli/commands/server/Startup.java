@@ -78,7 +78,7 @@ public class Startup implements Runnable {
 			var server = new JettyServer(globalInjector);
 			
 			server.startup();
-			var hosts = new HostControl(globalInjector.getInstance(SiteActivationService.class), server.siteIds());
+			var hosts = new HostControl(globalInjector.getInstance(SiteActivationService.class), server.hostManager());
 			var protocol = new IPCProtocol(server::fireServerEvent, properties.ipc(), hosts);
 			new IPCServer(properties.ipc(), protocol).start();
 			CLIServerUtils.writePidFile();

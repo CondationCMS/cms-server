@@ -22,24 +22,56 @@ package com.condation.cms.ipc;
  */
 
 import com.condation.cms.api.site.SiteActivationService;
+import com.condation.cms.server.host.VHostManager;
 import java.io.IOException;
 import java.util.List;
 import java.util.TreeSet;
 import java.util.stream.Collectors;
 
-public record HostControl(SiteActivationService activation, List<String> siteIds) {
+public final class HostControl {
+
+	private final SiteActivationService activation;
+	private final List<String> offlineIds;
+	private final VHostManager hosts;
+
+	public HostControl(SiteActivationService activation, List<String> offlineIds) {
+		this.activation = activation;
+		this.offlineIds = offlineIds;
+		this.hosts = null;
+	}
+
+	public HostControl(SiteActivationService activation, VHostManager hosts) {
+		this.activation = activation;
+		this.offlineIds = List.of();
+		this.hosts = hosts;
+	}
 
 	public IPCResponse execute(Command command) throws IOException {
-		var known = new TreeSet<>(siteIds);
-		// A paused repo may not have a working tree yet. Allow it to be enabled.
+		var known = new TreeSet<>(offlineIds);
 		known.addAll(activation.disabledSites());
 		if ("list_hosts".equals(command.getCommand())) {
+			if (hosts != null) {
+				return IPCResponse.ok(hosts.discover().entrySet().stream()
+						.map(entry -> status(entry.getKey()) + "\t" + entry.getValue())
+						.collect(Collectors.joining("\n")));
+			}
 			return IPCResponse.ok(known.stream().map(this::status).collect(Collectors.joining("\n")));
 		}
 		if (!(command.getHeader("host").orElse(null) instanceof String id) || id.isBlank()) {
 			return IPCResponse.error("Missing site ID");
 		}
-		if (!known.contains(id)) {
+		if (hosts != null && "enable_host".equals(command.getCommand())) {
+			try {
+				hosts.enable(id);
+				return IPCResponse.ok(status(id));
+			} catch (IOException e) {
+				return IPCResponse.error(e.getMessage());
+			}
+		}
+		if (!known.contains(id) && (hosts == null || !hosts.registered(id))) {
+			if (hosts != null && "status_host".equals(command.getCommand()) && hosts.discover().containsKey(id)) {
+				return IPCResponse.ok(status(id));
+			}
 			return IPCResponse.error("Unknown site: " + id);
 		}
 		switch (command.getCommand()) {
@@ -52,6 +84,9 @@ public record HostControl(SiteActivationService activation, List<String> siteIds
 	}
 
 	private String status(String id) {
+		if (hosts != null && !hosts.registered(id) && activation.isEnabled(id)) {
+			return id + "\tunregistered";
+		}
 		return id + "\t" + (activation.isEnabled(id) ? "enabled" : "disabled");
 	}
 }

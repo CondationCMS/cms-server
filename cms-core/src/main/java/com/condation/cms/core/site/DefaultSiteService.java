@@ -23,7 +23,7 @@ package com.condation.cms.core.site;
 
 import com.condation.cms.api.site.Site;
 import com.condation.cms.api.site.SiteService;
-import java.util.ArrayList;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.List;
 import java.util.stream.Stream;
 
@@ -33,7 +33,7 @@ import java.util.stream.Stream;
  */
 public class DefaultSiteService implements SiteService {
 	
-	private final List<Site> sites = new ArrayList<>();
+	private final List<Site> sites = new CopyOnWriteArrayList<>();
 
 	@Override
 	public void add(Site site) {

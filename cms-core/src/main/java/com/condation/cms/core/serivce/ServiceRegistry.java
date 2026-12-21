@@ -49,6 +49,10 @@ public class ServiceRegistry {
 	private ServiceRegistry() {
 	}
 
+	public void removeSite(String id) {
+		services.removeIf(service -> service.site.equals(id));
+	}
+
 	public void clear () {
 		services.clear();
 	}

@@ -132,13 +132,7 @@ public final class VHostManager {
 		var sites = SiteUtil.sitesStream().toList();
 		var counts = sites.stream().collect(Collectors.groupingBy(SiteUtil.Site::id, Collectors.counting()));
 		for (var site : sites) {
-			if (counts.get(site.id()) > 1) {
-				// Two hosts with one ID would share jobs and service registrations.
-				log.error("Duplicate site ID {} in {}; site is not started", site.id(), site.basePath());
-				continue;
-			}
-			if (!activation.isEnabled(site.id())) {
-				log.info("Site {} is disabled; not starting it", site.id());
+			if (!startAtBoot(site, counts)) {
 				continue;
 			}
 			MdcScope.forSite(site.id()).run(() -> {
@@ -161,6 +155,19 @@ public final class VHostManager {
 				unregister(entry);
 			}
 		}));
+	}
+
+	private boolean startAtBoot(SiteUtil.Site site, Map<String, Long> counts) {
+		if (counts.get(site.id()) > 1) {
+			// Two hosts with one ID would share jobs and service registrations.
+			log.error("Duplicate site ID {} in {}; site is not started", site.id(), site.basePath());
+			return false;
+		}
+		if (!activation.isEnabled(site.id())) {
+			log.info("Site {} is disabled; not starting it", site.id());
+			return false;
+		}
+		return true;
 	}
 
 	private VHost create(SiteUtil.Site site) throws IOException {

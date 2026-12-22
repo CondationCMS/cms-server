@@ -112,7 +112,7 @@ final class SiteRegistration {
 	private static boolean sameFolder(Path existing, Path candidate) throws IOException {
 		try {
 			return Files.isSameFile(existing, candidate);
-		} catch (NoSuchFileException e) {
+		} catch (NoSuchFileException _) {
 			return false;
 		}
 	}

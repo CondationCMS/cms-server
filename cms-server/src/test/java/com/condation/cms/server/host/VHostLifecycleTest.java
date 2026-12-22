@@ -228,6 +228,7 @@ class VHostLifecycleTest {
 
 		@Override
 		public void initModules() {
+			// Nothing to load: this fake only records whether the host closes it.
 		}
 
 		@Override

@@ -95,6 +95,7 @@ import com.condation.modules.api.ModuleManager;
 import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.Supplier;
 
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
@@ -175,7 +176,7 @@ public class VHost {
             return;
         }
         if (constructed) {
-            quietly("publish stop event", () -> injector.getInstance(EventBus.class)
+            run("publish stop event", () -> injector.getInstance(EventBus.class)
                     .syncPublish(new HostStoppedEvent(siteId)));
         }
         release();
@@ -187,21 +188,25 @@ public class VHost {
         if (released.getAndSet(true)) {
             return;
         }
-        quietly("close modules", () -> injector.getInstance(ModuleManager.class).close());
-        quietly("close FileDB", () -> injector.getInstance(FileDB.class).close());
-        quietly("remove jobs", () -> injector.getInstance(SiteCronJobScheduler.class).unscheduleAll());
+        close("modules", () -> injector.getInstance(ModuleManager.class));
+        close("FileDB", () -> injector.getInstance(FileDB.class));
+        run("remove jobs", () -> injector.getInstance(SiteCronJobScheduler.class).unscheduleAll());
         ServiceRegistry.getInstance().removeSite(siteId);
     }
 
-    private interface Step {
-        void run() throws Exception;
-    }
-
-    private void quietly(String step, Step action) {
+    private void run(String step, Runnable action) {
         try {
             action.run();
-        } catch (Exception e) {
+        } catch (RuntimeException e) {
             log.error("Failed to {} for {}", step, siteId, e);
+        }
+    }
+
+    private void close(String resource, Supplier<? extends AutoCloseable> lookup) {
+        try {
+            lookup.get().close();
+        } catch (Exception e) {
+            log.error("Failed to close {} for {}", resource, siteId, e);
         }
     }
 

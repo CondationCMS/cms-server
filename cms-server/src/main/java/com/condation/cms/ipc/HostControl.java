@@ -62,7 +62,13 @@ public final class HostControl {
 		}
 		switch (action) {
 			case "enable_host" -> activation.enable(id);
-			case "disable_host" -> activation.disable(id);
+			case "disable_host" -> {
+				if (hosts != null) {
+					hosts.disable(id);
+				} else {
+					activation.disable(id);
+				}
+			}
 			case "status_host" -> { return IPCResponse.ok(status(id)); }
 			default -> { return IPCResponse.error("Unknown host command"); }
 		}

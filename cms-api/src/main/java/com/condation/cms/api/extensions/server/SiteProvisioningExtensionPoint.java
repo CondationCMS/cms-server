@@ -33,7 +33,13 @@ public abstract class SiteProvisioningExtensionPoint extends ServerExtensionPoin
 
 	public abstract Set<String> siteIds() throws IOException;
 
-	/** Make the requested site's files available synchronously before VHost initialization. */
+	/**
+	 * Make the requested site's files available synchronously before VHost initialization.
+	 * <p>
+	 * If this method throws, it must already have undone everything it set up (jobs, handles,
+	 * partial checkouts): the server gets no {@link Preparation} and therefore cannot call
+	 * {@link Preparation#rollback()}.
+	 */
 	public abstract Preparation prepare(String siteId) throws IOException;
 
 	public interface Preparation {

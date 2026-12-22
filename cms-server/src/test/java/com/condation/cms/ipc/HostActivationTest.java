@@ -148,8 +148,11 @@ class HostActivationTest {
 			assertThat(handlers.getHandlers()).hasSize(2);
 			var request = "GET /assets/style.css HTTP/1.1\r\nHost: demo.test\r\nConnection: close\r\n\r\n";
 			assertThat(connector.getResponse(request)).startsWith("HTTP/1.1 200").contains("body{}");
-			control.execute(new Command("disable_host").setHeader("host", "demo"));
-			assertThat(connector.getResponse(request)).startsWith("HTTP/1.1 503");
+			assertThat(control.execute(new Command("disable_host").setHeader("host", "demo")))
+					.isEqualTo(IPCResponse.ok("demo\tdisabled"));
+			// A disabled host is stopped, so no handler serves its hostname any more.
+			assertThat(connector.getResponse(request)).startsWith("HTTP/1.1 404");
+			assertThat(handlers.getHandlers()).hasSize(1);
 		} finally {
 			server.stop();
 			hosts.hosts().forEach(host -> {

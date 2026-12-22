@@ -41,6 +41,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
 import org.eclipse.jetty.server.Handler;
 import org.eclipse.jetty.server.Server;
@@ -58,10 +59,40 @@ public final class VHostManager {
 	private final SiteConfigurationContext context;
 	private final SiteActivationService activation;
 	private final List<SiteProvisioningExtensionPoint> providers;
-	private final List<VHost> hosts = new CopyOnWriteArrayList<>();
+	private final List<Entry> entries = new CopyOnWriteArrayList<>();
+
+	/** A running host together with everything registered for it outside of its own injector. */
+	private static final class Entry {
+		private final String id;
+		private final VHost host;
+		private final Site site;
+		private volatile Handler handler;
+
+		private Entry(String id, VHost host, Site site) {
+			this.id = id;
+			this.host = host;
+			this.site = site;
+		}
+	}
+
+	/** Creates the VHost for a site; replaceable in tests. */
+	interface HostFactory {
+		HostFactory DEFAULT = (site, injector, server, context) -> new VHost(site.id(), site.basePath(),
+				ServerUtil.getPath(Constants.Folders.MODULES), injector, server, context);
+
+		VHost create(SiteUtil.Site site, Injector injector, Server server, SiteConfigurationContext context);
+	}
+
+	private final HostFactory factory;
 
 	public VHostManager(Injector injector, Server server, ContextHandlerCollection handlers,
 			SiteConfigurationContext context, List<SiteProvisioningExtensionPoint> providers) {
+		this(injector, server, handlers, context, providers, HostFactory.DEFAULT);
+	}
+
+	VHostManager(Injector injector, Server server, ContextHandlerCollection handlers,
+			SiteConfigurationContext context, List<SiteProvisioningExtensionPoint> providers, HostFactory factory) {
+		this.factory = factory;
 		this.injector = injector;
 		this.server = server;
 		this.handlers = handlers;
@@ -71,16 +102,20 @@ public final class VHostManager {
 	}
 
 	public List<VHost> hosts() {
-		return List.copyOf(hosts);
+		return entries.stream().map(entry -> entry.host).toList();
 	}
 
 	public boolean registered(String id) {
-		return hosts.stream().anyMatch(host -> host.id().equals(id));
+		return find(id) != null;
+	}
+
+	private Entry find(String id) {
+		return entries.stream().filter(entry -> entry.id.equals(id)).findFirst().orElse(null);
 	}
 
 	public Map<String, String> discover() throws IOException {
 		var sources = new TreeMap<String, String>();
-		hosts.forEach(host -> sources.put(host.id(), LOCAL_SOURCE));
+		entries.forEach(entry -> sources.put(entry.id, LOCAL_SOURCE));
 		activation.disabledSites().forEach(id -> sources.putIfAbsent(id, LOCAL_SOURCE));
 		for (var site : SiteUtil.sitesStream().toList()) {
 			sources.put(site.id(), LOCAL_SOURCE);
@@ -94,50 +129,70 @@ public final class VHostManager {
 	}
 
 	public void initialize() throws IOException {
-		for (var site : SiteUtil.sitesStream().toList()) {
+		var sites = SiteUtil.sitesStream().toList();
+		var counts = sites.stream().collect(Collectors.groupingBy(SiteUtil.Site::id, Collectors.counting()));
+		for (var site : sites) {
+			if (counts.get(site.id()) > 1) {
+				// Two hosts with one ID would share jobs and service registrations.
+				log.error("Duplicate site ID {} in {}; site is not started", site.id(), site.basePath());
+				continue;
+			}
+			if (!activation.isEnabled(site.id())) {
+				log.info("Site {} is disabled; not starting it", site.id());
+				continue;
+			}
 			MdcScope.forSite(site.id()).run(() -> {
 				try {
-					add(create(site));
-				} catch (IOException e) {
+					add(site.id(), create(site));
+				} catch (IOException | RuntimeException e) {
 					log.error("Failed to initialize {}", site.id(), e);
 				}
 			});
 		}
 		// During startup all site services must be available before handlers are built.
-		hosts.forEach(host -> MdcScope.forSite(host.id()).run(() -> {
+		entries.forEach(entry -> MdcScope.forSite(entry.id).run(() -> {
 			try {
-				handlers.addHandler(host.buildHttpHandler());
+				var handler = entry.host.buildHttpHandler();
+				handlers.addHandler(handler);
+				entry.handler = handler;
 			} catch (Exception e) {
-				log.error("Failed to build handler for {}", host.id(), e);
+				log.error("Failed to build handler for {}", entry.id, e);
+				// Release it so a later "host enable" goes through the full registration again.
+				unregister(entry);
 			}
 		}));
 	}
 
 	private VHost create(SiteUtil.Site site) throws IOException {
-		var host = new VHost(site.id(), site.basePath(), ServerUtil.getPath(Constants.Folders.MODULES),
-				injector, server, context);
+		var host = factory.create(site, injector, server, context);
 		try {
 			host.startUpWarmup();
 			host.init();
 			return host;
 		} catch (IOException | RuntimeException e) {
-			discard(host);
+			host.shutdown();
 			throw e;
 		}
 	}
 
-	private void discard(VHost host) {
-		host.shutdown();
-		host.discardRegistration();
+	private Entry add(String id, VHost host) {
+		var entry = new Entry(id, host, new Site(host.getInjector()));
+		injector.getInstance(SiteService.class).add(entry.site);
+		entries.add(entry);
+		return entry;
 	}
 
-	private void add(VHost host) {
-		injector.getInstance(SiteService.class).add(new Site(host.getInjector()));
-		hosts.add(host);
+	private void unregister(Entry entry) {
+		entries.remove(entry);
+		injector.getInstance(SiteService.class).remove(entry.site);
+		if (entry.handler != null) {
+			removeHandler(entry.handler);
+		}
+		entry.host.shutdown();
 	}
 
 	public void ready() {
-		hosts.forEach(this::ready);
+		entries.forEach(entry -> ready(entry.host));
 	}
 
 	private void ready(VHost host) {
@@ -165,6 +220,18 @@ public final class VHostManager {
 		}
 	}
 
+	/**
+	 * Persists the disabled state, then stops the host and releases its handler, modules,
+	 * FileDB, jobs and services. A later {@link #enable(String)} registers it again.
+	 */
+	public synchronized void disable(String id) throws IOException {
+		activation.disable(id);
+		var entry = find(id);
+		if (entry != null) {
+			MdcScope.forSite(id).run(() -> unregister(entry));
+		}
+	}
+
 	private SiteProvisioningExtensionPoint findProvider(String id) throws IOException {
 		SiteProvisioningExtensionPoint provider = null;
 		for (var candidate : providers) {
@@ -180,12 +247,13 @@ public final class VHostManager {
 
 	private void register(String id) throws IOException {
 		var provider = findProvider(id);
+		// A failing prepare() must undo its own work, see SiteProvisioningExtensionPoint.
 		var preparation = provider == null ? null : provider.prepare(id);
 		VHost host = null;
 		Handler handler = null;
 		try {
 			var folders = preparation == null ? List.<Path>of() : preparation.folders();
-			var site = SiteRegistration.validate(id, folders, hosts, context);
+			var site = SiteRegistration.validate(id, folders, hosts(), context);
 			host = create(site);
 			handler = host.buildHttpHandler();
 			// Jetty deployHandler updates routing but does not start a newly added bean.
@@ -198,13 +266,13 @@ public final class VHostManager {
 			handlers.deployHandler(handler, deployed);
 			deployed.join();
 			activation.enable(id);
-			add(host);
+			add(id, host).handler = handler;
 		} catch (IOException | RuntimeException failure) {
 			if (handler != null) {
-				removeHandler(handler, failure);
+				removeHandler(handler);
 			}
 			if (host != null) {
-				discard(host);
+				host.shutdown();
 			}
 			if (preparation != null) {
 				preparation.rollback();
@@ -214,18 +282,21 @@ public final class VHostManager {
 		ready(host);
 	}
 
-	private void removeHandler(Handler handler, Exception failure) {
-		if (handlers.getHandlers().contains(handler)) {
-			try {
+	private void removeHandler(Handler handler) {
+		try {
+			if (handlers.getHandlers().contains(handler)) {
 				var removed = new Callback.Completable();
 				handlers.undeployHandler(handler, removed);
 				removed.join();
-			} catch (RuntimeException e) {
-				failure.addSuppressed(e);
 			}
-		}
-		if (handlers.contains(handler)) {
-			handlers.removeBean(handler);
+			if (handlers.contains(handler)) {
+				handlers.removeBean(handler);
+			}
+			if (handler.isStarted()) {
+				handler.stop();
+			}
+		} catch (Exception e) {
+			log.error("Failed to remove handler", e);
 		}
 	}
 }

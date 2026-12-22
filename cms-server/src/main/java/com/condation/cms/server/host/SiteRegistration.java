@@ -31,6 +31,7 @@ import com.condation.cms.core.configuration.properties.ExtendedThemeProperties;
 import com.condation.cms.core.utils.SiteUtil;
 import java.io.IOException;
 import java.nio.file.Files;
+import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -96,7 +97,7 @@ final class SiteRegistration {
 	private static void checkConflicts(SiteUtil.Site site, SiteProperties props, List<VHost> existing) throws IOException {
 		var sitePaths = paths(props);
 		for (var host : existing) {
-			if (Files.isSameFile(host.basePath(), site.basePath())) {
+			if (sameFolder(host.basePath(), site.basePath())) {
 				throw new IOException("Site directory already in use by " + host.id());
 			}
 			var other = host.getInjector().getInstance(SiteProperties.class);
@@ -104,6 +105,15 @@ final class SiteRegistration {
 					&& props.hostnames().stream().anyMatch(name -> other.hostnames().stream().anyMatch(name::equalsIgnoreCase))) {
 				throw new IOException("Hostname and context path already in use by " + host.id());
 			}
+		}
+	}
+
+	// A running host whose folder was moved or deleted cannot share the new site's folder.
+	private static boolean sameFolder(Path existing, Path candidate) throws IOException {
+		try {
+			return Files.isSameFile(existing, candidate);
+		} catch (NoSuchFileException e) {
+			return false;
 		}
 	}
 

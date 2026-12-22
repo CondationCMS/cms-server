@@ -94,6 +94,7 @@ import com.condation.cms.server.realtime.RealtimeEndpointScanner;
 import com.condation.modules.api.ModuleManager;
 import java.nio.file.Files;
 import java.util.ArrayList;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
@@ -121,6 +122,9 @@ public class VHost {
 
     private final Configuration configuration = new Configuration();
 
+    private final AtomicBoolean released = new AtomicBoolean();
+    private volatile boolean constructed;
+
     List<String> requiredDirs = List.of("content", "assets", "public");
 
     public VHost(final String siteId, final Path hostBase, Path modulesPath, Injector globalInjector, Server server) {
@@ -135,7 +139,7 @@ public class VHost {
 
         this.injector = DefaultInjector.create(globalInjector, new SiteGlobalModule(),
                 new SiteModule(siteId, hostBase, this.configuration, siteContext),
-                new SiteModulesModule(modulesPath),
+                siteModulesModule(modulesPath),
                 new SiteHandlerModule(),
                 new ThemeModule());
 
@@ -143,18 +147,15 @@ public class VHost {
             injector.getInstance(ConfigManagement.class).initConfiguration(configuration);
             injector.getInstance(SiteConfigInitializer.class).init();
         } catch (RuntimeException e) {
-            discardRegistration();
+            release();
             throw e;
         }
+        constructed = true;
     }
 
-    void discardRegistration() {
-        ServiceRegistry.getInstance().removeSite(siteId);
-        try {
-            injector.getInstance(SiteCronJobScheduler.class).unscheduleAll();
-        } catch (RuntimeException e) {
-            log.error("Failed to remove jobs for {}", siteId, e);
-        }
+    /** Called from the constructor; must not depend on subclass state. */
+    protected SiteModulesModule siteModulesModule(Path modulesPath) {
+        return new SiteModulesModule(modulesPath);
     }
 
     Path basePath() {
@@ -165,12 +166,42 @@ public class VHost {
         return injector.getInstance(Configuration.class).get(SiteConfiguration.class).siteProperties().id();
     }
 
+    /**
+     * Stops the host and releases everything it holds: modules, FileDB (index, watchers,
+     * executors), scheduled jobs and registered services. Safe to call more than once.
+     */
     public void shutdown() {
+        if (released.get()) {
+            return;
+        }
+        if (constructed) {
+            quietly("publish stop event", () -> injector.getInstance(EventBus.class)
+                    .syncPublish(new HostStoppedEvent(siteId)));
+        }
+        release();
+    }
+
+    // Each step runs on its own so one failure cannot keep the remaining resources open.
+    // Modules go first: they may still use the FileDB while deactivating.
+    private void release() {
+        if (released.getAndSet(true)) {
+            return;
+        }
+        quietly("close modules", () -> injector.getInstance(ModuleManager.class).close());
+        quietly("close FileDB", () -> injector.getInstance(FileDB.class).close());
+        quietly("remove jobs", () -> injector.getInstance(SiteCronJobScheduler.class).unscheduleAll());
+        ServiceRegistry.getInstance().removeSite(siteId);
+    }
+
+    private interface Step {
+        void run() throws Exception;
+    }
+
+    private void quietly(String step, Step action) {
         try {
-            injector.getInstance(EventBus.class).syncPublish(new HostStoppedEvent(id()));
-            injector.getInstance(FileDB.class).close();
-        } catch (Exception ex) {
-            log.error("", ex);
+            action.run();
+        } catch (Exception e) {
+            log.error("Failed to {} for {}", step, siteId, e);
         }
     }
 

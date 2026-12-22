@@ -41,6 +41,11 @@ public class DefaultSiteService implements SiteService {
 	}
 
 	@Override
+	public void remove(Site site) {
+		sites.remove(site);
+	}
+
+	@Override
 	public Stream<Site> sites() {
 		return sites.stream();
 	}

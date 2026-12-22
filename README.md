@@ -139,9 +139,10 @@ server is running and while it is stopped.
 ```
 
 The server stores disabled IDs in `config/disabled-sites.yaml`. New sites are
-enabled by default. A disabled site returns HTTP 503 for new requests, including
-assets, theme files and WebSocket upgrades. Existing connections, file watchers
-and unrelated background jobs continue running. IPC listens on loopback only.
+enabled by default. Disabling a site on a running server stops its host: the
+handler is removed (requests for its hostnames get 404), and its modules, file
+watchers, index, scheduled jobs and services are released. Disabled sites are not
+started at boot. `host enable` registers the site again. IPC listens on loopback only.
 
 ### Add a site without restarting the server
 

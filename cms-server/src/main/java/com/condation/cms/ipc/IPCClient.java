@@ -30,13 +30,28 @@ import java.io.InputStreamReader;
 import java.io.PrintWriter;
 import java.net.InetAddress;
 import java.net.Socket;
+import java.net.SocketTimeoutException;
 import java.nio.charset.StandardCharsets;
-import lombok.RequiredArgsConstructor;
+import java.time.Duration;
 
-@RequiredArgsConstructor
 public class IPCClient {
 
+	public static final Duration DEFAULT_READ_TIMEOUT = Duration.ofMinutes(2);
+
 	private final IPCProperties properties;
+	private final Duration readTimeout;
+
+	public IPCClient(IPCProperties properties) {
+		this(properties, DEFAULT_READ_TIMEOUT);
+	}
+
+	/**
+	 * @param readTimeout how long to wait for the reply; {@link Duration#ZERO} waits without limit
+	 */
+	public IPCClient(IPCProperties properties, Duration readTimeout) {
+		this.properties = properties;
+		this.readTimeout = readTimeout;
+	}
 
 	public void send(Command command) throws IOException {
 		exchange(command, false);
@@ -57,9 +72,16 @@ public class IPCClient {
 			if (!awaitReply) {
 				return IPCResponse.ok("Sent");
 			}
-			socket.setSoTimeout(120000);
+			socket.setSoTimeout(Math.toIntExact(readTimeout.toMillis()));
 			var in = new BufferedReader(new InputStreamReader(socket.getInputStream(), StandardCharsets.UTF_8));
-			var response = IPCCommands.GSON.fromJson(in.readLine(), IPCResponse.class);
+			String line;
+			try {
+				line = in.readLine();
+			} catch (SocketTimeoutException e) {
+				throw new IOException("No reply from server within " + readTimeout.toSeconds()
+						+ "s; the command may still complete on the server", e);
+			}
+			var response = IPCCommands.GSON.fromJson(line, IPCResponse.class);
 			if (response == null) {
 				throw new IOException("Missing IPC response");
 			}

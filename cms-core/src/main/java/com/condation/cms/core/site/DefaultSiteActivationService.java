@@ -35,10 +35,12 @@ import java.util.Set;
 import java.util.TreeSet;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.locks.ReentrantReadWriteLock;
+import lombok.extern.slf4j.Slf4j;
 import org.yaml.snakeyaml.LoaderOptions;
 import org.yaml.snakeyaml.Yaml;
 import org.yaml.snakeyaml.constructor.SafeConstructor;
 
+@Slf4j
 public final class DefaultSiteActivationService implements SiteActivationService {
 
 	private final Path file;
@@ -59,8 +61,19 @@ public final class DefaultSiteActivationService implements SiteActivationService
 		var options = new LoaderOptions();
 		options.setAllowDuplicateKeys(false);
 		Object config = new Yaml(new SafeConstructor(options)).load(Files.readString(file));
-		if (!(config instanceof Map<?, ?> map) || !(map.get("disabled") instanceof List<?> ids)
-				|| ids.stream().anyMatch(id -> !(id instanceof String value) || value.isBlank())) {
+		// An empty file, a missing key or "disabled:" without entries all mean: no disabled sites.
+		if (config == null) {
+			return Set.of();
+		}
+		if (!(config instanceof Map<?, ?> map)) {
+			throw new IOException("Invalid disabled site list in " + file);
+		}
+		Object value = map.get("disabled");
+		if (value == null) {
+			return Set.of();
+		}
+		if (!(value instanceof List<?> ids)
+				|| ids.stream().anyMatch(id -> !(id instanceof String text) || text.isBlank())) {
 			throw new IOException("Invalid disabled site list in " + file);
 		}
 		return Set.copyOf(ids.stream().map(String.class::cast).toList());
@@ -116,13 +129,23 @@ public final class DefaultSiteActivationService implements SiteActivationService
 				return;
 			}
 			persist(siteId, enabled);
+			publish(siteId, enabled);
+		} finally {
+			write.unlock();
+		}
+	}
+
+	// The new state is already persisted. A failing listener must not make the caller believe
+	// the change did not happen, so listener failures are only logged.
+	private void publish(String siteId, boolean enabled) {
+		try {
 			if (enabled) {
 				events.syncPublish(new HostEnabledEvent(siteId));
 			} else {
 				events.syncPublish(new HostDisabledEvent(siteId));
 			}
-		} finally {
-			write.unlock();
+		} catch (RuntimeException e) {
+			log.error("Listener failed for {} of site {}", enabled ? "enable" : "disable", siteId, e);
 		}
 	}
 

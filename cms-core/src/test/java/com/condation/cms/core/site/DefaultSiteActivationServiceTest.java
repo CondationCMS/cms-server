@@ -79,6 +79,25 @@ class DefaultSiteActivationServiceTest {
 	}
 
 	@Test
+	void treatsEmptyFileAndEmptyListAsNoDisabledSites() throws Exception {
+		var file = home.resolve("config/disabled-sites.yaml");
+		Files.createDirectories(file.getParent());
+		for (var content : new String[]{"", "disabled:", "disabled: []", "other: 1"}) {
+			Files.writeString(file, content);
+			assertThat(service().disabledSites()).as(content).isEmpty();
+		}
+	}
+
+	@Test
+	void keepsPersistedStateWhenListenerFails() throws Exception {
+		events.register(HostDisabledEvent.class, _ -> { throw new IllegalStateException("listener"); });
+		var sites = service();
+		sites.disable("demo");
+		assertThat(sites.isEnabled("demo")).isFalse();
+		assertThat(service().disabledSites()).containsExactly("demo");
+	}
+
+	@Test
 	void waitsForRunningCheckoutAndLeavesOtherSitesIndependent() throws Exception {
 		var sites = service();
 		var running = new CountDownLatch(1);

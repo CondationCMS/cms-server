@@ -171,6 +171,9 @@ On a running server, `host list` shows the site ID, state and source
 clone repositories. The first enable waits for the checkout, checks the
 site ID, themes, modules and hostname/context path, then starts the site.
 Repeating the command leaves a running host and its jobs unchanged.
+The CLI waits up to 30 minutes for the server reply; use
+`./server.sh host --timeout <seconds> enable <site-id>` to change this (`0` = no limit).
+If the wait times out, the server may still finish; check with `host status`.
 With the server stopped, the CLI only manages local activation state.
 
 Set `site: <site-id>` on each associated repository in `config/git.yaml`.

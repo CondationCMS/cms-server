@@ -32,6 +32,7 @@ import com.condation.cms.core.utils.SiteUtil;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -64,9 +65,22 @@ final class SiteRegistration {
 	}
 
 	private static SiteUtil.Site findSite(String id) throws IOException {
-		var matches = SiteUtil.sitesStream().filter(site -> id.equals(site.id())).toList();
+		var matches = new ArrayList<SiteUtil.Site>();
+		var unreadable = new ArrayList<String>();
+		// Read each folder separately so a broken unrelated site does not block this one.
+		for (var path : SiteUtil.sitePaths()) {
+			try {
+				var site = SiteUtil.readSite(path);
+				if (id.equals(site.id())) {
+					matches.add(site);
+				}
+			} catch (IOException | RuntimeException e) {
+				unreadable.add(String.valueOf(path.getFileName()));
+			}
+		}
 		if (matches.isEmpty()) {
-			throw new IOException("Unknown site: " + id);
+			throw new IOException(unreadable.isEmpty() ? "Unknown site: " + id
+					: "Unknown site: " + id + " (unreadable site folders: " + String.join(", ", unreadable) + ")");
 		}
 		if (matches.size() != 1) {
 			throw new IOException("Duplicate site ID: " + id);

@@ -36,6 +36,7 @@ import com.condation.cms.ipc.IPCClient;
 import com.condation.cms.ipc.IPCResponse;
 import com.condation.cms.server.configs.ServerGlobalModule;
 import java.io.IOException;
+import java.time.Duration;
 import picocli.CommandLine;
 
 /**
@@ -56,6 +57,11 @@ public class HostCommands implements Runnable {
 
 	@CommandLine.Spec
 	private CommandLine.Model.CommandSpec commandSpec;
+
+	// enable_host runs provider checkout and site startup before the server replies.
+	@CommandLine.Option(names = "--timeout", defaultValue = "1800", scope = CommandLine.ScopeType.INHERIT,
+			description = "Seconds to wait for the server reply (0 = no limit, default: ${DEFAULT-VALUE})")
+	private long timeoutSeconds;
 
 	@Override
 	public void run() {
@@ -105,6 +111,6 @@ public class HostCommands implements Runnable {
 			}
 		}
 		var properties = new ExtendedServerProperties(ConfigurationFactory.serverConfiguration());
-		return new IPCClient(properties.ipc()).request(command);
+		return new IPCClient(properties.ipc(), Duration.ofSeconds(timeoutSeconds)).request(command);
 	}
 }

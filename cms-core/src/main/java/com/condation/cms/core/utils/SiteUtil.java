@@ -33,11 +33,13 @@ import com.condation.cms.api.utils.ServerUtil;
 import com.condation.cms.core.configuration.ConfigurationFactory;
 import com.condation.cms.core.configuration.properties.ExtendedSiteProperties;
 import java.util.stream.Stream;
+import lombok.extern.slf4j.Slf4j;
 
 /**
  *
  * @author thmar
  */
+@Slf4j
 public class SiteUtil {
 
 	private SiteUtil() {
@@ -66,7 +68,12 @@ public class SiteUtil {
 	public static Stream<Site> sitesStream() throws IOException {
 		var sites = new ArrayList<Site>();
 		for (var path : sitePaths()) {
-			sites.add(readSite(path));
+			// One broken site folder must not hide all other sites.
+			try {
+				sites.add(readSite(path));
+			} catch (IOException | RuntimeException e) {
+				log.error("Skipping unreadable site folder {}", path, e);
+			}
 		}
 		return sites.stream();
 	}

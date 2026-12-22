@@ -24,36 +24,40 @@ package com.condation.cms.ipc;
 
 
 import com.condation.cms.api.IPCProperties;
-import com.condation.cms.api.eventbus.Event;
 import java.io.IOException;
+import java.net.InetAddress;
 import java.net.ServerSocket;
-import java.util.function.Consumer;
-import lombok.RequiredArgsConstructor;
 
-/**
- *
- * @author t.marx
- */
-@RequiredArgsConstructor
-public class IPCServer extends Thread {
+public class IPCServer extends Thread implements AutoCloseable {
 
-	private final IPCProperties properties;
-	private final Consumer<Event> eventConsumer;
-	boolean listening = true;
-	
+	private final ServerSocket socket;
+	private final IPCProtocol protocol;
+
+	public IPCServer(IPCProperties properties, IPCProtocol protocol) throws IOException {
+		// Bind before publishing the PID, so a failed bind cannot leave an unreachable CLI.
+		socket = new ServerSocket(properties.port(), 50, InetAddress.getLoopbackAddress());
+		this.protocol = protocol;
+	}
+
+	int port() {
+		return socket.getLocalPort();
+	}
+
 	@Override
 	public void run() {
-
-		try (ServerSocket serverSocket = new ServerSocket(properties.port())) {
-			while (listening) {
-				new IPCServerThread(serverSocket.accept(), eventConsumer, properties).start();
+		try {
+			while (!socket.isClosed()) {
+				new IPCServerThread(socket.accept(), protocol).start();
 			}
 		} catch (IOException e) {
-			throw new RuntimeException(e);
+			if (!socket.isClosed()) {
+				throw new RuntimeException(e);
+			}
 		}
 	}
-	
-	public void stopListening () {
-		listening = false;
+
+	@Override
+	public void close() throws IOException {
+		socket.close();
 	}
 }

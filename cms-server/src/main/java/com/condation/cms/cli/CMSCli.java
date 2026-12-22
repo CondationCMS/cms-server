@@ -49,6 +49,9 @@ public class CMSCli {
 	}
 
 	public static void main(String... args) {
-		CMSCli.getCommandLine().execute(args);
+		int exitCode = CMSCli.getCommandLine().execute(args);
+		if (exitCode != 0) {
+			System.exit(exitCode);
+		}
 	}
 }

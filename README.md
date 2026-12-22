@@ -126,6 +126,62 @@ reloads pick up edits, additions and deletions in the active profile directories
 When a file fails to load during a reload, the server keeps its last valid values
 and logs the file path. On startup, the log lists the loaded site files in order.
 
+### Enable or disable a site
+
+Use the ID from the site's base configuration. The commands work while the
+server is running and while it is stopped.
+
+```bash
+./server.sh host list
+./server.sh host disable <site-id>
+./server.sh host status <site-id>
+./server.sh host enable <site-id>
+```
+
+The server stores disabled IDs in `config/disabled-sites.yaml`. New sites are
+enabled by default. Disabling a site on a running server stops its host: the
+handler is removed (requests for its hostnames get 404), and its modules, file
+watchers, index, scheduled jobs and services are released. Disabled sites are not
+started at boot. `host enable` registers the site again. IPC listens on loopback only.
+
+### Add a site without restarting the server
+
+Place the site in `hosts/<folder>/` with a `site.toml` or `site.yaml` that
+declares its ID. Alternatively, with the matching
+[Git server module](https://github.com/CondationCMS/git-server-module) active,
+add a repository to `config/git.yaml`. No manual clone is required.
+
+```yaml
+repos:
+  - name: example-content
+    site: example
+    uri: https://example.org/example.git
+    folder: hosts/example
+    branch: main
+    cron: '0 */5 * * * ?'
+```
+
+```bash
+./server.sh host list
+./server.sh host enable example
+./server.sh host status example
+```
+
+On a running server, `host list` shows the site ID, state and source
+(`local` or `git`). A new site appears as `unregistered`. Listing does not
+clone repositories. The first enable waits for the checkout, checks the
+site ID, themes, modules and hostname/context path, then starts the site.
+Repeating the command leaves a running host and its jobs unchanged.
+The CLI waits up to 30 minutes for the server reply; use
+`./server.sh host --timeout <seconds> enable <site-id>` to change this (`0` = no limit).
+If the wait times out, the server may still finish; check with `host status`.
+With the server stopped, the CLI only manages local activation state.
+
+Set `site: <site-id>` on each associated repository in `config/git.yaml`.
+Disabling a site waits for running checkouts and blocks clones, scheduled updates
+and manual checkouts. Enabling it online starts an asynchronous update.
+Repositories without a site mapping continue to run independently.
+
 ### Rebuild a site's metadata indexes
 
 With the server running, rebuild the content and collection metadata indexes

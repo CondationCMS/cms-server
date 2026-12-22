@@ -31,7 +31,9 @@ import com.condation.cms.api.injector.Injector;
 import com.condation.cms.api.messaging.Messaging;
 import com.condation.cms.api.module.ServerModuleContext;
 import com.condation.cms.api.scheduler.CronJobScheduler;
+import com.condation.cms.api.site.SiteActivationService;
 import com.condation.cms.api.site.SiteService;
+import com.condation.cms.core.site.DefaultSiteActivationService;
 import com.condation.cms.api.utils.ServerUtil;
 import com.condation.cms.auth.services.UserService;
 import com.condation.cms.core.configuration.ConfigurationFactory;
@@ -82,6 +84,9 @@ public class ServerGlobalModule implements com.condation.cms.api.injector.Module
         injector.register(ServerProperties.class, _ -> provide(this::serverProperties));
         injector.register(Engine.class, _ -> provide(this::engine)).singleton();
         injector.register(UserService.class, _ -> userService()).singleton();
+        injector.register(SiteActivationService.class, i -> provide(() -> new DefaultSiteActivationService(
+                ServerUtil.getPath("config/disabled-sites.yaml"),
+                i.getInstance(Constants.DiScopes.SERVER, EventBus.class)))).singleton();
         injector.register(SiteService.class, _ -> siteService()).singleton();
         injector.register(Constants.DiScopes.SERVER, HookSystem.class, _ -> hookSystem()).singleton();
         injector.register(ServerModuleContext.class,

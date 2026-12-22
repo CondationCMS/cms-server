@@ -24,6 +24,8 @@ import com.condation.cms.Startup;
 import com.condation.cms.api.Constants;
 import com.condation.cms.api.utils.ServerUtil;
 import java.io.IOException;
+import java.nio.channels.FileChannel;
+import java.nio.file.StandardOpenOption;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
@@ -46,6 +48,21 @@ public class CLIServerUtils {
 	private static final String PID_PROPERTY = "pid";
 	private static final String STARTED_AT_PROPERTY = "startedAt";
 	private static DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss").withZone(ZoneOffset.UTC);
+
+	/** Serializes server startup through PID publication with offline host commands. */
+	public static FileChannel lockStartup() throws IOException {
+		var channel = FileChannel.open(ServerUtil.getPath(Constants.PID_FILE + ".lock"),
+				StandardOpenOption.CREATE, StandardOpenOption.WRITE);
+		try {
+			if (channel.tryLock() == null) {
+				throw new IOException("Server is starting or an offline command is running");
+			}
+			return channel;
+		} catch (IOException | RuntimeException e) {
+			channel.close();
+			throw e;
+		}
+	}
 
 	public static Optional<ProcessHandle> getCMSProcess() throws IOException {
 		var pidFile = ServerUtil.getPath(Constants.PID_FILE);

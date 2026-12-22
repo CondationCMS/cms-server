@@ -20,35 +20,27 @@ package com.condation.cms.server;
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  * #L%
  */
-import com.condation.cms.server.host.VHost;
+import com.condation.cms.server.host.VHostManager;
+import com.condation.cms.api.extensions.server.SiteProvisioningExtensionPoint;
 import com.condation.cms.api.Constants;
 import com.condation.cms.api.ServerProperties;
 import com.condation.cms.api.eventbus.Event;
 import com.condation.cms.api.eventbus.EventBus;
-import com.condation.cms.api.eventbus.events.lifecycle.HostReadyEvent;
 import com.condation.cms.api.eventbus.events.lifecycle.ReIndexHostEvent;
 import com.condation.cms.api.eventbus.events.lifecycle.ReloadHostEvent;
-import com.condation.cms.api.eventbus.events.lifecycle.ServerReadyEvent;
 import com.condation.cms.api.eventbus.events.lifecycle.ServerShutdownInitiated;
 import com.condation.cms.api.extensions.server.ServerHookSystemRegisterExtensionPoint;
 import com.condation.cms.api.extensions.server.ServerLifecycleExtensionPoint;
 import com.condation.cms.api.hooks.HookSystem;
-import com.condation.cms.api.module.ServerModuleContext;
-import com.condation.cms.api.site.Site;
-import com.condation.cms.api.site.SiteService;
-import com.condation.cms.api.utils.ServerUtil;
 import com.condation.cms.core.configuration.ConfigurationFactory;
-import com.condation.cms.core.utils.SiteUtil;
-import com.condation.cms.core.eventbus.DefaultEventBus;
+import com.condation.cms.api.site.SiteActivationService;
 import com.condation.cms.core.utils.MdcScope;
 import com.condation.modules.api.ModuleManager;
 import com.condation.cms.api.injector.Injector;
 import io.micrometer.core.instrument.MeterRegistry;
 import java.io.IOException;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.Executors;
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.eclipse.jetty.compression.server.CompressionConfig;
 import org.eclipse.jetty.compression.server.CompressionHandler;
@@ -72,17 +64,25 @@ import org.quartz.SchedulerException;
  *
  * @author t.marx
  */
-@RequiredArgsConstructor
 @Slf4j
 public class JettyServer implements AutoCloseable {
 
 	private final Injector globalInjector;
 	private Server server;
 
-	private final EventBus serverEventBus = new DefaultEventBus();
+	private final EventBus serverEventBus;
 
-	List<VHost> vhosts = new ArrayList<>();
-	ContextHandlerCollection handlerCollection = new ContextHandlerCollection();
+	public JettyServer(Injector globalInjector) {
+		this.globalInjector = globalInjector;
+		serverEventBus = globalInjector.getInstance(Constants.DiScopes.SERVER, EventBus.class);
+	}
+
+	private VHostManager hostManager;
+	private final ContextHandlerCollection handlerCollection = new ContextHandlerCollection(true);
+
+	public VHostManager hostManager() {
+		return hostManager;
+	}
 
 	public void fireServerEvent(Event event) {
 		serverEventBus.publish(event);
@@ -90,7 +90,7 @@ public class JettyServer implements AutoCloseable {
 
 	public void reloadVHost(String vhost) {
 		log.debug("try reloading " + vhost);
-		vhosts.stream()
+		hostManager.hosts().stream()
 				.filter(host -> host.id().equals(vhost))
 				.forEach(host -> {
 					MdcScope.forSite(host.id()).run(() -> {
@@ -105,7 +105,7 @@ public class JettyServer implements AutoCloseable {
 
 	public void reindexVHost(String vhost) {
 		log.info("reindexing host {}", vhost);
-		vhosts.stream()
+		hostManager.hosts().stream()
 				.filter(host -> host.id().equals(vhost))
 				.forEach(host -> MdcScope.forSite(host.id()).run(host::reindex));
 	}
@@ -118,41 +118,19 @@ public class JettyServer implements AutoCloseable {
 		var properties = globalInjector.getInstance(ServerProperties.class);
 		var siteContext = ConfigurationFactory.siteConfigurationContext();
         
-        initServerModules();
+		// Read persisted state before any server module starts a checkout.
+		globalInjector.getInstance(SiteActivationService.class);
+		initServerModules();
 
         QueuedThreadPool threadPool = new QueuedThreadPool();
         threadPool.setName("cms-request-worker");
         threadPool.setVirtualThreadsExecutor(Executors.newVirtualThreadPerTaskExecutor());
         server = new Server(threadPool);
 
-		SiteUtil.sitesStream().forEach((site) -> {
-			MdcScope.forSite(site.id()).run(() -> {
-				try {
-					var host = new VHost(site.id(), site.basePath(), ServerUtil.getPath(Constants.Folders.MODULES),
-							globalInjector, server, siteContext);
-					log.debug("warmup host {}", site.id());
-					host.startUpWarmup();
-					log.debug("init host {}", site.id());
-					host.init();
-					vhosts.add(host);
-					globalInjector.getInstance(SiteService.class).add(new Site(host.getInjector()));
-				} catch (IOException ex) {
-					log.error(null, ex);
-				}
-			});
-		});
-
-		vhosts.forEach(host -> {
-			MdcScope.forSite(host.id()).run(() -> {
-				try {
-					log.info("add virtual host : " + host.hostnames());
-					var httpHandler = host.buildHttpHandler();
-					handlerCollection.addHandler(httpHandler);
-				} catch (Exception e) {
-					log.error("", e);
-				}
-			});
-		});
+		var modules = globalInjector.getInstance(Constants.DiScopes.SERVER, ModuleManager.class);
+		hostManager = new VHostManager(globalInjector, server, handlerCollection, siteContext,
+				List.copyOf(modules.extensions(SiteProvisioningExtensionPoint.class)));
+		hostManager.initialize();
 
 		serverEventBus.register(ServerShutdownInitiated.class, (event) -> {
 			System.exit(0);
@@ -172,7 +150,7 @@ public class JettyServer implements AutoCloseable {
 			var moduleManager = globalInjector.getInstance(Constants.DiScopes.SERVER, ModuleManager.class);
 			moduleManager.extensions(ServerLifecycleExtensionPoint.class).forEach(ServerLifecycleExtensionPoint::stopped);
 
-			vhosts.forEach(host -> {
+			hostManager.hosts().forEach(host -> {
 				MdcScope.forSite(host.id()).run(() -> {
 					try {
 						log.debug("shutting down vhost : " + host.hostnames());
@@ -237,10 +215,7 @@ public class JettyServer implements AutoCloseable {
 		try {
 			server.start();
 
-			vhosts.forEach(host -> {
-				host.getInjector().getInstance(EventBus.class).publish(new HostReadyEvent(host.id()));
-				host.getInjector().getInstance(EventBus.class).publish(new ServerReadyEvent());
-			});
+			hostManager.ready();
 			System.out.println("cms startup successfully");
 		} catch (Exception ex) {
 			log.error(null, ex);
@@ -261,7 +236,6 @@ public class JettyServer implements AutoCloseable {
 						log.error(null, ex);
 					}
 				});
-		var context = globalInjector.getInstance(ServerModuleContext.class);
 
 		var hookSystem = globalInjector.getInstance("server", HookSystem.class);
 		moduleManager.extensions(ServerHookSystemRegisterExtensionPoint.class).forEach(extensionPoint -> {

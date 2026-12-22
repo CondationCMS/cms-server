@@ -54,6 +54,8 @@ import com.condation.cms.api.module.SiteModuleContext;
 import com.condation.cms.api.template.TemplateEngine;
 import com.condation.cms.api.theme.Theme;
 import com.condation.cms.core.utils.SiteUtil;
+import com.condation.cms.core.scheduler.SiteCronJobScheduler;
+import com.condation.cms.core.serivce.ServiceRegistry;
 import com.condation.cms.core.configuration.ConfigManagement;
 import com.condation.cms.core.configuration.SiteConfigurationContext;
 import com.condation.cms.core.injector.DefaultInjector;
@@ -74,6 +76,8 @@ import com.condation.cms.server.filter.InitRequestContextFilter;
 import com.condation.cms.server.filter.PooledRequestContextFilter;
 import com.condation.cms.server.filter.RequestLoggingFilter;
 import com.condation.cms.server.filter.PreviewFilter;
+import com.condation.cms.api.site.SiteActivationService;
+import com.condation.cms.server.filter.SiteActivationHandler;
 import com.condation.cms.server.handler.StaticFileHandler;
 import com.condation.cms.server.handler.auth.JettyAuthenticationHandler;
 import com.condation.cms.server.handler.content.JettyCollectionHandler;
@@ -90,6 +94,8 @@ import com.condation.cms.server.realtime.RealtimeEndpointScanner;
 import com.condation.modules.api.ModuleManager;
 import java.nio.file.Files;
 import java.util.ArrayList;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.Supplier;
 
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
@@ -117,6 +123,9 @@ public class VHost {
 
     private final Configuration configuration = new Configuration();
 
+    private final AtomicBoolean released = new AtomicBoolean();
+    private volatile boolean constructed;
+
     List<String> requiredDirs = List.of("content", "assets", "public");
 
     public VHost(final String siteId, final Path hostBase, Path modulesPath, Injector globalInjector, Server server) {
@@ -131,26 +140,73 @@ public class VHost {
 
         this.injector = DefaultInjector.create(globalInjector, new SiteGlobalModule(),
                 new SiteModule(siteId, hostBase, this.configuration, siteContext),
-                new SiteModulesModule(modulesPath),
+                siteModulesModule(modulesPath),
                 new SiteHandlerModule(),
                 new ThemeModule());
 
-        // start configuration managment
-        injector.getInstance(ConfigManagement.class).initConfiguration(configuration);
-        // run site initializer
-        injector.getInstance(SiteConfigInitializer.class).init();
+        try {
+            injector.getInstance(ConfigManagement.class).initConfiguration(configuration);
+            injector.getInstance(SiteConfigInitializer.class).init();
+        } catch (RuntimeException e) {
+            release();
+            throw e;
+        }
+        constructed = true;
+    }
+
+    /** Called from the constructor; must not depend on subclass state. */
+    protected SiteModulesModule siteModulesModule(Path modulesPath) {
+        return new SiteModulesModule(modulesPath);
+    }
+
+    Path basePath() {
+        return hostBase;
     }
 
     public String id() {
         return injector.getInstance(Configuration.class).get(SiteConfiguration.class).siteProperties().id();
     }
 
+    /**
+     * Stops the host and releases everything it holds: modules, FileDB (index, watchers,
+     * executors), scheduled jobs and registered services. Safe to call more than once.
+     */
     public void shutdown() {
+        if (released.get()) {
+            return;
+        }
+        if (constructed) {
+            run("publish stop event", () -> injector.getInstance(EventBus.class)
+                    .syncPublish(new HostStoppedEvent(siteId)));
+        }
+        release();
+    }
+
+    // Each step runs on its own so one failure cannot keep the remaining resources open.
+    // Modules go first: they may still use the FileDB while deactivating.
+    private void release() {
+        if (released.getAndSet(true)) {
+            return;
+        }
+        close("modules", () -> injector.getInstance(ModuleManager.class));
+        close("FileDB", () -> injector.getInstance(FileDB.class));
+        run("remove jobs", () -> injector.getInstance(SiteCronJobScheduler.class).unscheduleAll());
+        ServiceRegistry.getInstance().removeSite(siteId);
+    }
+
+    private void run(String step, Runnable action) {
         try {
-            injector.getInstance(EventBus.class).syncPublish(new HostStoppedEvent(id()));
-            injector.getInstance(FileDB.class).close();
-        } catch (Exception ex) {
-            log.error("", ex);
+            action.run();
+        } catch (RuntimeException e) {
+            log.error("Failed to {} for {}", step, siteId, e);
+        }
+    }
+
+    private void close(String resource, Supplier<? extends AutoCloseable> lookup) {
+        try {
+            lookup.get().close();
+        } catch (Exception e) {
+            log.error("Failed to close {} for {}", resource, siteId, e);
         }
     }
 
@@ -210,17 +266,22 @@ public class VHost {
 
         var moduleManager = injector.getInstance(ModuleManager.class);
         moduleManager.initModules();
-        List<String> activeModules = getActiveModules();
-        activeModules.stream()
-                .filter(module_id -> moduleManager.getModuleIds().contains(module_id))
-                .forEach(module_id -> {
-                    try {
-                        log.debug("activate module {}", module_id);
-                        moduleManager.activateModule(module_id);
-                    } catch (IOException ex) {
-                        log.error(null, ex);
-                    }
-                });
+        for (String moduleId : getActiveModules().stream().distinct().toList()) {
+            if (!moduleManager.getModuleIds().contains(moduleId)) {
+                if (server.isStarted()) {
+                    throw new IOException("Missing module: " + moduleId);
+                }
+                continue;
+            }
+            try {
+                moduleManager.activateModule(moduleId);
+            } catch (IOException ex) {
+                if (server.isStarted()) {
+                    throw new IOException("Cannot activate module: " + moduleId, ex);
+                }
+                log.error("Cannot activate module {}", moduleId, ex);
+            }
+        }
 
         injector.getInstance(EventBus.class).register(InvalidateContentCacheEvent.class, (EventListener<InvalidateContentCacheEvent>) (InvalidateContentCacheEvent event) -> {
             log.debug("invalidate content cache");
@@ -341,7 +402,9 @@ public class VHost {
                         injector.getInstance(InitRequestContextFilter.class),
                         webSocketUpgradeHandler),
                 injector);
-        defaultContextHandler.setHandler(new Handler.Sequence(webSocketPipeline, pathMappingsHandler));
+        var activation = injector.getInstance(SiteActivationService.class);
+        defaultContextHandler.setHandler(new SiteActivationHandler(
+                new Handler.Sequence(webSocketPipeline, pathMappingsHandler), siteId, activation));
         defaultContextHandler.setVirtualHosts(injector.getInstance(SiteProperties.class).hostnames());
 
         ContextHandlerCollection contextCollection = new ContextHandlerCollection(
@@ -349,7 +412,7 @@ public class VHost {
         );
 
         if (!injector.getInstance(Theme.class).empty()) {
-            var themeContextHandler = themeContextHandler();
+            var themeContextHandler = themeContextHandler(activation);
             themeContextHandler.setVirtualHosts(injector.getInstance(SiteProperties.class).hostnames());
             contextCollection.addHandler(themeContextHandler);
         }
@@ -403,7 +466,7 @@ public class VHost {
         return contextPath + path;
     }
 
-    private ContextHandler themeContextHandler() {
+    private ContextHandler themeContextHandler(SiteActivationService activation) {
         final MediaManager themeAssetsMediaManager = this.injector.getInstance(ThemeMediaManager.class);
         injector.getInstance(EventBus.class).register(ConfigurationReloadEvent.class, themeAssetsMediaManager);
         JettyMediaHandler mediaHandler = this.injector.getInstance("theme.media", JettyMediaHandler.class);
@@ -419,7 +482,8 @@ public class VHost {
                 instrument("theme-media", mediaHandler)
         );
 
-        return new ContextHandler(pathMappingsHandler, appendContextIfNeeded("/theme"));
+        return new ContextHandler(new SiteActivationHandler(pathMappingsHandler, siteId, activation),
+                appendContextIfNeeded("/theme"));
     }
 
     private Handler instrument(String pipeline, Handler handler) {

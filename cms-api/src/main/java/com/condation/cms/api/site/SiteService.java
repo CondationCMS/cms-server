@@ -30,6 +30,8 @@ import java.util.stream.Stream;
  */
 public interface SiteService {
 	void add (Site site);
+
+	void remove (Site site);
 	
 	Stream<Site> sites ();
 

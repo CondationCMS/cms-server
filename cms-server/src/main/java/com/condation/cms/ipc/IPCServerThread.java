@@ -23,48 +23,38 @@ package com.condation.cms.ipc;
 
 
 
-import com.condation.cms.api.IPCProperties;
-import com.condation.cms.api.eventbus.Event;
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.io.PrintWriter;
 import java.net.Socket;
-import java.util.function.Consumer;
+import java.nio.charset.StandardCharsets;
 import lombok.extern.slf4j.Slf4j;
 
-/**
- *
- * @author t.marx
- */
 @Slf4j
 public class IPCServerThread extends Thread {
 
-	private Socket socket = null;
-	private Consumer<Event> eventConsumer;
-	private IPCProtocol protocol;
+	private final Socket socket;
+	private final IPCProtocol protocol;
 
-	public IPCServerThread(Socket socket, Consumer<Event> eventConsumer, IPCProperties properties) {
+	public IPCServerThread(Socket socket, IPCProtocol protocol) {
 		super("IPCServerThread");
 		this.socket = socket;
-		this.eventConsumer = eventConsumer;
-		protocol = new IPCProtocol(eventConsumer, properties);
+		this.protocol = protocol;
 	}
 
+	@Override
 	public void run() {
-
-		try (
-				PrintWriter out = new PrintWriter(socket.getOutputStream(), true); BufferedReader in = new BufferedReader(
-						new InputStreamReader(
-								socket.getInputStream()));) {
-			String inputLine = in.readLine(); 
-			
-			protocol.processInput(inputLine.trim());
-			
-			
-			socket.close();
+		try (socket;
+				var out = new PrintWriter(socket.getOutputStream(), true, StandardCharsets.UTF_8);
+				var in = new BufferedReader(new InputStreamReader(socket.getInputStream(), StandardCharsets.UTF_8))) {
+			socket.setSoTimeout(10000);
+			String line = in.readLine();
+			if (line != null) {
+				out.println(IPCCommands.GSON.toJson(protocol.processInput(line)));
+			}
 		} catch (IOException e) {
-			log.error("", e);
+			log.error("IPC connection failed", e);
 		}
 	}
 }

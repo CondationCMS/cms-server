@@ -31,7 +31,7 @@ import com.google.common.collect.Multimap;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import java.nio.file.Path;
-import java.util.HashMap;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.Map;
 
 /**
@@ -57,7 +57,7 @@ public class DefaultMessaging implements Messaging {
 	public DefaultMessaging (final String siteId) {
 		this.siteId = siteId;
 		listeners = ArrayListMultimap.create();
-		topics = new HashMap<>();
+		topics = new ConcurrentHashMap<>();
 	}
 
 	@Override

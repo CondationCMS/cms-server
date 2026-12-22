@@ -59,7 +59,7 @@ public class AbstractCronJobScheduler {
 		this(scheduler, context, siteProperties::id);
 	}
 	
-	protected void schedule(
+	protected JobKey schedule(
 			String cronExpression, 
 			String name, 
 			CronJob job, 
@@ -84,6 +84,7 @@ public class AbstractCronJobScheduler {
 		
 		try {
 			scheduler.scheduleJob(jobDetail, trigger);
+			return jobDetail.getKey();
 		} catch (SchedulerException ex) {
 			log.error(null, ex);
 			throw new RuntimeException(ex);

@@ -34,9 +34,9 @@ public interface Topic {
 	/**
 	 * Subscribe to a topic.
 	 * 
-	 * @param <RT>
-	 * @param listener
-	 * @param dataType 
+	 * @param <T> message type
+	 * @param listener receives messages on this topic
+	 * @param dataType class used to deserialize messages
 	 */
 	<T> void subscribe(Listener<T> listener, Class<T> dataType);
 

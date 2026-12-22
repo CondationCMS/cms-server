@@ -74,7 +74,7 @@ public class ServerCronJobScheduler implements CronJobScheduler {
 	@Override
 	public boolean exists(String name) {
 		try {
-			return scheduler.checkExists(JobKey.jobKey(name));
+			return scheduler.checkExists(JobKey.jobKey("server-" + name));
 		} catch (SchedulerException ex) {
 			log.error("", ex);
 			throw new RuntimeException(ex);
@@ -84,7 +84,7 @@ public class ServerCronJobScheduler implements CronJobScheduler {
 	@Override
 	public void remove(String name) {
 		try {
-			scheduler.deleteJob(JobKey.jobKey(name));
+			scheduler.deleteJob(JobKey.jobKey("server-" + name));
 		} catch (SchedulerException ex) {
 			log.error("", ex);
 			throw new RuntimeException(ex);

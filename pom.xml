@@ -314,7 +314,7 @@
 			<dependency>
 				<groupId>io.micrometer</groupId>
 				<artifactId>micrometer-registry-jmx</artifactId>
-				<version>1.18.0</version>
+				<version>1.18.1</version>
 			</dependency>
 
 			<!-- https://mvnrepository.com/artifact/org.assertj/assertj-core -->
@@ -346,7 +346,7 @@
 			<dependency>
 				<groupId>org.awaitility</groupId>
 				<artifactId>awaitility</artifactId>
-				<version>4.4.0</version>
+				<version>4.4.1</version>
 			</dependency>
 			<dependency>
 				<groupId>info.picocli</groupId>
@@ -356,7 +356,7 @@
 			<dependency>
 				<groupId>org.semver4j</groupId>
 				<artifactId>semver4j</artifactId>
-				<version>6.1.0</version>
+				<version>6.2.0</version>
 			</dependency>
 			<dependency>
 				<groupId>com.github.noconnor</groupId>

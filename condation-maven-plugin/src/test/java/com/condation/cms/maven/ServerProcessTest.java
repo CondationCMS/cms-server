@@ -44,16 +44,11 @@ class ServerProcessTest {
     private Process started;
 
     @AfterEach
-    void cleanup() throws Exception {
+    void cleanup() throws InterruptedException {
         if (started != null) {
-            started.destroyForcibly();
-        }
-        if (Files.exists(home.resolve("cms.pid"))) {
-            var props = new java.util.Properties();
-            try (var in = Files.newBufferedReader(home.resolve("cms.pid"))) {
-                props.load(in);
-            }
-            ProcessHandle.of(Long.parseLong(props.getProperty("pid"))).ifPresent(ProcessHandle::destroyForcibly);
+            // Wait for the process to release server.out before JUnit deletes the temp directory.
+            ServerProcess.terminate(started);
+            assertThat(started.isAlive()).as("FakeServer still running after cleanup").isFalse();
         }
     }
 

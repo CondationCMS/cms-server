@@ -5,7 +5,7 @@
     <parent>
         <groupId>com.condation.cms.modules</groupId>
         <artifactId>api-module-parent</artifactId>
-        <version>9.0.0</version>
+        <version>9.0.1</version>
     </parent>
     <artifactId>api-module-api</artifactId>
     <packaging>jar</packaging>

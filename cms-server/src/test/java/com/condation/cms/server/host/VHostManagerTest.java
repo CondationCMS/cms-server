@@ -181,16 +181,28 @@ class VHostManagerTest {
 
 	@Test
 	void missingFolderOfRunningHostDoesNotBlockOtherSites() throws Exception {
-		var manager = manager();
+		// Windows can lock the running host's directory. Report a missing path only for conflict checks.
+		var manager = manager((site, injector, server, context) -> {
+			if (!"demo".equals(site.id())) {
+				return VHostManager.HostFactory.DEFAULT.create(site, injector, server, context);
+			}
+			return new VHost(site.id(), site.basePath(), ServerUtil.getPath(Constants.Folders.MODULES),
+					injector, server, context) {
+				@Override
+				Path basePath() {
+					return home.resolve("missing");
+				}
+			};
+		});
 		manager.initialize();
 		server.start();
-		var demo = site("folder", "demo");
+		site("folder", "demo");
 		manager.enable("demo");
-		Files.move(demo, home.resolve("moved"));
 
 		site("other", "other");
 		manager.enable("other");
 
+		assertThat(manager.registered("demo")).isTrue();
 		assertThat(manager.registered("other")).isTrue();
 	}
 }

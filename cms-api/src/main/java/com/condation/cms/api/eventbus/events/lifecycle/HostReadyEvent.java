@@ -1,5 +1,7 @@
 package com.condation.cms.api.eventbus.events.lifecycle;
 
+import com.condation.elements.events.api.Event;
+
 /*-
  * #%L
  * CMS Api
@@ -21,7 +23,6 @@ package com.condation.cms.api.eventbus.events.lifecycle;
  * #L%
  */
 
-import com.condation.cms.api.eventbus.Event;
 
 /**
  *

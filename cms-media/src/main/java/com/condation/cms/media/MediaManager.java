@@ -22,9 +22,7 @@ package com.condation.cms.media;
  */
 import com.condation.cms.api.configuration.Configuration;
 import com.condation.cms.api.configuration.configs.MediaConfiguration;
-import com.condation.cms.api.eventbus.EventListener;
 import com.condation.cms.api.eventbus.events.ConfigurationReloadEvent;
-import com.condation.cms.api.eventbus.events.InvalidateMediaCache;
 import com.condation.cms.api.media.MediaFormat;
 import com.condation.cms.api.media.MediaUtils;
 import com.condation.cms.api.media.meta.Meta;
@@ -32,6 +30,7 @@ import com.condation.cms.api.theme.Theme;
 import com.condation.cms.api.utils.FileUtils;
 import com.condation.cms.api.utils.PathUtil;
 import com.condation.cms.media.processor.ImageProcessorFactory;
+import com.condation.elements.events.api.EventListener;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;

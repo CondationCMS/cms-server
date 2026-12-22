@@ -21,7 +21,6 @@ package com.condation.cms.templates.module;
  * #L%
  */
 import com.condation.cms.api.Constants;
-import com.condation.cms.api.cache.CacheManager;
 import com.condation.cms.api.db.DB;
 import com.condation.cms.api.extensions.RegisterTemplateComponentExtensionPoint;
 import com.condation.cms.api.feature.features.InjectorFeature;
@@ -39,6 +38,7 @@ import com.condation.cms.templates.components.TemplateComponents;
 import com.condation.cms.templates.exceptions.TemplateNotFoundException;
 import com.condation.cms.templates.loaders.CompositeTemplateLoader;
 import com.condation.cms.templates.loaders.FileTemplateLoader;
+import com.condation.elements.cache.api.CacheManager;
 import com.condation.modules.api.ModuleManager;
 import com.google.common.base.Strings;
 import java.io.IOException;

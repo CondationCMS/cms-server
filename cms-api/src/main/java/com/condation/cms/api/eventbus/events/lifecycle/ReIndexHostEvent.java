@@ -21,7 +21,7 @@ package com.condation.cms.api.eventbus.events.lifecycle;
  * #L%
  */
 
-import com.condation.cms.api.eventbus.Event;
+import com.condation.elements.events.api.Event;
 
 public record ReIndexHostEvent(String host) implements Event {
 }

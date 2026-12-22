@@ -23,7 +23,6 @@ package com.condation.cms.core.configuration.configs;
 
 import com.condation.cms.api.db.taxonomy.Taxonomy;
 import com.condation.cms.api.db.taxonomy.Value;
-import com.condation.cms.api.eventbus.EventBus;
 import com.condation.cms.core.configuration.ConfigSource;
 import com.condation.cms.core.configuration.GSONProvider;
 import com.condation.cms.core.configuration.IConfiguration;
@@ -32,6 +31,7 @@ import com.condation.cms.core.configuration.reload.NoReload;
 import com.condation.cms.api.eventbus.events.ConfigurationReloadEvent;
 import com.condation.cms.core.configuration.source.TomlConfigSource;
 import com.condation.cms.core.configuration.source.YamlConfigSource;
+import com.condation.elements.events.api.EventBus;
 import com.google.gson.JsonSyntaxException;
 import java.io.IOException;
 import java.nio.file.Path;

@@ -21,14 +21,14 @@ package com.condation.cms.modules.ui.extensionpoints;
  * #L%
  */
 import com.condation.cms.api.Constants;
-import com.condation.cms.api.annotations.Action;
 import com.condation.cms.api.eventbus.events.InvalidateContentCacheEvent;
 import com.condation.cms.api.eventbus.events.InvalidateMediaCache;
 import com.condation.cms.api.eventbus.events.InvalidateTemplateCacheEvent;
 import com.condation.cms.api.extensions.HookSystemRegisterExtensionPoint;
 import com.condation.cms.api.feature.features.CacheManagerFeature;
 import com.condation.cms.api.feature.features.EventBusFeature;
-import com.condation.cms.api.hooks.ActionContext;
+import com.condation.elements.hooks.api.ActionContext;
+import com.condation.elements.hooks.api.annotations.Action;
 import com.condation.modules.api.annotation.Extension;
 
 

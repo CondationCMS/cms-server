@@ -22,11 +22,11 @@ package com.condation.cms.content.markdown.module;
  */
 
 import com.github.slugify.Slugify;
-import com.condation.cms.api.cache.ICache;
 import com.condation.cms.api.markdown.MarkdownRenderer;
 import com.condation.cms.content.markdown.CMSMarkdown;
 import com.condation.cms.content.markdown.CachedMarkdownRenderer;
 import com.condation.cms.content.markdown.Options;
+import com.condation.elements.cache.api.ICache;
 import java.io.IOException;
 import lombok.extern.slf4j.Slf4j;
 import org.jsoup.Jsoup;

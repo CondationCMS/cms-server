@@ -22,9 +22,9 @@ package com.condation.cms.templates;
  */
 
 import com.condation.cms.api.Constants;
-import com.condation.cms.api.cache.CacheManager;
-import com.condation.cms.api.cache.CacheProvider;
-import com.condation.cms.core.cache.LocalCacheProvider;
+import com.condation.elements.cache.LocalCacheProvider;
+import com.condation.elements.cache.api.CacheManager;
+import com.condation.elements.cache.api.CacheProvider;
 import java.time.Duration;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.TestInstance;

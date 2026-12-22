@@ -20,7 +20,6 @@ package com.condation.cms.core.configuration.configs;
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  * #L%
  */
-import com.condation.cms.api.eventbus.EventBus;
 import com.condation.cms.core.configuration.ConfigSource;
 import com.condation.cms.core.configuration.IConfiguration;
 import com.condation.cms.core.configuration.ReloadStrategy;
@@ -28,6 +27,7 @@ import com.condation.cms.core.configuration.reload.NoReload;
 import com.condation.cms.api.eventbus.events.ConfigurationReloadEvent;
 import com.condation.cms.api.media.MediaFormat;
 import com.condation.cms.api.media.MediaUtils;
+import com.condation.elements.events.api.EventBus;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;

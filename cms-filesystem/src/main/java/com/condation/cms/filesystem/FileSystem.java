@@ -26,7 +26,6 @@ import com.condation.cms.api.db.ContentNode;
 import com.condation.cms.api.db.ContentQuery;
 import com.condation.cms.api.db.DBFileSystem;
 import com.condation.cms.api.db.cms.ReadOnlyFile;
-import com.condation.cms.api.eventbus.EventBus;
 import com.condation.cms.api.eventbus.events.ContentChangedEvent;
 import com.condation.cms.api.eventbus.events.InvalidateContentCacheEvent;
 import com.condation.cms.api.eventbus.events.InvalidateTemplateCacheEvent;
@@ -34,9 +33,10 @@ import com.condation.cms.api.eventbus.events.ReIndexContentMetaDataEvent;
 import com.condation.cms.api.eventbus.events.TemplateChangedEvent;
 import com.condation.cms.api.exceptions.AccessNotAllowedException;
 import com.condation.cms.api.utils.PathUtil;
-import com.condation.cms.core.utils.MdcScope;
 import com.condation.cms.filesystem.metadata.PageMetaData;
 import com.condation.cms.filesystem.metadata.persistent.PersistentMetaData;
+import com.condation.elements.events.api.EventBus;
+import com.condation.elements.logging.MdcScope;
 import java.io.IOException;
 import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
@@ -67,404 +67,403 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 public class FileSystem implements ModuleFileSystem, DBFileSystem {
 
-	private static final Duration CONTENT_CHANGE_QUIET_PERIOD = Duration.ofMillis(200);
+    private static final Duration CONTENT_CHANGE_QUIET_PERIOD = Duration.ofMillis(200);
 
-	private final String siteId;
-	private final Path hostBaseDirectory;
-	private final EventBus eventBus;
-	final Function<Path, Map<String, Object>> contentParser;
-	private Map<String, ?> indexFields;
+    private final String siteId;
+    private final Path hostBaseDirectory;
+    private final EventBus eventBus;
+    final Function<Path, Map<String, Object>> contentParser;
+    private Map<String, ?> indexFields;
 
-	private MultiRootRecursiveWatcher fileWatcher;
-	private ContentChangeCoordinator contentChangeCoordinator;
-	private Path contentBase;
+    private MultiRootRecursiveWatcher fileWatcher;
+    private ContentChangeCoordinator contentChangeCoordinator;
+    private Path contentBase;
 
-	@Getter
-	private MetaData metaData;
+    @Getter
+    private MetaData metaData;
 
-	public FileSystem(
-			String siteId,
-			Path hostBaseDirectory,
-			EventBus eventBus,
-			Function<Path, Map<String, Object>> contentParser) {
-		this(siteId, hostBaseDirectory, eventBus, contentParser, Map.of());
-	}
+    public FileSystem(
+            String siteId,
+            Path hostBaseDirectory,
+            EventBus eventBus,
+            Function<Path, Map<String, Object>> contentParser) {
+        this(siteId, hostBaseDirectory, eventBus, contentParser, Map.of());
+    }
 
-	public FileSystem(
-			String siteId,
-			Path hostBaseDirectory,
-			EventBus eventBus,
-			Function<Path, Map<String, Object>> contentParser,
-			Map<String, ?> indexFields) {
-		this.siteId = siteId;
-		this.hostBaseDirectory = hostBaseDirectory;
-		this.eventBus = eventBus;
-		this.contentParser = contentParser;
-		this.indexFields = indexFields == null ? Map.of() : Map.copyOf(indexFields);
-	}
+    public FileSystem(
+            String siteId,
+            Path hostBaseDirectory,
+            EventBus eventBus,
+            Function<Path, Map<String, Object>> contentParser,
+            Map<String, ?> indexFields) {
+        this.siteId = siteId;
+        this.hostBaseDirectory = hostBaseDirectory;
+        this.eventBus = eventBus;
+        this.contentParser = contentParser;
+        this.indexFields = indexFields == null ? Map.of() : Map.copyOf(indexFields);
+    }
 
-	@Override
-	public Path hostBase() {
-		return hostBaseDirectory;
-	}
+    @Override
+    public Path hostBase() {
+        return hostBaseDirectory;
+    }
 
-	protected <T> ContentQuery<T> query(final BiFunction<ContentNode, Integer, T> nodeMapper) {
-		return metaData.query(nodeMapper);
-	}
+    protected <T> ContentQuery<T> query(final BiFunction<ContentNode, Integer, T> nodeMapper) {
+        return metaData.query(nodeMapper);
+    }
 
-	protected <T> ContentQuery<T> query(final String startURI, final BiFunction<ContentNode, Integer, T> nodeMapper) {
-		return metaData.query(startURI, nodeMapper);
-	}
+    protected <T> ContentQuery<T> query(final String startURI, final BiFunction<ContentNode, Integer, T> nodeMapper) {
+        return metaData.query(startURI, nodeMapper);
+    }
 
-	protected boolean isVisible(final String uri) {
-		var node = metaData.byPath(uri);
-		if (node.isEmpty()) {
-			return false;
-		}
-		var n = node.get();
-		return PageMetaData.isVisible(n);
-	}
+    protected boolean isVisible(final String uri) {
+        var node = metaData.byPath(uri);
+        if (node.isEmpty()) {
+            return false;
+        }
+        var n = node.get();
+        return PageMetaData.isVisible(n);
+    }
 
-	@Override
-	public Optional<Map<String, Object>> getMeta(final String uri) {
-		var node = metaData.byPath(uri);
-		if (node.isEmpty()) {
-			return Optional.empty();
-		}
-		var n = node.get();
-		return Optional.of(n.data());
-	}
+    @Override
+    public Optional<Map<String, Object>> getMeta(final String uri) {
+        var node = metaData.byPath(uri);
+        if (node.isEmpty()) {
+            return Optional.empty();
+        }
+        var n = node.get();
+        return Optional.of(n.data());
+    }
 
-	public void shutdown() {
-		if (fileWatcher != null) {
-			fileWatcher.stop();
-		}
-		if (contentChangeCoordinator != null) {
-			contentChangeCoordinator.close();
-		}
-		if (metaData != null) {
-			try {
-				metaData.close();
-			} catch (IOException ex) {
-				log.error("", ex);
-				throw new RuntimeException(ex);
-			}
-		}
-	}
+    public void shutdown() {
+        if (fileWatcher != null) {
+            fileWatcher.stop();
+        }
+        if (contentChangeCoordinator != null) {
+            contentChangeCoordinator.close();
+        }
+        if (metaData != null) {
+            try {
+                metaData.close();
+            } catch (IOException ex) {
+                log.error("", ex);
+                throw new RuntimeException(ex);
+            }
+        }
+    }
 
-	@Override
-	public Path resolve(String path) {
-		final Path resolved = hostBaseDirectory.resolve(path);
-		if (!PathUtil.isChild(hostBaseDirectory, resolved)) {
-			throw new AccessNotAllowedException("access outside host package not allowed");
-		}
-		return resolved;
-	}
+    @Override
+    public Path resolve(String path) {
+        final Path resolved = hostBaseDirectory.resolve(path);
+        if (!PathUtil.isChild(hostBaseDirectory, resolved)) {
+            throw new AccessNotAllowedException("access outside host package not allowed");
+        }
+        return resolved;
+    }
 
-	@Override
-	public String loadContent(final Path file) throws IOException {
-		return loadContent(file, StandardCharsets.UTF_8);
-	}
+    @Override
+    public String loadContent(final Path file) throws IOException {
+        return loadContent(file, StandardCharsets.UTF_8);
+    }
 
-	@Override
-	public List<String> loadLines(final Path file) throws IOException {
-		return loadLines(file, StandardCharsets.UTF_8);
-	}
+    @Override
+    public List<String> loadLines(final Path file) throws IOException {
+        return loadLines(file, StandardCharsets.UTF_8);
+    }
 
-	@Override
-	public String loadContent(final Path file, final Charset charset) throws IOException {
-		return Files.readString(file, charset);
-	}
+    @Override
+    public String loadContent(final Path file, final Charset charset) throws IOException {
+        return Files.readString(file, charset);
+    }
 
-	@Override
-	public List<String> loadLines(final Path file, final Charset charset) throws IOException {
-		return Files.readAllLines(file, charset);
-	}
+    @Override
+    public List<String> loadLines(final Path file, final Charset charset) throws IOException {
+        return Files.readAllLines(file, charset);
+    }
 
-	public List<ContentNode> listDirectories(final Path base, final String start) {
-		var startPath = base.resolve(start);
-		String folder = PathUtil.toRelativePath(startPath, contentBase);
+    public List<ContentNode> listDirectories(final Path base, final String start) {
+        var startPath = base.resolve(start);
+        String folder = PathUtil.toRelativePath(startPath, contentBase);
 
-		return listDirectories(folder);
-	}
+        return listDirectories(folder);
+    }
 
-	public List<ContentNode> listDirectories(final String folder) {
-		List<ContentNode> nodes = new ArrayList<>();
+    public List<ContentNode> listDirectories(final String folder) {
+        List<ContentNode> nodes = new ArrayList<>();
 
-		if ("".equals(folder)) {
-			metaData.getTree().values()
-					.stream()
-					.filter(node -> node.isDirectory())
-					.forEach((node) -> {
-						nodes.add(node);
-					});
-		} else if (folder.contains("/")) {
-			ContentNode node = null;
-			var parts = folder.split("\\/");
-			for (var part : parts) {
-				if (node == null) {
-					node = metaData.getTree().get(part);
-				} else {
-					node = node.children().get(part);
-				}
-			}
-			if (node != null) {
-				node.children().values()
-						.stream()
-						.filter(n -> n.isDirectory())
-						.forEach((n) -> {
-							nodes.add(n);
-						});
-			}
-		} else {
-			metaData.getTree().get(folder).children().values()
-					.stream()
-					.filter(node -> node.isDirectory())
-					.forEach((node) -> {
-						nodes.add(node);
-					});
-		}
+        if ("".equals(folder)) {
+            metaData.getTree().values()
+                    .stream()
+                    .filter(node -> node.isDirectory())
+                    .forEach((node) -> {
+                        nodes.add(node);
+                    });
+        } else if (folder.contains("/")) {
+            ContentNode node = null;
+            var parts = folder.split("\\/");
+            for (var part : parts) {
+                if (node == null) {
+                    node = metaData.getTree().get(part);
+                } else {
+                    node = node.children().get(part);
+                }
+            }
+            if (node != null) {
+                node.children().values()
+                        .stream()
+                        .filter(n -> n.isDirectory())
+                        .forEach((n) -> {
+                            nodes.add(n);
+                        });
+            }
+        } else {
+            metaData.getTree().get(folder).children().values()
+                    .stream()
+                    .filter(node -> node.isDirectory())
+                    .forEach((node) -> {
+                        nodes.add(node);
+                    });
+        }
 
-		return nodes;
-	}
+        return nodes;
+    }
 
-	public List<ContentNode> listContent(final Path base, final String start) {
-		var startPath = base.resolve(start);
-		String folder = PathUtil.toRelativePath(startPath, contentBase);
+    public List<ContentNode> listContent(final Path base, final String start) {
+        var startPath = base.resolve(start);
+        String folder = PathUtil.toRelativePath(startPath, contentBase);
 
-		return listContent(folder);
-	}
+        return listContent(folder);
+    }
 
-	public List<ContentNode> listContent(final String folder) {
-		if ("".equals(folder)) {
-			return metaData.listChildren("");
-		} else {
-			return metaData.listChildren(folder);
-		}
+    public List<ContentNode> listContent(final String folder) {
+        if ("".equals(folder)) {
+            return metaData.listChildren("");
+        } else {
+            return metaData.listChildren(folder);
+        }
 
-	}
+    }
 
-	public List<ContentNode> listSectionEntries(final Path contentFile) {
-		return listSectionEntries(PathUtil.toRelativeFile(contentFile, contentBase));
-	}
+    public List<ContentNode> listSectionEntries(final Path contentFile) {
+        return listSectionEntries(PathUtil.toRelativeFile(contentFile, contentBase));
+    }
 
-	public List<ContentNode> listSectionEntries(final String pagePath) {
-		return metaData.listSectionEntries(pagePath);
-	}
+    public List<ContentNode> listSectionEntries(final String pagePath) {
+        return metaData.listSectionEntries(pagePath);
+    }
 
-	private void addOrUpdateMetaData(Path file) {
-		try {
-			if (!Files.exists(file)) {
-				return;
-			}
-			if (!PathUtil.isContentFile(file)) {
-				return;
-			}
-			log.debug("update meta data for {}", file.toString());
-			Map<String, Object> fileMeta = contentParser.apply(file);
+    private void addOrUpdateMetaData(Path file) {
+        try {
+            if (!Files.exists(file)) {
+                return;
+            }
+            if (!PathUtil.isContentFile(file)) {
+                return;
+            }
+            log.debug("update meta data for {}", file.toString());
+            Map<String, Object> fileMeta = contentParser.apply(file);
 
-			var uri = PathUtil.toRelativeFile(file, contentBase);
+            var uri = PathUtil.toRelativeFile(file, contentBase);
 
-			var lastModified = LocalDate.ofInstant(Files.getLastModifiedTime(file).toInstant(), ZoneId.systemDefault());
+            var lastModified = LocalDate.ofInstant(Files.getLastModifiedTime(file).toInstant(), ZoneId.systemDefault());
 
-			metaData.addFile(uri, fileMeta, lastModified);
-		} catch (Exception e) {
-			log.error(null, e);
-		}
-	}
+            metaData.addFile(uri, fileMeta, lastModified);
+        } catch (Exception e) {
+            log.error(null, e);
+        }
+    }
 
+    public void init() throws IOException {
+        log.debug("init filesystem");
 
-	public void init() throws IOException {
-		log.debug("init filesystem");
+        this.metaData = new PersistentMetaData(this.hostBaseDirectory, indexFields);
 
-		this.metaData = new PersistentMetaData(this.hostBaseDirectory, indexFields);
+        this.metaData.open();
 
-		this.metaData.open();
+        this.contentBase = resolve("content/");
+        this.contentChangeCoordinator = new ContentChangeCoordinator(
+                CONTENT_CHANGE_QUIET_PERIOD, this::processContentChanges);
+        var templateBase = resolve("templates/");
+        log.debug("init filewatcher");
+        this.fileWatcher = new MultiRootRecursiveWatcher(siteId, List.of(contentBase, templateBase));
+        fileWatcher.getPublisher(contentBase).subscribe(new MultiRootRecursiveWatcher.AbstractFileEventSubscriber() {
+            @Override
+            public void onNext(FileEvent item) {
+                handleContentEvent(item);
 
-		this.contentBase = resolve("content/");
-		this.contentChangeCoordinator = new ContentChangeCoordinator(
-				CONTENT_CHANGE_QUIET_PERIOD, this::processContentChanges);
-		var templateBase = resolve("templates/");
-		log.debug("init filewatcher");
-		this.fileWatcher = new MultiRootRecursiveWatcher(siteId, List.of(contentBase, templateBase));
-		fileWatcher.getPublisher(contentBase).subscribe(new MultiRootRecursiveWatcher.AbstractFileEventSubscriber() {
-			@Override
-			public void onNext(FileEvent item) {
-				handleContentEvent(item);
+                this.subscription.request(1);
+            }
+        });
+        fileWatcher.getPublisher(templateBase).subscribe(new MultiRootRecursiveWatcher.AbstractFileEventSubscriber() {
+            @Override
+            public void onNext(FileEvent item) {
+                MdcScope.forSite(siteId).run(() -> {
+                    try {
+                        eventBus.publish(new TemplateChangedEvent(item.file().toPath()));
+                        eventBus.publish(new InvalidateTemplateCacheEvent());
+                    } catch (Exception e) {
+                        log.error("", e);
+                    }
+                });
 
-				this.subscription.request(1);
-			}
-		});
-		fileWatcher.getPublisher(templateBase).subscribe(new MultiRootRecursiveWatcher.AbstractFileEventSubscriber() {
-			@Override
-			public void onNext(FileEvent item) {
-				MdcScope.forSite(siteId).run(() -> {
-					try {
-						eventBus.publish(new TemplateChangedEvent(item.file().toPath()));
-						eventBus.publish(new InvalidateTemplateCacheEvent());
-					} catch (Exception e) {
-						log.error("", e);
-					}
-				});
+                this.subscription.request(1);
+            }
+        });
 
-				this.subscription.request(1);
-			}
-		});
+        reInitFolder(contentBase);
 
-		reInitFolder(contentBase);
+        fileWatcher.start();
 
-		fileWatcher.start();
+        eventBus.register(ReIndexContentMetaDataEvent.class, (event) -> {
+            if (event.uri() == null) {
+                contentChangeCoordinator.requestFullResync();
+            } else {
+                contentChangeCoordinator.submit(contentBase.resolve(event.uri()));
+            }
+        });
+    }
 
-		eventBus.register(ReIndexContentMetaDataEvent.class, (event) -> {
-			if (event.uri() == null) {
-				contentChangeCoordinator.requestFullResync();
-			} else {
-				contentChangeCoordinator.submit(contentBase.resolve(event.uri()));
-			}
-		});
-	}
+    void handleContentEvent(FileEvent event) {
+        if (event.type() == FileEvent.Type.OVERFLOW) {
+            contentChangeCoordinator.requestFullResync();
+        } else {
+            contentChangeCoordinator.submit(event.file().toPath());
+        }
+    }
 
-	void handleContentEvent(FileEvent event) {
-		if (event.type() == FileEvent.Type.OVERFLOW) {
-			contentChangeCoordinator.requestFullResync();
-		} else {
-			contentChangeCoordinator.submit(event.file().toPath());
-		}
-	}
+    @Override
+    public void flushContentChanges() {
+        contentChangeCoordinator.flushNow();
+    }
 
-	@Override
-	public void flushContentChanges() {
-		contentChangeCoordinator.flushNow();
-	}
+    public void reindex(Map<String, ?> indexFields) {
+        var fields = indexFields == null ? Map.<String, Object>of() : Map.copyOf(indexFields);
+        if (metaData instanceof PersistentMetaData persistentMetaData) {
+            persistentMetaData.configureIndexFields(fields);
+        }
+        this.indexFields = fields;
+        contentChangeCoordinator.requestFullResync();
+        contentChangeCoordinator.flushNow();
+    }
 
-	public void reindex(Map<String, ?> indexFields) {
-		var fields = indexFields == null ? Map.<String, Object>of() : Map.copyOf(indexFields);
-		if (metaData instanceof PersistentMetaData persistentMetaData) {
-			persistentMetaData.configureIndexFields(fields);
-		}
-		this.indexFields = fields;
-		contentChangeCoordinator.requestFullResync();
-		contentChangeCoordinator.flushNow();
-	}
+    private void processContentChanges(boolean fullResync, Set<Path> paths) {
+        MdcScope.forSite(siteId).run(() -> {
+            try {
+                if (fullResync) {
+                    swapMetaData();
+                    return;
+                }
 
-	private void processContentChanges(boolean fullResync, Set<Path> paths) {
-		MdcScope.forSite(siteId).run(() -> {
-			try {
-				if (fullResync) {
-					swapMetaData();
-					return;
-				}
+                var changedPaths = new LinkedHashSet<Path>();
+                for (var path : paths) {
+                    if (processContentPath(path)) {
+                        changedPaths.add(path);
+                    }
+                }
+                publishContentChanges(changedPaths);
+            } catch (IOException ex) {
+                log.error("error while processing content changes", ex);
+            }
+        });
+    }
 
-				var changedPaths = new LinkedHashSet<Path>();
-				for (var path : paths) {
-					if (processContentPath(path)) {
-						changedPaths.add(path);
-					}
-				}
-				publishContentChanges(changedPaths);
-			} catch (IOException ex) {
-				log.error("error while processing content changes", ex);
-			}
-		});
-	}
+    private boolean processContentPath(Path path) throws IOException {
+        if (Files.exists(path)) {
+            if (Files.isDirectory(path)) {
+                reInitFolder(path);
+                return true;
+            }
+            if (PathUtil.isContentFile(path)) {
+                addOrUpdateMetaData(path);
+                return true;
+            }
+            return false;
+        }
 
-	private boolean processContentPath(Path path) throws IOException {
-		if (Files.exists(path)) {
-			if (Files.isDirectory(path)) {
-				reInitFolder(path);
-				return true;
-			}
-			if (PathUtil.isContentFile(path)) {
-				addOrUpdateMetaData(path);
-				return true;
-			}
-			return false;
-		}
+        var relativePath = PathUtil.toRelativeEntry(path, contentBase);
+        if (metaData.byPath(relativePath).isEmpty() && metaData.findFolder(relativePath).isEmpty()) {
+            return false;
+        }
+        metaData.removePath(relativePath);
+        return true;
+    }
 
-		var relativePath = PathUtil.toRelativeEntry(path, contentBase);
-		if (metaData.byPath(relativePath).isEmpty() && metaData.findFolder(relativePath).isEmpty()) {
-			return false;
-		}
-		metaData.removePath(relativePath);
-		return true;
-	}
+    private void publishContentChanges(Collection<Path> paths) {
+        if (paths.isEmpty()) {
+            return;
+        }
+        paths.forEach(path -> eventBus.publish(new ContentChangedEvent(path)));
+        eventBus.publish(new InvalidateContentCacheEvent());
+    }
 
-	private void publishContentChanges(Collection<Path> paths) {
-		if (paths.isEmpty()) {
-			return;
-		}
-		paths.forEach(path -> eventBus.publish(new ContentChangedEvent(path)));
-		eventBus.publish(new InvalidateContentCacheEvent());
-	}
+    private void swapMetaData() throws IOException {
+        log.debug("rebuild metadata");
+        metaData.clear();
+        reInitFolder(contentBase);
+        eventBus.publish(new ContentChangedEvent(contentBase));
+        eventBus.publish(new InvalidateContentCacheEvent());
+    }
 
-	private void swapMetaData() throws IOException {
-		log.debug("rebuild metadata");
-		metaData.clear();
-		reInitFolder(contentBase);
-		eventBus.publish(new ContentChangedEvent(contentBase));
-		eventBus.publish(new InvalidateContentCacheEvent());
-	}
+    @Override
+    public ReadOnlyFile contentBase() {
+        var path = resolve(Constants.Folders.CONTENT);
+        return new NIOReadOnlyFile(path, path);
+    }
 
-	@Override
-	public ReadOnlyFile contentBase() {
-		var path = resolve(Constants.Folders.CONTENT);
-		return new NIOReadOnlyFile(path, path);
-	}
+    @Override
+    public ReadOnlyFile collectionsBase() {
+        var path = resolve(Constants.Folders.COLLECTIONS);
+        return new NIOReadOnlyFile(path, path);
+    }
 
-	@Override
-	public ReadOnlyFile collectionsBase() {
-		var path = resolve(Constants.Folders.COLLECTIONS);
-		return new NIOReadOnlyFile(path, path);
-	}
+    @Override
+    public ReadOnlyFile assetBase() {
+        var path = resolve(Constants.Folders.ASSETS);
+        return new NIOReadOnlyFile(path, path);
+    }
 
-	@Override
-	public ReadOnlyFile assetBase() {
-		var path = resolve(Constants.Folders.ASSETS);
-		return new NIOReadOnlyFile(path, path);
-	}
+    private void reInitFolder(final Path folder) throws IOException {
 
-	private void reInitFolder(final Path folder) throws IOException {
+        if (metaData instanceof PersistentMetaData pMetaData) {
+            pMetaData.startBatch();
+        }
+        try {
+            long before = System.currentTimeMillis();
+            Files.walkFileTree(folder, new FileVisitor<Path>() {
+                @Override
+                public FileVisitResult preVisitDirectory(Path dir, BasicFileAttributes attrs) throws IOException {
+                    var uri = PathUtil.toRelativePath(dir, contentBase);
 
-		if (metaData instanceof PersistentMetaData pMetaData) {
-			pMetaData.startBatch();
-		}
-		try {
-			long before = System.currentTimeMillis();
-			Files.walkFileTree(folder, new FileVisitor<Path>() {
-				@Override
-				public FileVisitResult preVisitDirectory(Path dir, BasicFileAttributes attrs) throws IOException {
-					var uri = PathUtil.toRelativePath(dir, contentBase);
+                    metaData.createDirectory(uri);
+                    return FileVisitResult.CONTINUE;
+                }
 
-					metaData.createDirectory(uri);
-					return FileVisitResult.CONTINUE;
-				}
+                @Override
+                public FileVisitResult visitFile(Path file, BasicFileAttributes attrs) throws IOException {
 
-				@Override
-				public FileVisitResult visitFile(Path file, BasicFileAttributes attrs) throws IOException {
+                    addOrUpdateMetaData(file);
 
-					addOrUpdateMetaData(file);
+                    return FileVisitResult.CONTINUE;
+                }
 
-					return FileVisitResult.CONTINUE;
-				}
+                @Override
+                public FileVisitResult visitFileFailed(Path file, IOException exc) throws IOException {
+                    return FileVisitResult.CONTINUE;
+                }
 
-				@Override
-				public FileVisitResult visitFileFailed(Path file, IOException exc) throws IOException {
-					return FileVisitResult.CONTINUE;
-				}
+                @Override
+                public FileVisitResult postVisitDirectory(Path dir, IOException exc) throws IOException {
+                    return FileVisitResult.CONTINUE;
+                }
+            });
 
-				@Override
-				public FileVisitResult postVisitDirectory(Path dir, IOException exc) throws IOException {
-					return FileVisitResult.CONTINUE;
-				}
-			});
+            long after = System.currentTimeMillis();
 
-			long after = System.currentTimeMillis();
-
-			log.debug("loading metadata took " + (after - before) + "ms");
-		} finally {
-			if (metaData instanceof PersistentMetaData pMetaData) {
-				pMetaData.stopBatch();
-			}
-		}
-	}
+            log.debug("loading metadata took " + (after - before) + "ms");
+        } finally {
+            if (metaData instanceof PersistentMetaData pMetaData) {
+                pMetaData.stopBatch();
+            }
+        }
+    }
 }

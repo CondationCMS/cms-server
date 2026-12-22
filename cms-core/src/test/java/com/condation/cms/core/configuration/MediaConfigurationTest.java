@@ -22,8 +22,8 @@ package com.condation.cms.core.configuration;
  */
 import com.condation.cms.core.configuration.source.TomlConfigSource;
 import com.condation.cms.core.configuration.source.YamlConfigSource;
-import com.condation.cms.api.eventbus.EventBus;
 import com.condation.cms.core.configuration.configs.MediaConfiguration;
+import com.condation.elements.events.api.EventBus;
 import java.io.IOException;
 import java.nio.file.Path;
 import org.assertj.core.api.Assertions;

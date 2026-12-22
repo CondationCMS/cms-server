@@ -21,10 +21,10 @@ package com.condation.cms.modules.ui.utils;
  * #L%
  */
 import com.condation.cms.api.ServerContext;
-import com.condation.cms.api.cache.CacheManager;
 import com.condation.cms.templates.CMSTemplateEngine;
 import com.condation.cms.templates.TemplateEngineFactory;
 import com.condation.cms.templates.loaders.ClasspathTemplateLoader;
+import com.condation.elements.cache.api.CacheManager;
 import java.io.IOException;
 import java.time.Duration;
 import java.util.Map;

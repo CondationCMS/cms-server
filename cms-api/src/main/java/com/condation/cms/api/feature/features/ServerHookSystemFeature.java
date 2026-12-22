@@ -24,8 +24,7 @@ package com.condation.cms.api.feature.features;
 
 import com.condation.cms.api.annotations.FeatureScope;
 import com.condation.cms.api.feature.Feature;
-import com.condation.cms.api.hooks.HookSystem;
-import java.util.function.Supplier;
+import com.condation.elements.hooks.api.HookSystem;
 
 /**
  *

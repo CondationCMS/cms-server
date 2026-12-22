@@ -22,8 +22,8 @@ package com.condation.cms.filesystem;
  */
 
 import com.condation.cms.api.repository.CollectionAccess;
-import com.condation.cms.api.eventbus.EventBus;
 import com.condation.cms.api.eventbus.events.CollectionItemChangedEvent;
+import com.condation.elements.events.api.EventBus;
 import java.nio.file.FileAlreadyExistsException;
 import java.nio.file.Files;
 import java.nio.file.Path;

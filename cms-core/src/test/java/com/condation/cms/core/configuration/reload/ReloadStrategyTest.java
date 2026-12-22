@@ -24,7 +24,7 @@ package com.condation.cms.core.configuration.reload;
 import com.condation.cms.api.eventbus.events.ReloadTaxonomyConfig;
 import com.condation.cms.core.configuration.IConfiguration;
 import com.condation.cms.core.configuration.ReloadStrategy;
-import com.condation.cms.core.eventbus.DefaultEventBus;
+import com.condation.elements.events.DefaultEventBus;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;

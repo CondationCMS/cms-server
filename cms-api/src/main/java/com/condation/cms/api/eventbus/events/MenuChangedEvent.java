@@ -21,7 +21,7 @@ package com.condation.cms.api.eventbus.events;
  * #L%
  */
 
-import com.condation.cms.api.eventbus.Event;
+import com.condation.elements.events.api.Event;
 
 /**
  * Signals that the persisted representation of a site menu has changed.

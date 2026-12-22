@@ -21,7 +21,7 @@ package com.condation.cms.content.markdown;
  * #L%
  */
 
-import com.condation.cms.api.cache.ICache;
+import com.condation.elements.cache.api.ICache;
 import lombok.Getter;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;

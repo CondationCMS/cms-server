@@ -20,7 +20,6 @@ package com.condation.cms.modules.ui.http.auth;
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  * #L%
  */
-import com.condation.cms.api.cache.ICache;
 import com.condation.cms.api.configuration.configs.SiteConfiguration;
 import com.condation.cms.api.feature.features.ConfigurationFeature;
 import com.condation.cms.api.feature.features.InjectorFeature;
@@ -36,6 +35,7 @@ import com.condation.cms.modules.ui.http.JettyHandler;
 import com.condation.cms.modules.ui.utils.AuthUtil;
 import com.condation.cms.modules.ui.utils.json.UIGsonProvider;
 import com.condation.cms.modules.ui.utils.UISettings;
+import com.condation.elements.cache.api.ICache;
 import java.security.SecureRandom;
 import java.util.Map;
 import java.util.Optional;

@@ -21,10 +21,10 @@ package com.condation.cms.core.menu;
  * #L%
  */
 
-import com.condation.cms.api.hooks.HookSystem;
 import com.condation.cms.api.hooks.Hooks;
 import com.condation.cms.api.menu.Menu;
 import com.condation.cms.api.menu.MenuItem;
+import com.condation.elements.hooks.api.HookSystem;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;

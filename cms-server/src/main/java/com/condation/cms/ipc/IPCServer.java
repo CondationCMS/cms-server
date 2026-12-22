@@ -24,7 +24,7 @@ package com.condation.cms.ipc;
 
 
 import com.condation.cms.api.IPCProperties;
-import com.condation.cms.api.eventbus.Event;
+import com.condation.elements.events.api.Event;
 import java.io.IOException;
 import java.net.ServerSocket;
 import java.util.function.Consumer;

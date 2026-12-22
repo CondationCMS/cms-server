@@ -21,7 +21,7 @@ package com.condation.cms.templates;
  * #L%
  */
 
-import com.condation.cms.api.cache.ICache;
+import com.condation.elements.cache.api.ICache;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 

@@ -29,7 +29,7 @@ import com.condation.cms.api.request.RequestContext;
 import com.condation.cms.api.request.RequestContextScope;
 import com.condation.cms.api.workflow.WFStatusProvider;
 import com.condation.cms.api.workflow.WFStatusQueryProvider;
-import com.condation.cms.core.eventbus.DefaultEventBus;
+import com.condation.elements.events.DefaultEventBus;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Map;

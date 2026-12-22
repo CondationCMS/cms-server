@@ -21,18 +21,15 @@ package com.condation.cms.core.messages;
  * #L%
  */
 
-import com.condation.cms.api.cache.CacheManager;
-import com.condation.cms.core.cache.LocalCacheProvider;
 import com.condation.cms.core.configuration.properties.ExtendedSiteProperties;
+import com.condation.elements.cache.LocalCacheProvider;
+import com.condation.elements.cache.api.CacheManager;
 import com.google.common.base.Stopwatch;
 
 import java.net.MalformedURLException;
-import java.net.URL;
-import java.net.URLClassLoader;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.Locale;
-import java.util.ResourceBundle;
 import java.util.concurrent.TimeUnit;
 
 import org.assertj.core.api.Assertions;

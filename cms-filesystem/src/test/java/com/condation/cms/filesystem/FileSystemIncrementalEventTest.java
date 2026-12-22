@@ -25,11 +25,11 @@ import static org.mockito.Mockito.mock;
 
 import com.condation.cms.api.Constants;
 import com.condation.cms.api.db.ContentNode;
-import com.condation.cms.api.eventbus.EventBus;
-import com.condation.cms.api.eventbus.EventListener;
 import com.condation.cms.api.eventbus.events.ContentChangedEvent;
 import com.condation.cms.api.eventbus.events.InvalidateContentCacheEvent;
 import com.condation.cms.api.eventbus.events.ReIndexContentMetaDataEvent;
+import com.condation.elements.events.api.EventBus;
+import com.condation.elements.events.api.EventListener;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Map;

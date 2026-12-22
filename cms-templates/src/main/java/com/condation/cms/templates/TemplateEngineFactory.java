@@ -21,7 +21,6 @@ package com.condation.cms.templates;
  * #L%
  */
 
-import com.condation.cms.api.cache.ICache;
 import com.condation.cms.templates.filter.impl.DateFilter;
 import com.condation.cms.templates.filter.impl.DefaultFilter;
 import com.condation.cms.templates.filter.impl.MarkdownFilter;
@@ -43,6 +42,7 @@ import com.condation.cms.templates.tags.AssignTag;
 import com.condation.cms.templates.tags.layout.BlockTag;
 import com.condation.cms.templates.tags.layout.EndBlockTag;
 import com.condation.cms.templates.tags.layout.ExtendsTag;
+import com.condation.elements.cache.api.ICache;
 
 /**
  *

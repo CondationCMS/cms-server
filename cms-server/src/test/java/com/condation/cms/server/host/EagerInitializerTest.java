@@ -21,7 +21,7 @@ package com.condation.cms.server.host;
  * #L%
  */
 
-import com.condation.cms.core.injector.DefaultInjector;
+import com.condation.elements.injector.DefaultInjector;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Test;
 

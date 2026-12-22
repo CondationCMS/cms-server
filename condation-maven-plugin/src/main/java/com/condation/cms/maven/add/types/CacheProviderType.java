@@ -39,7 +39,7 @@ public final class CacheProviderType extends BaseType {
         return fill(spec, """
                 package {{package}};
 
-                import com.condation.cms.api.cache.CacheProvider;
+                import com.condation.elements.cache.api.CacheProvider;
                 import com.condation.cms.api.extensions.CacheProviderExtensionPoint;
                 import com.condation.modules.api.annotation.Extension;
 

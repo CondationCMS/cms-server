@@ -74,7 +74,7 @@ final class SiteRegistration {
 				if (id.equals(site.id())) {
 					matches.add(site);
 				}
-			} catch (IOException | RuntimeException e) {
+			} catch (IOException | RuntimeException _) {
 				unreadable.add(String.valueOf(path.getFileName()));
 			}
 		}

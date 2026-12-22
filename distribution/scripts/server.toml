@@ -21,6 +21,3 @@ thread_limit = 10
 
 [performance]
 pool_enabled = false
-
-[modules]
-active = ["backup-server-module"]

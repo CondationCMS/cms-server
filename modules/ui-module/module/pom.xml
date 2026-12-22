@@ -5,7 +5,7 @@
     <parent>
         <groupId>com.condation.cms.modules</groupId>
         <artifactId>ui-module-parent</artifactId>
-        <version>8.4.0</version>
+        <version>9.0.0</version>
     </parent>
     <artifactId>ui-module</artifactId>
     <packaging>jar</packaging>

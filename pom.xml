@@ -373,7 +373,7 @@
 			<dependency>
 				<groupId>nl.basjes.parse.useragent</groupId>
 				<artifactId>yauaa</artifactId>
-				<version>8.3.0</version>
+				<version>8.4.0</version>
 			</dependency>
 		</dependencies>
 	</dependencyManagement>

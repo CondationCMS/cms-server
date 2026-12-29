@@ -58,7 +58,7 @@ export function uploadFileWithProgress({ uploadEndpoint, file, uri, onProgress, 
 				onError?.("Response is not valid JSON.");
 			}
 		} else {
-			try { checkSession(xhr.status); } catch { onError?.("Session expired"); return; }
+			try { checkSession(xhr.status); } catch { onError?.(xhr.status === 403 ? "Upload forbidden" : "Session expired"); return; }
 			onError?.(`Upload failed: ${xhr.status} ${xhr.statusText}`);
 		}
 	};

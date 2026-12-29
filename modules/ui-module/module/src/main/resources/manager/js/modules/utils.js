@@ -39,7 +39,8 @@ export function observeActivity(touch) {
     }
 }
 export function checkSession(status) {
-    if (status !== 401 && status !== 403)
+    if (status === 403) throw new Error("Manager request forbidden. Check permissions or reload the page.");
+    if (status !== 401)
         return;
     if (!expired) {
         expired = true;
@@ -49,7 +50,6 @@ export function checkSession(status) {
         else {
             window.addEventListener("beforeunload", event => {
                 event.preventDefault();
-                event.returnValue = true;
             });
         }
     }

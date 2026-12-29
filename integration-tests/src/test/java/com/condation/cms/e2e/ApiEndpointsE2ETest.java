@@ -231,48 +231,61 @@ class ApiEndpointsE2ETest {
 			String rpc = """
 					{"method":"manager.content.shortCodes","parameters":{}}
 					""";
-			for (String invalid : List.of("cms-manager-session=fixed", "cms-token=old; cms-refresh-token=old",
-					manager + "; " + manager, preview.replace("cms-preview-token", "cms-manager-session"))) {
-				assertThat(send("/manager/rpc", invalid, csrf, rpc).statusCode()).isEqualTo(401);
-			}
-			assertThat(send("/de/manager/rpc", manager, csrf, rpc).statusCode()).isEqualTo(401);
-			for (String path : List.of("rpc", "upload", "upload2", "hooks", "actions/test", "logout", "activity")) {
-				assertThat(send("/manager/" + path, manager, null, rpc).statusCode()).as(path).isEqualTo(403);
-				assertThat(send("/manager/" + path, manager, challenge, rpc).statusCode()).as(path).isEqualTo(403);
-			}
-			assertThat(send("/manager/rpc", manager, csrf, rpc).body()).contains("\"result\"");
-			assertThat(send("/manager/hooks", manager, csrf, "{\"hook\":\"session.test\",\"parameters\":{}}").body())
-					.contains("session.test");
-			assertThat(send("/manager/activity", manager, csrf, "").statusCode()).isEqualTo(204);
-			assertThat(send("/manager/logout", manager, null, null).statusCode()).isEqualTo(405);
-			var multipart = "--part\r\nContent-Disposition: form-data; name=\"file\"; filename=\"" + username + ".svg\"\r\n"
-					+ "Content-Type: image/svg+xml\r\n\r\n<svg xmlns=\"http://www.w3.org/2000/svg\"/>\r\n--part--\r\n";
-			var upload = HttpRequest.newBuilder(URI.create(SERVER_URL + "/manager/upload"))
-					.timeout(Duration.ofSeconds(20)).header("Cookie", manager).header("X-CSRF-Token", csrf)
-					.header("Content-Type", "multipart/form-data; boundary=part")
-					.POST(HttpRequest.BodyPublishers.ofString(multipart)).build();
-			var uploaded = CLIENT.send(upload, HttpResponse.BodyHandlers.ofString());
-			assertThat(uploaded.statusCode()).isEqualTo(200);
-			assertThat(uploaded.body()).contains(".svg");
-			String url = "/?preview=manager&preview-token=" + preview.split("=")[1];
-			assertThat(cookie(getFromServer(url), "cms-preview-token")).isEqualTo(preview);
-			String variant = "/?preview=manager&variant=summer";
-			assertThat(getFromServer(url + "&variant=summer").body()).contains("Summer time");
-			assertThat(send(variant, preview, null, null).body()).contains("Summer time");
-			assertThat(send(variant + "&preview-token=invalid", preview, null, null).body()).contains("Summer time");
-			assertThat(getFromServer(variant).body()).doesNotContain("Summer time");
-			var logout = send("/manager/logout", manager, csrf, "");
-			assertThat(logout.statusCode()).isEqualTo(204);
-			assertThat(logout.headers().allValues("Set-Cookie")).anyMatch(value ->
-					value.startsWith("cms-manager-session=") && (value.contains("Max-Age=0") || value.contains("Expires=Thu, 01 Jan 1970")) && value.contains("Path=/manager"));
-			assertThat(send("/manager/rpc", manager, csrf, rpc).statusCode()).isEqualTo(401);
-			assertThat(send("/manager/index.html", manager, null, null).statusCode()).isEqualTo(302);
-			assertThat(send(variant, preview, null, null).body()).doesNotContain("Summer time");
-			assertThat(getFromServer(url).headers().allValues("Set-Cookie"))
-					.noneMatch(value -> value.startsWith("cms-preview-token="));
+			assertManagerEndpoints(manager, preview, csrf, challenge, rpc);
+			assertManagerUpload(manager, csrf, username);
+			assertPreviewAndLogout(manager, preview, csrf, rpc);
 		} finally {
 			users.removeUser(realm, username);
 		}
+	}
+
+	private void assertManagerEndpoints(String manager, String preview, String csrf, String challenge, String rpc) throws Exception {
+		for (String invalid : List.of("cms-manager-session=fixed", "cms-token=old; cms-refresh-token=old",
+				manager + "; " + manager, preview.replace("cms-preview-token", "cms-manager-session"))) {
+			assertThat(send("/manager/rpc", invalid, csrf, rpc).statusCode()).isEqualTo(401);
+		}
+		assertThat(send("/de/manager/rpc", manager, csrf, rpc).statusCode()).isEqualTo(401);
+		for (String path : List.of("rpc", "upload", "upload2", "hooks", "actions/test", "logout", "activity")) {
+			assertThat(send("/manager/" + path, manager, null, rpc).statusCode()).as(path).isEqualTo(403);
+			assertThat(send("/manager/" + path, manager, challenge, rpc).statusCode()).as(path).isEqualTo(403);
+		}
+		assertThat(send("/manager/rpc", manager, csrf, rpc).body()).contains("\"result\"");
+		assertThat(send("/manager/hooks", manager, csrf, "{\"hook\":\"session.test\",\"parameters\":{}}").body())
+				.contains("session.test");
+		assertThat(send("/manager/activity", manager, csrf, "").statusCode()).isEqualTo(204);
+		assertThat(send("/manager/logout", manager, null, null).statusCode()).isEqualTo(405);
+	}
+
+	private void assertManagerUpload(String manager, String csrf, String username) throws Exception {
+		var multipart = "--part\r\nContent-Disposition: form-data; name=\"file\"; filename=\"" + username + ".svg\"\r\n"
+				+ "Content-Type: image/svg+xml\r\n\r\n<svg xmlns=\"http://www.w3.org/2000/svg\"/>\r\n--part--\r\n";
+		var upload = HttpRequest.newBuilder(URI.create(SERVER_URL + "/manager/upload"))
+				.timeout(Duration.ofSeconds(20)).header("Cookie", manager).header("X-CSRF-Token", csrf)
+				.header("Content-Type", "multipart/form-data; boundary=part")
+				.POST(HttpRequest.BodyPublishers.ofString(multipart)).build();
+		var uploaded = CLIENT.send(upload, HttpResponse.BodyHandlers.ofString());
+		assertThat(uploaded.statusCode()).isEqualTo(200);
+		assertThat(uploaded.body()).contains(".svg");
+	}
+
+	private void assertPreviewAndLogout(String manager, String preview, String csrf, String rpc) throws Exception {
+		String url = "/?preview=manager&preview-token=" + preview.split("=")[1];
+		assertThat(getFromServer(url).headers().allValues("Set-Cookie"))
+				.noneMatch(value -> value.startsWith("cms-preview-token="));
+		String variant = "/?preview=manager&variant=summer";
+		assertThat(getFromServer(url + "&variant=summer").body()).doesNotContain("Summer time");
+		assertThat(send(variant, preview, null, null).body()).contains("Summer time");
+		assertThat(send(variant + "&preview-token=invalid", preview, null, null).body()).contains("Summer time");
+		assertThat(getFromServer(variant).body()).doesNotContain("Summer time");
+		var logout = send("/manager/logout", manager, csrf, "");
+		assertThat(logout.statusCode()).isEqualTo(204);
+		assertThat(logout.headers().allValues("Set-Cookie")).anyMatch(value ->
+				value.startsWith("cms-manager-session=") && (value.contains("Max-Age=0") || value.contains("Expires=Thu, 01 Jan 1970")) && value.contains("Path=/manager"));
+		assertThat(send("/manager/rpc", manager, csrf, rpc).statusCode()).isEqualTo(401);
+		assertThat(send("/manager/index.html", manager, null, null).statusCode()).isEqualTo(302);
+		assertThat(send(variant, preview, null, null).body()).doesNotContain("Summer time");
+		assertThat(getFromServer(url).headers().allValues("Set-Cookie"))
+				.noneMatch(value -> value.startsWith("cms-preview-token="));
 	}
 
 	@Test

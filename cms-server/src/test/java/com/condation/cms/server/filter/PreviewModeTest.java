@@ -22,6 +22,9 @@ package com.condation.cms.server.filter;
  */
 
 import com.condation.cms.api.Constants;
+import com.condation.cms.api.SiteProperties;
+import com.condation.cms.api.feature.features.SitePropertiesFeature;
+import static org.mockito.Mockito.*;
 import com.condation.cms.api.ServerContext;
 import com.condation.cms.api.feature.features.AuthFeature;
 import com.condation.cms.api.feature.features.IsPreviewFeature;
@@ -49,6 +52,9 @@ class PreviewModeTest {
 			@Override
 			public boolean handle(Request request, Response response, Callback callback) throws Exception {
 				var context = new RequestContext();
+				var site = mock(SiteProperties.class);
+				when(site.contextPath()).thenReturn("/");
+				context.add(SitePropertiesFeature.class, new SitePropertiesFeature(site));
 				request.setAttribute(Constants.REQUEST_CONTEXT_ATTRIBUTE_NAME, context);
 				filter.handle(request, response, callback);
 				response.setStatus(context.has(AuthFeature.class) ? 500 : context.has(IsPreviewFeature.class) ? 204 : 403);
@@ -62,6 +68,7 @@ class PreviewModeTest {
 			ServerContext.IS_DEV = false;
 			assertThat(connector.getResponse(request.formatted("preview"))).startsWith("HTTP/1.1 403");
 			assertThat(connector.getResponse(request.formatted("manager"))).startsWith("HTTP/1.1 403");
+			assertThat(connector.getResponse(request.formatted("manager&preview-token=ignored"))).startsWith("HTTP/1.1 403");
 			ServerContext.IS_DEV = true;
 			assertThat(connector.getResponse(request.formatted("preview"))).startsWith("HTTP/1.1 204");
 			assertThat(connector.getResponse(request.formatted("manager"))).startsWith("HTTP/1.1 403");

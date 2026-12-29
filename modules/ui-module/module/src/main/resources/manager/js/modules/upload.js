@@ -57,7 +57,7 @@ export function uploadFileWithProgress({ uploadEndpoint, file, uri, onProgress, 
                 checkSession(xhr.status);
             }
             catch {
-                onError?.("Session expired");
+                onError?.(xhr.status === 403 ? "Upload forbidden" : "Session expired");
                 return;
             }
             onError?.(`Upload failed: ${xhr.status} ${xhr.statusText}`);

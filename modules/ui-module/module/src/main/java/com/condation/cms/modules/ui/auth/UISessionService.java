@@ -52,7 +52,12 @@ public final class UISessionService implements Feature, AutoCloseable {
 	private boolean closed;
 
 	private record Identity(User user, Set<String> permissions) {}
-	private record Login(String csrf, Instant expires, Identity identity, String code) {}
+	private record Login(String csrf, Instant expires, Identity identity, String code, int failures) {}
+	private record Failures(int count, Instant expires) {}
+	private final SessionStore<Failures> failedCodes = new InMemorySessionStore<>(10000);
+	private static final int MAX_PER_CODE = 3;
+	private static final int MAX_PER_ACCOUNT = 5;
+	private static final Duration LOGIN_TTL = Duration.ofMinutes(5);
 	private record Preview(String parent, Instant expires) {}
 	private record UISession(String site, Identity identity, Instant created, Instant active,
 			Instant expires, String csrf) {}
@@ -109,6 +114,7 @@ public final class UISessionService implements Feature, AutoCloseable {
 			sessions.removeIf(session -> expired(session, now));
 			logins.removeIf(login -> !now.isBefore(login.expires));
 			previews.removeIf(token -> !now.isBefore(token.expires) || sessions.get(token.parent) == null);
+			failedCodes.removeIf(entry -> !now.isBefore(entry.expires));
 			cleanup = now.plusSeconds(60);
 		}
 		return now;
@@ -120,7 +126,7 @@ public final class UISessionService implements Feature, AutoCloseable {
 		var login = logins.get(previous);
 		if (login != null && now.isBefore(login.expires)) return previous;
 		String id = random();
-		logins.put(id, new Login(random(), now.plusSeconds(300), null, null));
+		logins.put(id, new Login(random(), now.plus(LOGIN_TTL), null, null, 0));
 		return id;
 	}
 
@@ -129,25 +135,52 @@ public final class UISessionService implements Feature, AutoCloseable {
 		return Optional.ofNullable(logins.get(id)).filter(login -> now.isBefore(login.expires)).map(Login::csrf);
 	}
 
-	public synchronized void challenge(String id, User user, String code) {
-		var login = logins.get(id);
-		if (login != null) {
-			logins.put(id, new Login(login.csrf, login.expires, identity(user), code));
-		}
+	private int failures(String username, Instant now) {
+		var entry = failedCodes.get(username);
+		return entry != null && now.isBefore(entry.expires) ? entry.count : 0;
 	}
 
-	public synchronized Optional<User> validate(String id, String code) {
+	public synchronized boolean challenge(String id, User user, String code) {
+		var now = now();
 		var login = logins.get(id);
-		if (login == null || login.code == null || !login.code.equals(code)
-				|| !current(login.identity) || !clock.instant().isBefore(login.expires)) return Optional.empty();
-		return Optional.of(login.identity.user);
+		if (login == null || !now.isBefore(login.expires) || failures(user.username(), now) >= MAX_PER_ACCOUNT) {
+			return false;
+		}
+		logins.put(id, new Login(login.csrf, now.plus(LOGIN_TTL), identity(user), code, 0));
+		return true;
+	}
+
+	public synchronized Optional<String> loginWithCode(String id, String csrf, String previous, String code) {
+		if (loginCsrf(id).filter(token -> token.equals(csrf)).isEmpty()) return Optional.empty();
+		var login = logins.get(id);
+		if (login.code == null) return Optional.empty();
+		var username = login.identity.user.username();
+		var now = clock.instant();
+		int count = failures(username, now);
+		if (count >= MAX_PER_ACCOUNT) return Optional.empty();
+		if (!login.code.equals(code)) {
+			failedCodes.put(username, new Failures(count + 1, now.plus(LOGIN_TTL)));
+			if (login.failures + 1 >= MAX_PER_CODE || count + 1 >= MAX_PER_ACCOUNT) {
+				logins.remove(id);
+			} else {
+				logins.put(id, new Login(login.csrf, login.expires, login.identity, login.code, login.failures + 1));
+			}
+			return Optional.empty();
+		}
+		var key = complete(id, previous, login, login.identity);
+		if (key.isPresent()) failedCodes.remove(username);
+		return key;
 	}
 
 	public synchronized Optional<String> login(String id, String csrf, String previous, User user) {
 		if (loginCsrf(id).filter(token -> token.equals(csrf)).isEmpty()) return Optional.empty();
-		var identity = identity(user);
 		var login = logins.get(id);
-		if ((login.identity != null && !login.identity.equals(identity)) || !current(identity)) return Optional.empty();
+		if (login.identity != null) return Optional.empty();
+		return complete(id, previous, login, identity(user));
+	}
+
+	private Optional<String> complete(String id, String previous, Login login, Identity identity) {
+		if (!current(identity)) return Optional.empty();
 		var now = clock.instant();
 		if (!now.isBefore(login.expires)) return Optional.empty();
 		logins.remove(id);
@@ -187,7 +220,8 @@ public final class UISessionService implements Feature, AutoCloseable {
 	public synchronized Optional<String> replacementPreview(String id, String token) {
 		var existing = previews.get(token);
 		if (existing != null && existing.parent.equals(id)
-				&& clock.instant().plusSeconds(300).isBefore(existing.expires)) {
+				&& (clock.instant().plusSeconds(300).isBefore(existing.expires)
+					|| (sessions.get(id) != null && existing.expires.equals(sessions.get(id).expires)))) {
 			return Optional.empty();
 		}
 		return preview(id);
@@ -228,6 +262,7 @@ public final class UISessionService implements Feature, AutoCloseable {
 		sessions.clear();
 		logins.clear();
 		previews.clear();
+		failedCodes.clear();
 	}
 
 	@Override

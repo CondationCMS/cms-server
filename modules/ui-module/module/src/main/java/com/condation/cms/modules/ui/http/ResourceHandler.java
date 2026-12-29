@@ -77,7 +77,7 @@ public class ResourceHandler extends JettyHandler {
 				var id = CookieUtil.read(request, CookieUtil.MANAGER);
 				response.getHeaders().put("Referrer-Policy", "no-referrer");
 				if ("index.html".equals(resource)) {
-					sessions.replacementPreview(id, CookieUtil.read(request, CookieUtil.PREVIEW))
+					sessions.replacementPreview(id, CookieUtil.readPreview(request, requestContext))
 							.ifPresent(token -> CookieUtil.set(response, CookieUtil.PREVIEW, token, requestContext));
 				}
 				String content = UILifecycleExtension.getInstance(context).getTemplateEngine().render(resource,
@@ -96,24 +96,23 @@ public class ResourceHandler extends JettyHandler {
 				callback.failed(e);
 			}
 		} else {
-			if (resource.startsWith("/")) {
-				resource = resource.substring(1);
-			}
-
-			var path = resourceRoot.resolve(resource);
-			if (Files.exists(path)) {
-				writeResource(path, response, callback);
-			} else {
-				path = resourceRoot.resolve(resource + ".js");
-				if (Files.exists(path)) {
-					writeResource(path, response, callback);
-				} else {
-					callback.succeeded();
-				}
-			}
+			serveStaticResource(resource, response, callback);
 		}
 
 		return true;
+	}
+
+	private void serveStaticResource(String resource, Response response, Callback callback) throws Exception {
+		String name = resource.startsWith("/") ? resource.substring(1) : resource;
+		var path = resourceRoot.resolve(name);
+		if (!Files.exists(path)) {
+			path = resourceRoot.resolve(name + ".js");
+		}
+		if (Files.exists(path)) {
+			writeResource(path, response, callback);
+		} else {
+			callback.succeeded();
+		}
 	}
 
 	private void writeResource(Path path, Response response, Callback callback) throws Exception {

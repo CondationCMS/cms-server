@@ -40,7 +40,8 @@ export function observeActivity(touch: () => void): void {
 }
 
 export function checkSession(status: number): void {
-    if (status !== 401 && status !== 403) return;
+    if (status === 403) throw new Error("Manager request forbidden. Check permissions or reload the page.");
+    if (status !== 401) return;
     if (!expired) {
         expired = true;
         if (window.confirm("Session expired. Copy any unsaved changes before leaving. Go to login now?")) {
@@ -48,7 +49,6 @@ export function checkSession(status: number): void {
         } else {
             window.addEventListener("beforeunload", event => {
                 event.preventDefault();
-                event.returnValue = true;
             });
         }
     }

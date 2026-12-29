@@ -168,7 +168,7 @@ public class UIJettyHttpHandlerExtension extends HttpRoutesExtensionPoint {
 						if (!"POST".equals(request.getMethod())) {
 							response.setStatus(405);
 						} else if (sessions.touch(id, CookieUtil.csrf(request))) {
-							sessions.replacementPreview(id, CookieUtil.read(request, CookieUtil.PREVIEW))
+							sessions.replacementPreview(id, CookieUtil.readPreview(request, getRequestContext()))
 									.ifPresent(token -> CookieUtil.set(response, CookieUtil.PREVIEW, token, getRequestContext()));
 							response.setStatus(204);
 						} else {

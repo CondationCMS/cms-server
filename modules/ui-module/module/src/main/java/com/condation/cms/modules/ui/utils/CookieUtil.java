@@ -52,13 +52,23 @@ public final class CookieUtil {
 		return headers.size() == 1 ? headers.getFirst() : null;
 	}
 
+	public static String readPreview(Request request, RequestContext context) {
+		return read(request, HTTPUtil.previewCookieName(context.get(SitePropertiesFeature.class).siteProperties()));
+	}
+
 	public static void set(Response response, String name, String value, RequestContext context) {
 		Response.addCookie(response, cookie(name, value, context));
 	}
 
 	static HttpCookie cookie(String name, String value, RequestContext context) {
+		var site = context.get(SitePropertiesFeature.class).siteProperties();
 		String path = MANAGER.equals(name) || LOGIN.equals(name)
-				? HTTPUtil.prependContext("/manager", context.get(SitePropertiesFeature.class).siteProperties()) : "/";
+				? HTTPUtil.prependContext("/manager", site) : "/";
+		boolean preview = PREVIEW.equals(name);
+		if (preview) {
+			path = site.contextPath().isEmpty() ? "/" : site.contextPath();
+			name = HTTPUtil.previewCookieName(site);
+		}
 		HttpCookie cookie = HttpCookie.from(name, value == null ? "" : value, Map.of(
 				HttpCookie.SAME_SITE_ATTRIBUTE, "Strict",
 				HttpCookie.HTTP_ONLY_ATTRIBUTE, "true",
@@ -66,7 +76,7 @@ public final class CookieUtil {
 		if (!context.has(IsDevModeFeature.class)) {
 			cookie = HttpCookie.from(cookie, HttpCookie.SECURE_ATTRIBUTE, "true");
 		}
-		if (value == null || PREVIEW.equals(name)) {
+		if (value == null || preview) {
 			cookie = HttpCookie.from(cookie, HttpCookie.MAX_AGE_ATTRIBUTE, value == null ? "0" : "3600");
 		}
 		return cookie;

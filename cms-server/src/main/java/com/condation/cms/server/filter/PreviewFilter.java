@@ -24,16 +24,12 @@ import com.condation.cms.api.Constants;
 import com.condation.cms.api.ServerContext;
 import com.condation.cms.api.extensions.PreviewAuthenticationExtensionPoint;
 import com.condation.cms.api.feature.features.AuthFeature;
-import com.condation.cms.api.feature.features.IsDevModeFeature;
+import com.condation.cms.api.feature.features.SitePropertiesFeature;
 import com.condation.cms.api.feature.features.IsPreviewFeature;
 import com.condation.cms.api.request.RequestContext;
 import com.condation.cms.api.utils.HTTPUtil;
 import com.condation.modules.api.ModuleManager;
-import java.time.Duration;
-import java.util.List;
-import java.util.Map;
 import java.util.Optional;
-import org.eclipse.jetty.http.HttpCookie;
 import org.eclipse.jetty.server.Handler;
 import org.eclipse.jetty.server.Request;
 import org.eclipse.jetty.server.Response;
@@ -68,13 +64,8 @@ public class PreviewFilter extends Handler.Abstract {
 			}
 		}
 		
-		Optional.ofNullable(queryParameters.get("preview-token"))
-				.map(List::getFirst)
-				.flatMap(token -> authenticate(token).map(username -> {
-					setCookie(request, "cms-preview-token", token, rspns);
-					return username;
-				}))
-				.or(() -> getTokenFromCookie(request, "cms-preview-token").flatMap(this::authenticate))
+		var site = requestContext.get(SitePropertiesFeature.class).siteProperties();
+		getTokenFromCookie(request, HTTPUtil.previewCookieName(site)).flatMap(this::authenticate)
 				.ifPresent(username -> {
 					requestContext.add(IsPreviewFeature.class, new IsPreviewFeature(IsPreviewFeature.Mode.MANAGER));
 					requestContext.add(AuthFeature.class, new AuthFeature(username));
@@ -84,11 +75,8 @@ public class PreviewFilter extends Handler.Abstract {
 	}
 
 	private Optional<String> getTokenFromCookie(Request request, String cookieName) {
-		var tokenCookie = Request.getCookies(request).stream().filter(cookie -> cookieName.equals(cookie.getName())).findFirst();
-		if (tokenCookie.isEmpty()) {
-			return Optional.empty();
-		}
-		return Optional.of(tokenCookie.get().getValue());
+		var cookies = Request.getCookies(request).stream().filter(cookie -> cookieName.equals(cookie.getName())).toList();
+		return cookies.size() == 1 ? Optional.ofNullable(cookies.getFirst().getValue()) : Optional.empty();
 	}
 
 	private Optional<String> authenticate(String token) {
@@ -97,24 +85,4 @@ public class PreviewFilter extends Handler.Abstract {
 				.flatMap(Optional::stream)
 				.findFirst();
 	}
-
-	private void setCookie(Request request, String name, String token, Response response) {
-
-		var requestContext = (RequestContext) request.getAttribute(Constants.REQUEST_CONTEXT_ATTRIBUTE_NAME);
-
-		boolean isDev = requestContext.has(IsDevModeFeature.class);
-
-		HttpCookie cookie = HttpCookie.from(name, token,
-				Map.of(
-						HttpCookie.SAME_SITE_ATTRIBUTE, "Strict",
-						HttpCookie.HTTP_ONLY_ATTRIBUTE, "true",
-						HttpCookie.MAX_AGE_ATTRIBUTE, String.valueOf(Duration.ofHours(1).toSeconds()),
-						HttpCookie.PATH_ATTRIBUTE, "/"
-				));
-		if (!isDev) {
-			cookie = HttpCookie.from(cookie, HttpCookie.SECURE_ATTRIBUTE, "true");
-		}
-		Response.addCookie(response, cookie);
-	}
-
 }

@@ -150,14 +150,61 @@ class UISessionServiceTest {
 	}
 
 	@Test
-	void secondFactorIsBoundToLoginAndExpires() {
+	void secondFactorIsBoundToLoginAndExpiresFromIssue() {
 		var id = sessions.beginLogin(null);
-		sessions.challenge(id, user("a"), "123456");
-		assertThat(sessions.validate(sessions.beginLogin(null), "123456")).isEmpty();
-		assertThat(sessions.validate(id, "123456")).contains(user("a"));
+		var csrf = sessions.loginCsrf(id).orElseThrow();
+		at(4);
+		assertThat(sessions.challenge(id, user("a"), "123456")).isTrue();
 		at(5);
-		assertThat(sessions.validate(id, "123456")).isEmpty();
+		assertThat(sessions.loginWithCode(id, "wrong", null, "123456")).isEmpty();
+		assertThat(sessions.login(id, csrf, null, user("a"))).isEmpty();
+		assertThat(sessions.loginCsrf(id)).contains(csrf);
+		at(9);
+		assertThat(sessions.loginWithCode(id, csrf, null, "123456")).isEmpty();
 		assertThat(sessions.loginCsrf(id)).isEmpty();
+	}
+
+	@Test
+	void onlyOneConcurrentVerificationSucceeds() throws Exception {
+		var id = sessions.beginLogin(null);
+		var csrf = sessions.loginCsrf(id).orElseThrow();
+		sessions.challenge(id, user("a"), "123456");
+		sessions.challenge(id, user("a"), "654321");
+		assertThat(sessions.loginWithCode(id, csrf, null, "123456")).isEmpty();
+		try (var pool = Executors.newVirtualThreadPerTaskExecutor()) {
+			var first = pool.submit(() -> sessions.loginWithCode(id, csrf, null, "654321"));
+			var second = pool.submit(() -> sessions.loginWithCode(id, csrf, null, "654321"));
+			assertThat(first.get().isPresent()).isNotEqualTo(second.get().isPresent());
+		}
+		assertThat(sessions.loginWithCode(id, csrf, null, "654321")).isEmpty();
+	}
+
+	@Test
+	void wrongCodesAreLimitedAcrossChallengesAndResetAfterCooldown() {
+		for (int attempts : new int[]{3, 2}) {
+			var id = sessions.beginLogin(null);
+			var csrf = sessions.loginCsrf(id).orElseThrow();
+			assertThat(sessions.challenge(id, user("a"), "123456")).isTrue();
+			for (int i = 0; i < attempts; i++) {
+				assertThat(sessions.loginWithCode(id, csrf, null, "wrong")).isEmpty();
+			}
+			assertThat(sessions.loginWithCode(id, csrf, null, "123456")).isEmpty();
+		}
+		assertThat(sessions.challenge(sessions.beginLogin(null), user("a"), "123456")).isFalse();
+		assertThat(sessions.challenge(sessions.beginLogin(null), user("b"), "123456")).isTrue();
+		at(5);
+		assertThat(sessions.challenge(sessions.beginLogin(null), user("a"), "123456")).isTrue();
+	}
+
+	@Test
+	void sessionCapacityEvictsOldestAndInvalidatesItsPreview() {
+		var oldest = login("editor");
+		var preview = sessions.preview(oldest).orElseThrow();
+		var next = login("editor");
+		for (int i = 0; i < 999; i++) login("editor");
+		assertThat(sessions.user(oldest)).isEmpty();
+		assertThat(sessions.previewUsername(preview)).isEmpty();
+		assertThat(sessions.user(next)).isPresent();
 	}
 
 	@Test

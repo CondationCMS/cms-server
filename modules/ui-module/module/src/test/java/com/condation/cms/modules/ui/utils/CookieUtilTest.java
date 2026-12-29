@@ -51,6 +51,12 @@ class CookieUtilTest {
 			assertThat(deletion.getPath()).isEqualTo(cookie.getPath());
 			assertThat(deletion.getMaxAge()).isZero();
 		}
+		var preview = CookieUtil.cookie(CookieUtil.PREVIEW, "token", context);
+		assertThat(preview.getPath()).isEqualTo("/de");
+		assertThat(preview.getMaxAge()).isEqualTo(3600);
+		assertThat(CookieUtil.cookie(CookieUtil.PREVIEW, null, context).getName()).isEqualTo(preview.getName());
+		when(site.contextPath()).thenReturn("/fr");
+		assertThat(CookieUtil.cookie(CookieUtil.PREVIEW, "token", context).getName()).isNotEqualTo(preview.getName());
 		context.add(IsDevModeFeature.class, new IsDevModeFeature());
 		when(site.contextPath()).thenReturn("/");
 		var local = CookieUtil.cookie(CookieUtil.MANAGER, "value", context);

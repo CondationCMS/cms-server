@@ -22,14 +22,38 @@ export function getCSRFToken() {
     const meta = document.querySelector('meta[name="csrf-token"]');
     return meta ? meta.getAttribute('content') : null;
 }
-export function setCSRFToken(token) {
-    let meta = document.querySelector('meta[name="csrf-token"]');
-    if (!meta) {
-        meta = document.createElement('meta');
-        meta.setAttribute('name', 'csrf-token');
-        document.head.appendChild(meta);
+let expired = false;
+export function observeActivity(touch) {
+    let lastActivity = -Infinity;
+    const activity = (event) => {
+        if (expired || !event.isTrusted || document.visibilityState !== "visible")
+            return;
+        const now = performance.now();
+        if (now - lastActivity < 30000)
+            return;
+        lastActivity = now;
+        touch();
+    };
+    for (const type of ["keydown", "input", "pointerdown", "wheel"]) {
+        document.addEventListener(type, activity, { capture: true, passive: true });
     }
-    meta.setAttribute('content', token);
+}
+export function checkSession(status) {
+    if (status !== 401 && status !== 403)
+        return;
+    if (!expired) {
+        expired = true;
+        if (window.confirm("Session expired. Copy any unsaved changes before leaving. Go to login now?")) {
+            window.location.assign(window.manager.baseUrl + "/login");
+        }
+        else {
+            window.addEventListener("beforeunload", event => {
+                event.preventDefault();
+                event.returnValue = true;
+            });
+        }
+    }
+    throw new Error("Manager session unavailable");
 }
 export function uuid() {
     const cryptoApi = window.crypto;

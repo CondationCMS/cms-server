@@ -18,7 +18,7 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  * #L%
  */
-import { getCSRFToken } from "./utils";
+import { getCSRFToken, checkSession } from "./utils.js";
 // uploadFileWithProgress.js
 export function uploadFileWithProgress({ uploadEndpoint, file, uri, onProgress, onSuccess, onError }) {
     if (!file) {
@@ -34,7 +34,7 @@ export function uploadFileWithProgress({ uploadEndpoint, file, uri, onProgress, 
     formData.append("file", file);
     formData.append("uri", uri);
     const xhr = new XMLHttpRequest();
-    xhr.open("POST", uploadEndpoint ?? "/manager/upload", true);
+    xhr.open("POST", uploadEndpoint ?? window.manager.baseUrl + "/upload", true);
     xhr.setRequestHeader("X-CSRF-Token", getCSRFToken());
     xhr.upload.onprogress = (event) => {
         if (event.lengthComputable && typeof onProgress === "function") {
@@ -53,6 +53,13 @@ export function uploadFileWithProgress({ uploadEndpoint, file, uri, onProgress, 
             }
         }
         else {
+            try {
+                checkSession(xhr.status);
+            }
+            catch {
+                onError?.("Session expired");
+                return;
+            }
             onError?.(`Upload failed: ${xhr.status} ${xhr.statusText}`);
         }
     };

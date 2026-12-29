@@ -24,16 +24,13 @@ import com.condation.cms.api.ui.auth.UIPermissions;
 import com.condation.cms.api.configuration.configs.MediaConfiguration;
 import com.condation.cms.api.feature.features.ConfigurationFeature;
 import com.condation.cms.api.ui.extensions.UIRemoteMethodExtensionPoint;
-import com.condation.cms.modules.ui.utils.UISettings;
 import com.condation.modules.api.annotation.Extension;
 import java.util.Map;
 import lombok.extern.slf4j.Slf4j;
 import com.condation.cms.api.ui.annotations.RemoteMethod;
 import com.condation.cms.api.ui.rpc.RPCException;
 import com.condation.cms.content.RenderContext;
-import com.condation.cms.modules.ui.utils.TokenUtils;
 import com.google.common.base.Strings;
-import java.time.Duration;
 
 /**
  *
@@ -107,17 +104,6 @@ public class RemoteManagerEnpoints extends AbstractRemoteMethodeExtension {
 		} catch (Exception ex) {
 			log.error("could not load collection editor definitions", ex);
 			throw new RPCException(0, ex.getMessage());
-		}
-	}
-	
-	@RemoteMethod(name = "manager.token.createCSRF", permissions = {UIPermissions.CONTENT_EDIT})
-	public Object createCSRFToken(Map<String, Object> parameters) throws RPCException {
-		try {
-			var secret = UISettings.secret(getContext());
-			return TokenUtils.createToken("csrf", secret, Duration.ofHours(1), Duration.ofHours(1));
-		} catch (Exception e) {
-			log.error("", e);
-			throw new RPCException(0, e.getMessage());
 		}
 	}
 }

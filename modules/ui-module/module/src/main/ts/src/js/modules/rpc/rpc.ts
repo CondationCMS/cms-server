@@ -19,8 +19,7 @@
  * #L%
  */
 
-import { i18n } from "@cms/modules/localization.js";
-import { getCSRFToken } from "../utils";
+import { getCSRFToken, checkSession } from "../utils.js";
 import { getActivePreviewContent } from "../preview-context.js";
 
 interface Options {
@@ -77,11 +76,7 @@ const executeRemoteMethodCall = async (method : string, parameters : any) => {
 		body: JSON.stringify(data)
 	})
 
-	if (response.status === 403) {
-		alert(i18n.t("ui.redirect.login", "You where logged out due to inactivity. Please log in again."));
-        window.location.href = window.manager.baseUrl + "/login";
-        throw new Error("Unauthorized");
-    }
+	checkSession(response.status);
 
 	const json = await response.json();
 	if (json.error) {

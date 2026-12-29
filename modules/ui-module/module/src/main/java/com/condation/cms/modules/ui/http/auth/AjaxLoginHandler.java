@@ -33,7 +33,8 @@ import com.condation.cms.auth.services.Realm;
 import com.condation.cms.auth.services.User;
 import com.condation.cms.auth.services.UserService;
 import com.condation.cms.modules.ui.http.JettyHandler;
-import com.condation.cms.modules.ui.utils.AuthUtil;
+import com.condation.cms.modules.ui.auth.UISessionService;
+import com.condation.cms.modules.ui.utils.CookieUtil;
 import com.condation.cms.modules.ui.utils.json.UIGsonProvider;
 import com.condation.cms.modules.ui.utils.UISettings;
 import java.security.SecureRandom;
@@ -41,7 +42,6 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicInteger;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.eclipse.jetty.io.Content;
 import org.eclipse.jetty.server.Request;
 import org.eclipse.jetty.server.Response;
@@ -52,7 +52,6 @@ import org.eclipse.jetty.util.Callback;
  * @author thorstenmarx
  */
 @RequiredArgsConstructor
-@Slf4j
 public class AjaxLoginHandler extends JettyHandler {
 
 	private final SiteModuleContext moduleContext;
@@ -60,15 +59,9 @@ public class AjaxLoginHandler extends JettyHandler {
 
 	private final ICache<String, AtomicInteger> loginFails;
 
-	private final ICache<String, Login> loginAttempts;
-
 	private static final int ATTEMPTS_TO_BLOCK = 3;
 
 	private static final SecureRandom SECURE_RANDOM = new SecureRandom();
-	
-	public static record Login(User user, String token) {
-
-	}
 
 	public static record Command(String command, Map<String, Object> data) {
 
@@ -80,7 +73,11 @@ public class AjaxLoginHandler extends JettyHandler {
 		if (!request.getMethod().equalsIgnoreCase("POST")) {
 			return false;
 		}
-		if (getClientLoginAttempts(request) > ATTEMPTS_TO_BLOCK) {
+		response.getHeaders().put("Cache-Control", "no-store");
+		var sessions = moduleContext.get(UISessionService.class);
+		if (sessions.loginCsrf(CookieUtil.read(request, CookieUtil.LOGIN))
+				.filter(token -> token.equals(CookieUtil.csrf(request))).isEmpty()
+				|| getClientLoginAttempts(request) > ATTEMPTS_TO_BLOCK) {
 			response.setStatus(403);
 			callback.succeeded();
 			return true;
@@ -88,15 +85,18 @@ public class AjaxLoginHandler extends JettyHandler {
 
 		var command = UIGsonProvider.INSTANCE.fromJson(getBody(request), Command.class);
 
-		if (!is2FAenabled()) {
+		if (command == null || command.data() == null) {
+			response.setStatus(400);
+			callback.succeeded();
+		} else if (!is2FAenabled()) {
 			simpleLogin(request, response, callback, command);
-			return true;
-		}
-		
-		if ("login".equals(command.command())) {
+		} else if ("login".equals(command.command())) {
 			handleLogin(request, response, callback, command);
 		} else if ("validate".equals(command.command())) {
 			validate(request, response, callback, command);
+		} else {
+			response.setStatus(400);
+			callback.succeeded();
 		}
 
 		return true;
@@ -121,7 +121,7 @@ public class AjaxLoginHandler extends JettyHandler {
 		if (userOpt.isPresent()) {
 			com.condation.cms.auth.services.User user = userOpt.get();
 
-			AuthUtil.updateCookies(user, response, requestContext, moduleContext);
+			if (!completeLogin(request, response, callback, user)) return;
 
 			loginFails.invalidate(RequestUtil.clientAddress(request));
 			loginFails.invalidate(userLoginFailKey(username));
@@ -158,8 +158,7 @@ public class AjaxLoginHandler extends JettyHandler {
 			com.condation.cms.auth.services.User user = userOpt.get();
 
 			var code = generateCode();
-			var login = new Login(user, code);
-			loginAttempts.put(code, login);
+			moduleContext.get(UISessionService.class).challenge(CookieUtil.read(request, CookieUtil.LOGIN), user, code);
 			sendLoginCode(user, code);
 
 			Map<String, Object> responseData = Map.of(
@@ -167,8 +166,6 @@ public class AjaxLoginHandler extends JettyHandler {
 			);
 
 			Content.Sink.write(response, true, UIGsonProvider.INSTANCE.toJson(responseData), callback);
-
-			callback.succeeded();
 		} else {
 			getClientLoginCounter(request).incrementAndGet();
 			getUserLoginCounter(username).incrementAndGet();
@@ -184,15 +181,12 @@ public class AjaxLoginHandler extends JettyHandler {
 	private void validate(Request request, Response response, Callback callback, Command command) throws Exception {
 		var code = (String) command.data().getOrDefault("code", "<empty>");
 
-		Optional<User> userOpt = Optional.empty();
-		if (loginAttempts.contains(code)) {
-			userOpt = Optional.of(loginAttempts.get(code).user());
-		}
+		var userOpt = moduleContext.get(UISessionService.class).validate(CookieUtil.read(request, CookieUtil.LOGIN), code);
 
 		if (userOpt.isPresent()) {
 			com.condation.cms.auth.services.User user = userOpt.get();
 
-			AuthUtil.updateCookies(user, response, requestContext, moduleContext);
+			if (!completeLogin(request, response, callback, user)) return;
 
 			loginFails.invalidate(RequestUtil.clientAddress(request));
 			loginFails.invalidate(userLoginFailKey(user.username()));
@@ -210,6 +204,21 @@ public class AjaxLoginHandler extends JettyHandler {
 
 			Content.Sink.write(response, true, UIGsonProvider.INSTANCE.toJson(responseData), callback);
 		}
+	}
+
+	private boolean completeLogin(Request request, Response response, Callback callback, User user) {
+		var sessions = moduleContext.get(UISessionService.class);
+		var id = sessions.login(CookieUtil.read(request, CookieUtil.LOGIN), CookieUtil.csrf(request),
+				CookieUtil.read(request, CookieUtil.MANAGER), user);
+		if (id.isEmpty()) {
+			response.setStatus(403);
+			callback.succeeded();
+			return false;
+		}
+		CookieUtil.clearLogin(response, requestContext);
+		CookieUtil.set(response, CookieUtil.MANAGER, id.get(), requestContext);
+		CookieUtil.set(response, CookieUtil.PREVIEW, sessions.preview(id.get()).orElseThrow(), requestContext);
+		return true;
 	}
 
 	private String generateCode() {

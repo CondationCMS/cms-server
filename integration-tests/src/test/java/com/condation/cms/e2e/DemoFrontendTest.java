@@ -23,6 +23,10 @@ package com.condation.cms.e2e;
 
 import com.condation.cms.test.e2e.CMSServerExtension;
 import com.microsoft.playwright.Page;
+import com.condation.cms.api.utils.ServerUtil;
+import com.condation.cms.auth.services.Realm;
+import com.condation.cms.auth.services.UserService;
+import java.util.UUID;
 import com.microsoft.playwright.junit.UsePlaywright;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -34,6 +38,38 @@ import static org.assertj.core.api.Assertions.assertThat;
 class DemoFrontendTest {
 
     private static final String BASE_URL = "http://localhost:2020";
+
+    @Test
+    void editorActivityAndLogoutAcrossTabs(Page page) throws Exception {
+        var users = new UserService(ServerUtil.getHome());
+        var realm = Realm.of("manager-users");
+        var name = "browser-" + UUID.randomUUID();
+        var password = UUID.randomUUID().toString();
+        users.addUser(realm, name, password, new String[]{"admin"});
+        try {
+            page.setDefaultTimeout(10000);
+            page.navigate(BASE_URL + "/de/manager/login");
+            page.fill("#inputUsername", name);
+            page.fill("#inputPassword", password);
+            page.click("#signInButton");
+            page.waitForURL("**/de/manager/index.html");
+            page.waitForLoadState();
+            assertThat(page.evaluate("document.cookie").toString()).doesNotContain("cms-manager-session");
+            var activity = page.waitForResponse("**/de/manager/activity", () -> page.keyboard().press("a"));
+            assertThat(activity.status()).isEqualTo(204);
+            var tab = page.context().newPage();
+            tab.navigate(page.url());
+            var csrf = "meta[name=csrf-token]";
+            assertThat(tab.getAttribute(csrf, "content")).isEqualTo(page.getAttribute(csrf, "content"));
+            tab.locator(".dropdown-toggle:has(.bi-sliders2-vertical)").click();
+            tab.click("#cms-action-logout");
+            tab.waitForURL("**/de/manager/login");
+            page.reload();
+            assertThat(page.url()).endsWith("/de/manager/login");
+        } finally {
+            users.removeUser(realm, name);
+        }
+    }
 
     @Test
     void mainMenuAndContentLinksNavigateToPublicPages(Page page) {

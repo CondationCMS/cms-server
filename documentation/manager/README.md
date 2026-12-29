@@ -2,4 +2,26 @@
 
 Open `http://localhost:2020/manager/` on the demo site. For a site mounted under a context path, include that path before `/manager/`.
 
-The HTTP examples use the manager session cookies and the CSRF token from the signed-in manager. Set `managerCookie` to the Cookie header value and `csrfToken` to the token before running a request.
+The HTTP examples use the cms-manager-session cookie and the CSRF token from the signed-in manager. Set `managerCookie` to the Cookie header value and `csrfToken` to the token before running a request.
+
+## Upgrading the Manager
+
+Sign in again after upgrading. The UI ignores the previous `ui.secret` setting and no longer requires `CMS_UI_SECRET`. Remove obsolete settings from deployment templates when convenient. Old access, refresh and preview credentials cannot establish a session. Successful sign-in and logout clear the old access and refresh cookies. Replace the entire UI module directory during deployment to avoid stale libraries.
+
+Enable the UI only on editing sites. Each active site has its own in-memory store. Restarting or unloading the module ends all sessions and previews on that site. Route all requests for that site, including preview, to the same instance. Separate preview servers can no longer share a signing secret. Delivery sites without the UI have no Manager sessions.
+
+Use HTTPS in production, including the browser-facing side of any reverse proxy. Preserve the site's configured context path. Only explicit development mode permits HTTP. The host-only, HttpOnly, SameSite=Strict session cookie has no persistent expiry and is scoped to the site's Manager path (for example `/de/manager`). Use distinct hosts or context paths for different editing sites. Cookies do not distinguish ports.
+
+Optional site settings in TOML use positive whole minutes.
+
+```toml
+[ui.session]
+idleMinutes = 30
+absoluteMinutes = 720
+```
+
+The first limit measures inactivity. The second runs from sign-in, even while typing. The visible editor sends a throttled POST to `/manager/activity` on user input. Reading assets, polling and previewing do not extend a session. Copy unsaved work before signing in again. Expired API calls return 401 and invalid CSRF returns 403. Writes are never replayed automatically.
+
+Login and two-factor verification use the login page's CSRF value and a five-minute anonymous cookie. After login send the Manager page's `csrf-token` meta value in `X-CSRF-Token` on every write, including POST logout. The refresh route and CSRF generation RPC are gone. Never put session cookies or CSRF values in URLs. The service rechecks the manager-users account and effective permissions on access. There is no separate account suspension event in UserService. External account file changes are detected on the next access.
+
+Preview uses a separate HttpOnly cookie valid for at most one hour and only while its parent session remains valid. The existing core filter also accepts a preview-token query parameter and falls back to the cookie. Prefer the cookie. Redact query strings in access logs and set Referrer-Policy to no-referrer on preview responses. A URL may already have reached logs or history before browser cleanup. The core cookie uses path /, so simultaneous previews on one host can replace each other's cookie. Use separate hostnames for simultaneous previews. A token from another site is rejected.

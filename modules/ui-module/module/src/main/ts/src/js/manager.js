@@ -27,43 +27,29 @@ import { UIStateManager } from '@cms/modules/ui-state.js';
 import { updateStateButton } from '@cms/modules/manager-ui.js';
 import { EventBus } from '@cms/modules/event-bus.js';
 import { initMessageHandlers } from '@cms/modules/manager/manager.message.handlers.js';
-import { createCSRFToken } from '@cms/modules/rpc/rpc-manager.js';
-import { setCSRFToken } from '@cms/modules/utils.js';
+import { getCSRFToken, checkSession, observeActivity } from '@cms/modules/utils.js';
 
 frameMessenger.on('load', (payload) => {
 	EventBus.emit("preview:loaded", {});
 });
 
-function heartbeat() {
-    fetch(window.manager.refreshUrl, {
-        method: "POST",
-        credentials: "include"
-    })
-    .then(res => res.json())
-    .then(data => {
-        window.manager.previewToken = data.previewToken;
-    });
-}
+const sessionPost = async path => {
+	const response = await fetch(window.manager.baseUrl + path, {
+		method: "POST",
+		headers: { "X-CSRF-Token": getCSRFToken() }
+	});
+	checkSession(response.status);
+	if (!response.ok) throw new Error("Manager request failed");
+};
 
 document.addEventListener("DOMContentLoaded", function () {
-
-	setInterval(() => {
-		heartbeat();
-	}, 10 * 60 * 1000);
-
-	//PreviewHistory.init("/");
-	//updateStateButton();
+	observeActivity(() => sessionPost("/activity").catch(() => {}));
+	document.getElementById("cms-action-logout")?.addEventListener("click", async () => {
+		await sessionPost("/logout");
+		window.location.assign(window.manager.baseUrl + "/login");
+	});
 
 	activatePreviewOverlay();
-
-	const intervalId = window.setInterval(() =>  {
-		createCSRFToken({}).then((token) => {
-			setCSRFToken(token.result);
-		}).catch((e) => {
-			console.error("Error refreshing CSRF token", e);
-		});
-	}, 5 * 60 * 1000);
-
 	const iframe = getPreviewFrame();
 	iframe.addEventListener("load", previewLoadedHandler)
 
@@ -97,6 +83,10 @@ const previewLoadedHandler = () => {
 
 		const currentUrl = iframe.contentWindow.location.href;
 		const url = new URL(currentUrl);
+		if (url.searchParams.has("preview-token")) {
+			url.searchParams.delete("preview-token");
+			iframe.contentWindow.history.replaceState(null, "", url);
+		}
 		updateCurrentPage(url);
 		const preview_url = url.pathname + url.search;
 

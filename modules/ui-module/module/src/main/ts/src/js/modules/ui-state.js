@@ -23,7 +23,6 @@
 import { EventBus } from "@cms/modules/event-bus.js";
 
 const TAB_ID_KEY = "cms-tab-id";
-const AUTH_KEY = "cms-auth-token";
 
 export const UIStateManager = {
   // Save generic tab-specific state
@@ -49,20 +48,5 @@ export const UIStateManager = {
 
   removeTabState(key) {
     sessionStorage.removeItem(key);
-  },
-
-  // Save shared auth state
-  setAuthToken(token) {
-    localStorage.setItem(AUTH_KEY, token);
-  },
-
-  getAuthToken() {
-    return localStorage.getItem(AUTH_KEY);
-  },
-
-  clearAuthToken() {
-    localStorage.removeItem(AUTH_KEY);
-  },
-
-
+  }
 };

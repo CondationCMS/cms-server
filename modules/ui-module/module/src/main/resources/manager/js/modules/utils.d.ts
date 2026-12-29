@@ -19,5 +19,6 @@
  * #L%
  */
 export declare function getCSRFToken(): string | null;
-export declare function setCSRFToken(token: string): void;
+export declare function observeActivity(touch: () => void): void;
+export declare function checkSession(status: number): void;
 export declare function uuid(): string;

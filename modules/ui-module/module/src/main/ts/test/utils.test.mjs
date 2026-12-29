@@ -35,3 +35,36 @@ test('creates an RFC 4122 UUID v4 with getRandomValues as fallback', () => {
 
 	assert.equal(uuid(), '00010203-0405-4607-8809-0a0b0c0d0e0f');
 });
+
+test('only visible trusted editor activity extends the session and expiry never replays input', async () => {
+    const {observeActivity, checkSession} = await import(moduleUrl);
+    const listeners = {};
+    let touches = 0, prompts = 0, now = 0;
+    globalThis.performance = {now: () => now};
+    globalThis.document = {
+        visibilityState: 'hidden',
+        addEventListener: (type, handler) => { listeners[type] = handler; }
+    };
+    globalThis.window = {
+        confirm: () => { prompts++; return false; },
+        addEventListener: (type, handler) => { listeners[type] = handler; }
+    };
+    observeActivity(() => touches++);
+    listeners.input({isTrusted: true});
+    document.visibilityState = 'visible';
+    listeners.input({isTrusted: false});
+    assert.equal(touches, 0);
+    listeners.keydown({isTrusted: true});
+    listeners.input({isTrusted: true});
+    assert.equal(touches, 1);
+    now = 30000;
+    listeners.input({isTrusted: true});
+    assert.equal(touches, 2);
+    assert.throws(() => checkSession(401));
+    assert.throws(() => checkSession(403));
+    assert.equal(prompts, 1);
+    assert.equal(typeof listeners.beforeunload, 'function');
+    now = 60000;
+    listeners.input({isTrusted: true});
+    assert.equal(touches, 2);
+});

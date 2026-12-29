@@ -139,7 +139,7 @@ public class TemplateEngineTest {
 	}
 
 	@Test
-	void rendersLoginErrorMessage() throws Exception {
+	void rendersLoginWithCsrf() throws Exception {
 		CacheManager cacheManager = new CacheManager(new LocalCacheProvider());
 		TemplateEngine templateEngine = new TemplateEngine(cacheManager);
 		UILinkFunction links = Mockito.mock(UILinkFunction.class);
@@ -147,19 +147,16 @@ public class TemplateEngineTest {
 				.thenAnswer(invocation -> invocation.getArgument(0));
 
 		String result = templateEngine.render("login.html", Map.of(
-				"csrfToken", "",
-				"errorMessage", "Invalid configuration 'ui.secret': must contain at least 32 bytes (256 bits).",
-				"loginDisabled", true,
+				"csrfToken", "login-challenge",
 				"links", links,
 				"managerBaseURL", "/manager",
 				"force2fa", false
 		));
 
 		Assertions.assertThat(result)
-				.contains("Invalid configuration 'ui.secret': must contain at least 32 bytes (256 bits).")
-				.contains("id=\"loginMessage\" class=\"alert alert-danger mt-3\"")
-				.contains("id=\"signInButton\" disabled")
-				.doesNotContain("WeakKeyException");
+				.contains("csrf: 'login-challenge'")
+				.contains("id=\"signInButton\"")
+				.doesNotContain("disabled");
 	}
 
 }

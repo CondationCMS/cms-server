@@ -58,7 +58,6 @@ declare const getPageTemplates: (options: any) => Promise<ContentTypeResponse<Pa
 declare const getListItemTypes: (options: any) => Promise<ContentTypeResponse<ListItemType>>;
 declare const getCollectionTypes: () => Promise<ContentTypeResponse<CollectionType>>;
 declare const getMediaForm: (options: any) => Promise<any>;
-declare const createCSRFToken: (options: any) => Promise<any>;
 export declare enum Format {
     WEBP = 0,
     JPEG = 1,
@@ -77,4 +76,4 @@ export interface MediaFormatsResponse {
 }
 declare const getMediaFormats: (options: any) => Promise<MediaFormatsResponse>;
 declare const getShortCodeNames: (options: any) => Promise<any>;
-export { getSectionEntryTemplates, getPageTemplates, getMediaForm, getShortCodeNames, getMediaFormats, getListItemTypes, getCollectionTypes, createCSRFToken };
+export { getSectionEntryTemplates, getPageTemplates, getMediaForm, getShortCodeNames, getMediaFormats, getListItemTypes, getCollectionTypes };

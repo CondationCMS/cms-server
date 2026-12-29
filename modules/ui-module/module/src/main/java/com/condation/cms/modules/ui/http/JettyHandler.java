@@ -23,14 +23,10 @@ package com.condation.cms.modules.ui.http;
 import com.condation.cms.api.extensions.HttpHandler;
 import com.condation.cms.api.feature.FeatureContainer;
 import com.condation.cms.api.feature.features.AuthFeature;
-import com.condation.cms.api.feature.features.InjectorFeature;
 import com.condation.cms.api.feature.features.SitePropertiesFeature;
-import com.condation.cms.api.module.SiteModuleContext;
 import com.condation.cms.api.request.RequestContext;
 import com.condation.cms.api.utils.HTTPUtil;
-import com.condation.cms.auth.services.Realm;
 import com.condation.cms.auth.services.User;
-import com.condation.cms.auth.services.UserService;
 import java.nio.charset.StandardCharsets;
 import java.util.Optional;
 import lombok.extern.slf4j.Slf4j;
@@ -53,32 +49,14 @@ public abstract class JettyHandler implements HttpHandler {
 		return "";
 	}
 
-	public void setAuthFeature (String username, RequestContext requestContext) {
-		if (requestContext.has(AuthFeature.class)) {
-			return;
-		}
-		requestContext.add(AuthFeature.class, new AuthFeature(username));
+	// Use the checked manager account for this request, even if a preview set AuthFeature first.
+	protected void authenticate(Request request, RequestContext context, User user) {
+		context.add(AuthFeature.class, new AuthFeature(user.username()));
+		request.setAttribute(User.class.getName(), user);
 	}
-	
-	public Optional<User> getUser(Request request, SiteModuleContext moduleContext, RequestContext requestContext) {
 
-		try {
-			
-			var username = requestContext.get(AuthFeature.class).username();
-
-			return moduleContext.get(InjectorFeature.class).injector().getInstance(UserService.class).byUsername(Realm.of("manager-users"), username);
-		} catch (Exception e) {
-			log.error("error getting user", e);
-		}
-		return Optional.empty();
-	}
-	
-	protected String getUsername (Request request, SiteModuleContext moduleContext, RequestContext requestContext) {
-		var user = getUser(request, moduleContext, requestContext);
-		if (user.isPresent()) {
-			return user.get().username();
-		}
-		return "";
+	protected Optional<User> getUser(Request request) {
+		return Optional.ofNullable((User) request.getAttribute(User.class.getName()));
 	}
 
 	protected String managerBaseURL(FeatureContainer featureContainer) {

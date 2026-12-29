@@ -19,7 +19,7 @@
  * #L%
  */
 
-import { getCSRFToken } from "./utils";
+import { getCSRFToken, checkSession } from "./utils.js";
 
 // uploadFileWithProgress.js
 export function uploadFileWithProgress({ uploadEndpoint, file, uri, onProgress, onSuccess, onError }) {
@@ -39,7 +39,7 @@ export function uploadFileWithProgress({ uploadEndpoint, file, uri, onProgress, 
 	formData.append("uri", uri);
 
 	const xhr = new XMLHttpRequest();
-	xhr.open("POST", uploadEndpoint ?? "/manager/upload", true);
+	xhr.open("POST", uploadEndpoint ?? window.manager.baseUrl + "/upload", true);
 	xhr.setRequestHeader("X-CSRF-Token", getCSRFToken());
 
 	xhr.upload.onprogress = (event) => {
@@ -58,6 +58,7 @@ export function uploadFileWithProgress({ uploadEndpoint, file, uri, onProgress, 
 				onError?.("Response is not valid JSON.");
 			}
 		} else {
+			try { checkSession(xhr.status); } catch { onError?.("Session expired"); return; }
 			onError?.(`Upload failed: ${xhr.status} ${xhr.statusText}`);
 		}
 	};

@@ -38,12 +38,21 @@ const clearMessage = () => {
 	}
 }
 
+const loginResponse = async (response: Response) => {
+	if (!response.ok) {
+		setWarningMessage("Login expired or blocked. Reload the page and try again later.");
+		return { status: "blocked" };
+	}
+	return response.json();
+};
+
 const signIn = (e: Event) => {
 	e.preventDefault()
 	clearMessage();
 	fetch(window.ui.login_url, {
 		method: "POST",
 		headers: {
+			"X-CSRF-Token": window.ui.csrf,
 			"Content-Type": "application/json"
 		},
 		body: JSON.stringify({
@@ -54,8 +63,9 @@ const signIn = (e: Event) => {
 			}
 		})
 	})
-		.then(response => response.json())
+		.then(loginResponse)
 		.then(result => {
+			if (result.status === "blocked") return;
 			if (result.status === "2fa_required") {
 				document.querySelector("#signIn")?.classList.toggle("hidden");
 				document.querySelector("#validate")?.classList.toggle("hidden");
@@ -77,6 +87,7 @@ const validate = (e : Event) => {
 	fetch(window.ui.login_url, {
 		method: "POST",
 		headers: {
+			"X-CSRF-Token": window.ui.csrf,
 			"Content-Type": "application/json"
 		},
 		body: JSON.stringify({
@@ -86,8 +97,9 @@ const validate = (e : Event) => {
 			}
 		})
 	})
-		.then(response => response.json())
+		.then(loginResponse)
 		.then(validateResult => {
+			if (validateResult.status === "blocked") return;
 			if (validateResult.status === "ok") {
 				window.location.href = validateResult.redirect || window.ui.manager_url;
 			} else {

@@ -18,7 +18,7 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  * #L%
  */
-import { getCSRFToken } from "./modules/utils";
+import { getCSRFToken, checkSession } from "./modules/utils.js";
 export async function executeScriptAction(action) {
     if (action.module && action.function === "runAction") {
         var modulePath = patchManagerPath(action.module, window.manager.baseUrl);
@@ -57,6 +57,7 @@ export async function executeHookAction(action) {
         method: "POST",
         body: JSON.stringify(data)
     });
+    checkSession(response.status);
 }
 /**
  * Patches a relative path so that it's correctly prefixed with the given manager base path.

@@ -53,13 +53,6 @@ const getMediaForm = async (options) => {
     };
     return await executeRemoteCall(data);
 };
-const createCSRFToken = async (options) => {
-    var data = {
-        method: "manager.token.createCSRF",
-        parameters: options || {}
-    };
-    return await executeRemoteCall(data);
-};
 export var Format;
 (function (Format) {
     Format[Format["WEBP"] = 0] = "WEBP";
@@ -80,4 +73,4 @@ const getShortCodeNames = async (options) => {
     };
     return await executeRemoteCall(data);
 };
-export { getSectionEntryTemplates, getPageTemplates, getMediaForm, getShortCodeNames, getMediaFormats, getListItemTypes, getCollectionTypes, createCSRFToken };
+export { getSectionEntryTemplates, getPageTemplates, getMediaForm, getShortCodeNames, getMediaFormats, getListItemTypes, getCollectionTypes };

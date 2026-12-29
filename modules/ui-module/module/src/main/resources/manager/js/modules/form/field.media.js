@@ -154,7 +154,7 @@ const init = (context) => {
 const handleUpload = (wrapper, file) => {
     const inputValue = wrapper.querySelector(".cms-media-input-value");
     uploadFileWithProgress({
-        uploadEndpoint: "/manager/upload2",
+        uploadEndpoint: window.manager.baseUrl + "/upload2",
         file: file,
         uri: "not relevant for media fields",
         onProgress: (percent) => {

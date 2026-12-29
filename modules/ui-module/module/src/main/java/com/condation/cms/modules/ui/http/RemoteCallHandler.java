@@ -73,7 +73,7 @@ public class RemoteCallHandler extends JettyHandler {
 
 		RPCResult rpcResult;
 		try {
-			final Optional<User> userOpt = getUser(request, moduleContext, requestContext);
+			final Optional<User> userOpt = getUser(request);
 			if (userOpt.isEmpty()) {
 				rpcResult = new RPCResult(new RPCError("no user present"));
 			} else {

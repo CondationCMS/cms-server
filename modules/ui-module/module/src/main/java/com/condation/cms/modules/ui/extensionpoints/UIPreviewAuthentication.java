@@ -22,8 +22,7 @@ package com.condation.cms.modules.ui.extensionpoints;
  */
 
 import com.condation.cms.api.extensions.PreviewAuthenticationExtensionPoint;
-import com.condation.cms.modules.ui.utils.TokenUtils;
-import com.condation.cms.modules.ui.utils.UISettings;
+import com.condation.cms.modules.ui.auth.UISessionService;
 import com.condation.modules.api.annotation.Extension;
 import java.util.Optional;
 
@@ -32,7 +31,7 @@ public class UIPreviewAuthentication extends PreviewAuthenticationExtensionPoint
 
 	@Override
 	public Optional<String> username(String token) {
-		var secret = UISettings.secret(getContext());
-		return TokenUtils.getPayload(token, secret).map(TokenUtils.Payload::username);
+		return Optional.ofNullable(getContext().get(UISessionService.class))
+				.flatMap(sessions -> sessions.previewUsername(token));
 	}
 }

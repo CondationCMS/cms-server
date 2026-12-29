@@ -20,19 +20,12 @@ package com.condation.cms.modules.ui.http.auth;
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  * #L%
  */
-import com.condation.cms.api.feature.FeatureContainer;
 import com.condation.cms.api.module.SiteModuleContext;
 import com.condation.cms.api.request.RequestContext;
 import com.condation.cms.modules.ui.http.JettyHandler;
-import com.condation.cms.modules.ui.utils.AuthUtil;
+import com.condation.cms.modules.ui.auth.UISessionService;
 import com.condation.cms.modules.ui.utils.CookieUtil;
-import com.condation.cms.modules.ui.utils.TokenUtils;
-import com.condation.cms.modules.ui.utils.UIConstants;
-import com.condation.cms.modules.ui.utils.UISettings;
-import java.util.Optional;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
-import org.eclipse.jetty.http.HttpCookie;
 import org.eclipse.jetty.server.Request;
 import org.eclipse.jetty.server.Response;
 import org.eclipse.jetty.util.Callback;
@@ -42,7 +35,6 @@ import org.eclipse.jetty.util.Callback;
  * @author thorstenmarx
  */
 @RequiredArgsConstructor
-@Slf4j
 public class UIAuthRedirectHandler extends JettyHandler {
 
 	private final SiteModuleContext moduleContext;
@@ -51,34 +43,15 @@ public class UIAuthRedirectHandler extends JettyHandler {
 	@Override
 	public boolean handle(Request request, Response response, Callback callback) {
 		
-		Optional<HttpCookie> tokenCookie = Optional.empty();
-		if (AuthUtil.checkAuthTokens(request, response, moduleContext, requestContext)) {
-			tokenCookie = CookieUtil.getCookie(request, UIConstants.COOKIE_CMS_REFRESH_TOKEN);
-		}
-		
-		if (tokenCookie.isEmpty()) {
-			redirectToLogin(response, moduleContext);
+		response.getHeaders().put("Cache-Control", "no-store");
+		var user = moduleContext.get(UISessionService.class).user(CookieUtil.read(request, CookieUtil.MANAGER));
+		if (user.isEmpty()) {
+			response.setStatus(302);
+			response.getHeaders().put("Location", managerURL("/manager/login", requestContext));
 			callback.succeeded();
 			return true;
 		}
-
-		var token = tokenCookie.get().getValue();
-		var secret = UISettings.secret(moduleContext);
-		var payload = TokenUtils.getPayload(token, secret);
-
-		if (payload.isEmpty()) {
-			redirectToLogin(response, moduleContext);
-			callback.succeeded();
-			return true;
-		}
-		setAuthFeature(payload.get().username(), requestContext);
-
+		authenticate(request, requestContext, user.get());
 		return false;
 	}
-
-	private void redirectToLogin(Response response, FeatureContainer container) {
-		response.setStatus(302);
-		response.getHeaders().add("Location", managerURL("/manager/login", container));
-	}
-
 }

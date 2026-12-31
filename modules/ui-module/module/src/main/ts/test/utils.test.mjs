@@ -82,7 +82,7 @@ test('session replacement in another tab protects edits until the editor is visi
     const {observeSessionChanges, checkResponse} = await import(moduleUrl + '#tabs');
     const listeners = {};
     const messages = [];
-    let channel;
+    const channels = new Map();
     globalThis.document = {
         visibilityState: 'hidden',
         addEventListener: (type, handler) => { listeners[type] = handler; },
@@ -91,14 +91,15 @@ test('session replacement in another tab protects edits until the editor is visi
     globalThis.window = {
         manager: {baseUrl: '/de/manager'},
         BroadcastChannel: class {
-            constructor(name) { this.name = name; channel = this; }
+            constructor(name) { channels.set(name, this); }
             postMessage(data) { messages.push(data); }
         },
         confirm: text => { messages.push(text); return false; },
         addEventListener: (type, handler) => { listeners[type] = handler; }
     };
     const notifyLogout = observeSessionChanges();
-    assert.equal(channel.name, 'cms-session:/de/manager');
+    const channel = channels.get('cms-session:/de/manager');
+    assert.ok(channel);
     notifyLogout();
     assert.deepEqual(messages, ['logout']);
     channel.onmessage({data: 'login'});

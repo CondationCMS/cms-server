@@ -165,7 +165,7 @@ public class UploadHandler extends JettyHandler {
 		try {
 			var write = access(request).beginWrite();
 			if (write.isEmpty()) return Optional.empty();
-			try (var permit = write.get()) {
+			try (var _ = write.get()) {
 				return Optional.of(process(parts, directories));
 			}
 		} finally {

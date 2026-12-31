@@ -92,8 +92,13 @@ class SessionWriteTest {
 				var login = sessions.beginLogin(null);
 				var key = sessions.login(login, sessions.loginCsrf(login).orElseThrow(), null, user).orElseThrow();
 				var upload = path.equals("/upload");
-				var body = upload ? "--part\r\nContent-Disposition: form-data; name=\"file\"; filename=\"test.svg\"\r\n\r\n"
-						+ "<svg xmlns=\"http://www.w3.org/2000/svg\"/>\r\n--part--\r\n" : "{}";
+				var body = upload ? """
+						--part\r
+						Content-Disposition: form-data; name="file"; filename="test.svg"\r
+						\r
+						<svg xmlns="http://www.w3.org/2000/svg"/>\r
+						--part--\r
+						""" : "{}";
 				var http = "POST " + path + " HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n"
 						+ "Cookie: " + CookieUtil.MANAGER + "=" + key + "\r\n"
 						+ "Content-Type: " + (upload ? "multipart/form-data; boundary=part" : "application/json")

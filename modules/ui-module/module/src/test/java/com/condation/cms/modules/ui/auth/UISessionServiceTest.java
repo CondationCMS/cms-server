@@ -254,7 +254,7 @@ class UISessionServiceTest {
 		var token = sessions.preview(key).orElseThrow();
 		try (var pool = Executors.newVirtualThreadPerTaskExecutor()) {
 			Future<?> finished;
-			try (var permit = pending.beginWrite().orElseThrow()) {
+			try (var _ = pending.beginWrite().orElseThrow()) {
 				finished = pool.submit(() -> logout.logout(null));
 				// Revocation is visible before logout acknowledges the in-flight write.
 				var deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);

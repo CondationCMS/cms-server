@@ -74,7 +74,7 @@ public class RemoteCallHandler extends JettyHandler {
 		var access = access(request);
 		var write = access.beginWrite();
 		if (write.isEmpty()) return unauthorized(response, callback);
-		try (var permit = write.get()) {
+		try (var _ = write.get()) {
 			setCurrentContentNode(request);
 			Optional<?> result = remoteCallService.execute(remoteCall.method(), remoteCall.parameters(), access.user());
 			rpcResult = result.isPresent() ? new RPCResult(result.get()) : new RPCResult();

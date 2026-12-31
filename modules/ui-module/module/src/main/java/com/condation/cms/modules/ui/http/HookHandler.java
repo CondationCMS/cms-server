@@ -58,7 +58,7 @@ public class HookHandler extends JettyHandler {
 		var write = access(request).beginWrite();
 		if (write.isEmpty()) return unauthorized(response, callback);
 		List<?> results;
-		try (var permit = write.get()) {
+		try (var _ = write.get()) {
 			results = hookSystem.doAction(command.hook(), command.parameters());
 		}
 

@@ -45,13 +45,13 @@ public class UIAuthHandler extends JettyHandler {
 	public boolean handle(Request request, Response response, Callback callback) throws Exception {
 		
 		response.getHeaders().put("Cache-Control", "no-store");
-		var user = moduleContext.get(UISessionService.class).user(CookieUtil.read(request, CookieUtil.MANAGER));
-		if (user.isEmpty()) {
+		var access = moduleContext.get(UISessionService.class).access(CookieUtil.read(request, CookieUtil.MANAGER));
+		if (access.isEmpty()) {
 			response.setStatus(401);
 			callback.succeeded();
 			return true;
 		}
-		authenticate(request, requestContext, user.get());
+		authenticate(request, requestContext, access.get());
 		requestContext.add(IsPreviewFeature.class, new IsPreviewFeature(IsPreviewFeature.Mode.MANAGER));
 		return false;
 	}

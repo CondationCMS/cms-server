@@ -20,7 +20,11 @@ idleMinutes = 30
 absoluteMinutes = 720
 ```
 
-The first limit measures inactivity. The second runs from sign-in, even while typing. The visible editor sends a throttled POST to `/manager/activity` on user input. Reading assets, polling and previewing do not extend a session. Copy unsaved work before signing in again. Expired API calls return 401 and invalid CSRF returns 403. Writes are never replayed automatically.
+The first limit measures inactivity. The second runs from sign-in, even while typing. The visible editor sends a throttled POST to `/manager/activity` on user input. Reading assets, polling and previewing do not extend a session. Copy unsaved work before signing in again. Expired API calls return 401. The Manager returns 403 with `X-CSRF-Invalid: true` when the session cookie and CSRF token no longer match. Writes are never replayed automatically.
+
+Signing in or out in another tab warns open editors on the same origin and Manager path. A background tab shows the warning when you return to it. If browser messaging is unavailable, the next authenticated write or activity request detects the change. Copy unsaved edits before leaving the page.
+
+Logout immediately revokes the session and its preview tokens. RPCs, hooks and uploads recheck the session after reading the request body. Logout waits for operations already admitted to finish before responding. It does not wait for a pending request body or for other sessions.
 
 Login and two-factor verification use the login page's CSRF value and a five-minute anonymous cookie. After login send the Manager page's `csrf-token` meta value in `X-CSRF-Token` on every write, including POST logout. The refresh route and CSRF generation RPC are gone. Never put session cookies or CSRF values in URLs. The service rechecks the manager-users account and effective permissions on access. There is no separate account suspension event in UserService. External account file changes are detected on the next access.
 

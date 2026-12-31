@@ -18,7 +18,7 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  * #L%
  */
-import { getCSRFToken, checkSession } from "../utils.js";
+import { getCSRFToken, checkResponse } from "../utils.js";
 import { getActivePreviewContent } from "../preview-context.js";
 export class RPCClientError extends Error {
     constructor(code, message) {
@@ -62,7 +62,7 @@ const executeRemoteMethodCall = async (method, parameters) => {
         },
         body: JSON.stringify(data)
     });
-    checkSession(response.status);
+    checkResponse(response);
     const json = await response.json();
     if (json.error) {
         throw new RPCClientError(json.error.code, json.error.message);

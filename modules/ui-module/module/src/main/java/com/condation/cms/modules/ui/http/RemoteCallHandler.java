@@ -30,7 +30,6 @@ import com.condation.cms.api.request.RequestContext;
 import com.condation.cms.api.ui.rpc.RPCError;
 import com.condation.cms.api.ui.rpc.RPCException;
 import com.condation.cms.api.ui.rpc.RPCResult;
-import com.condation.cms.auth.services.User;
 import com.condation.cms.modules.ui.model.RemoteCall;
 import com.condation.cms.modules.ui.services.RemoteMethodService;
 import com.condation.cms.modules.ui.utils.json.UIGsonProvider;
@@ -72,20 +71,13 @@ public class RemoteCallHandler extends JettyHandler {
 		var remoteCall = UIGsonProvider.INSTANCE.fromJson(body, RemoteCall.class);
 
 		RPCResult rpcResult;
-		try {
-			final Optional<User> userOpt = getUser(request);
-			if (userOpt.isEmpty()) {
-				rpcResult = new RPCResult(new RPCError("no user present"));
-			} else {
-				setCurrentContentNode(request);
-				Optional<?> result = remoteCallService.execute(remoteCall.method(), remoteCall.parameters(), userOpt.get());
-				if (result.isPresent()) {
-					rpcResult = new RPCResult(result.get());
-				} else {
-					rpcResult = new RPCResult();
-				}
-			}
-
+		var access = access(request);
+		var write = access.beginWrite();
+		if (write.isEmpty()) return unauthorized(response, callback);
+		try (var permit = write.get()) {
+			setCurrentContentNode(request);
+			Optional<?> result = remoteCallService.execute(remoteCall.method(), remoteCall.parameters(), access.user());
+			rpcResult = result.isPresent() ? new RPCResult(result.get()) : new RPCResult();
 		} catch (Exception e) {
 			rpcResult = buildErrorResult(e, remoteCall.method());
 		}

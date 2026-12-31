@@ -33,6 +33,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDate;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.tika.Tika;
@@ -140,9 +141,13 @@ public class UploadHandler extends JettyHandler {
 					}
 
 					try {
-						var filename = process(parts, directories);
+						var filename = processAuthorized(request, parts, directories);
+						if (filename.isEmpty()) {
+							unauthorized(response, callback);
+							return;
+						}
 						response.setStatus(HttpStatus.OK_200);
-						Content.Sink.write(response, true, UIGsonProvider.INSTANCE.toJson(Map.of("filename", filename)), callback);
+						Content.Sink.write(response, true, UIGsonProvider.INSTANCE.toJson(Map.of("filename", filename.get())), callback);
 					} catch (Exception ex) {
 						log.error("Fehler beim Verarbeiten des Uploads", ex);
 						Response.writeError(request, response, callback, ex);
@@ -155,42 +160,51 @@ public class UploadHandler extends JettyHandler {
 		return true;
 	}
 
-	private String process(MultiPartFormData.Parts parts, UploadDirectories directories) throws IOException {
+	private Optional<String> processAuthorized(Request request, MultiPartFormData.Parts parts,
+			UploadDirectories directories) throws IOException {
 		try {
-			MultiPart.Part filePart = null;
-			String uri = null;
-
-			for (MultiPart.Part part : parts) {
-				if ("uri".equals(part.getName())) {
-					try (InputStream is = Content.Source.asInputStream(part.getContentSource())) {
-						uri = new String(is.readAllBytes(), StandardCharsets.UTF_8).trim();
-					}
-				} else if ("file".equals(part.getName())) {
-					filePart = part;
-				}
+			var write = access(request).beginWrite();
+			if (write.isEmpty()) return Optional.empty();
+			try (var permit = write.get()) {
+				return Optional.of(process(parts, directories));
 			}
-
-			if (useDateFolder) {
-				LocalDate now = LocalDate.now();
-				String year = String.valueOf(now.getYear());
-				String month = String.format("%02d", now.getMonthValue());
-
-				uri = "%s/%s/".formatted(year, month);
-			}
-
-			if (filePart == null) {
-				return "";
-			}
-			String rawFilename = filePart.getFileName();
-			if (StringUtil.isNotBlank(rawFilename)) {
-				return saveUpload(filePart, rawFilename, uri, directories);
-			}
-			return "";
 		} finally {
 			for (MultiPart.Part part : parts) {
 				part.delete();
 			}
 		}
+	}
+
+	private String process(MultiPartFormData.Parts parts, UploadDirectories directories) throws IOException {
+		MultiPart.Part filePart = null;
+		String uri = null;
+
+		for (MultiPart.Part part : parts) {
+			if ("uri".equals(part.getName())) {
+				try (InputStream is = Content.Source.asInputStream(part.getContentSource())) {
+					uri = new String(is.readAllBytes(), StandardCharsets.UTF_8).trim();
+				}
+			} else if ("file".equals(part.getName())) {
+				filePart = part;
+			}
+		}
+
+		if (useDateFolder) {
+			LocalDate now = LocalDate.now();
+			String year = String.valueOf(now.getYear());
+			String month = String.format("%02d", now.getMonthValue());
+
+			uri = "%s/%s/".formatted(year, month);
+		}
+
+		if (filePart == null) {
+			return "";
+		}
+		String rawFilename = filePart.getFileName();
+		if (StringUtil.isNotBlank(rawFilename)) {
+			return saveUpload(filePart, rawFilename, uri, directories);
+		}
+		return "";
 	}
 
 	private String saveUpload(MultiPart.Part filePart, String rawFilename, String uri, UploadDirectories directories)

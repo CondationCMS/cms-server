@@ -55,7 +55,12 @@ public class HookHandler extends JettyHandler {
 
 		String body = getBody(request);
 		var command = UIGsonProvider.INSTANCE.fromJson(body, HookCall.class);
-		List<?> results = hookSystem.doAction(command.hook(), command.parameters());
+		var write = access(request).beginWrite();
+		if (write.isEmpty()) return unauthorized(response, callback);
+		List<?> results;
+		try (var permit = write.get()) {
+			results = hookSystem.doAction(command.hook(), command.parameters());
+		}
 
 		Map<String, Object> commandResponse = new HashMap<>();
 		commandResponse.put("hook", command.hook());

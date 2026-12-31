@@ -43,6 +43,7 @@ test('only visible trusted editor activity extends the session and expiry never 
     globalThis.performance = {now: () => now};
     globalThis.document = {
         visibilityState: 'hidden',
+        removeEventListener: type => { delete listeners[type]; },
         addEventListener: (type, handler) => { listeners[type] = handler; }
     };
     globalThis.window = {
@@ -75,4 +76,56 @@ test('only visible trusted editor activity extends the session and expiry never 
     now = 90000;
     listeners.input({isTrusted: true});
     assert.equal(touches, 3);
+});
+
+test('session replacement in another tab protects edits until the editor is visible', async () => {
+    const {observeSessionChanges, checkResponse} = await import(moduleUrl + '#tabs');
+    const listeners = {};
+    const messages = [];
+    let channel;
+    globalThis.document = {
+        visibilityState: 'hidden',
+        addEventListener: (type, handler) => { listeners[type] = handler; },
+        removeEventListener: type => { delete listeners[type]; }
+    };
+    globalThis.window = {
+        manager: {baseUrl: '/de/manager'},
+        BroadcastChannel: class {
+            constructor(name) { this.name = name; channel = this; }
+            postMessage(data) { messages.push(data); }
+        },
+        confirm: text => { messages.push(text); return false; },
+        addEventListener: (type, handler) => { listeners[type] = handler; }
+    };
+    const notifyLogout = observeSessionChanges();
+    assert.equal(channel.name, 'cms-session:/de/manager');
+    notifyLogout();
+    assert.deepEqual(messages, ['logout']);
+    channel.onmessage({data: 'login'});
+    assert.equal(typeof listeners.beforeunload, 'function');
+    assert.equal(messages.length, 1);
+    document.visibilityState = 'visible';
+    listeners.visibilitychange();
+    assert.match(messages[1], /changed.*unsaved/);
+    channel.onmessage({data: 'logout'});
+    assert.throws(() => checkResponse(new Response(null, {status: 401})));
+    assert.equal(messages.length, 2);
+});
+
+test('stale CSRF triggers the warning without a channel, ordinary forbidden responses do not', async () => {
+    const {observeSessionChanges, checkResponse} = await import(moduleUrl + '#csrf');
+    const messages = [];
+    globalThis.document = {visibilityState: 'visible', removeEventListener() {}};
+    globalThis.window = {
+        confirm: text => { messages.push(text); return false; },
+        addEventListener() {}
+    };
+    observeSessionChanges()();
+    assert.throws(() => checkResponse(new Response(null, {status: 403})), /forbidden/);
+    assert.deepEqual(messages, []);
+    const response = new Response(null, {status: 403, headers: {'X-CSRF-Invalid': 'true'}});
+    assert.throws(() => checkResponse(response), /unavailable/);
+    assert.match(messages[0], /changed.*unsaved/);
+    assert.throws(() => checkResponse(response), /unavailable/);
+    assert.equal(messages.length, 1);
 });

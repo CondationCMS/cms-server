@@ -35,6 +35,7 @@ import java.time.Instant;
 import java.util.Base64;
 import java.util.Optional;
 import java.util.Set;
+import java.util.concurrent.locks.ReentrantReadWriteLock;
 import java.util.function.Function;
 
 public final class UISessionService implements Feature, AutoCloseable {
@@ -60,7 +61,7 @@ public final class UISessionService implements Feature, AutoCloseable {
 	private static final Duration LOGIN_TTL = Duration.ofMinutes(5);
 	private record Preview(String parent, Instant expires) {}
 	private record UISession(String site, Identity identity, Instant created, Instant active,
-			Instant expires, String csrf) {}
+			Instant expires, String csrf, ReentrantReadWriteLock writes) {}
 
 	public UISessionService(SiteProperties properties, SiteModuleContext context) {
 		this(properties.id(), minutes(properties, "ui.session.idleMinutes", 30),
@@ -140,17 +141,25 @@ public final class UISessionService implements Feature, AutoCloseable {
 		return entry != null && now.isBefore(entry.expires) ? entry.count : 0;
 	}
 
-	public synchronized boolean challenge(String id, User user, String code) {
+	public boolean challenge(String id, User user, String code) {
+		return challenge(id, identity(user), code);
+	}
+
+	private synchronized boolean challenge(String id, Identity identity, String code) {
 		var now = now();
 		var login = logins.get(id);
-		if (login == null || !now.isBefore(login.expires) || failures(user.username(), now) >= MAX_PER_ACCOUNT) {
+		if (login == null || !now.isBefore(login.expires) || failures(identity.user.username(), now) >= MAX_PER_ACCOUNT) {
 			return false;
 		}
-		logins.put(id, new Login(login.csrf, now.plus(LOGIN_TTL), identity(user), code, 0));
+		logins.put(id, new Login(login.csrf, now.plus(LOGIN_TTL), identity, code, 0));
 		return true;
 	}
 
-	public synchronized Optional<String> loginWithCode(String id, String csrf, String previous, String code) {
+	public Optional<String> loginWithCode(String id, String csrf, String previous, String code) {
+		return verifyCode(id, csrf, code).flatMap(login -> complete(id, previous, login, login.identity));
+	}
+
+	private synchronized Optional<Login> verifyCode(String id, String csrf, String code) {
 		if (loginCsrf(id).filter(token -> token.equals(csrf)).isEmpty()) return Optional.empty();
 		var login = logins.get(id);
 		if (login.code == null) return Optional.empty();
@@ -167,84 +176,184 @@ public final class UISessionService implements Feature, AutoCloseable {
 			}
 			return Optional.empty();
 		}
-		var key = complete(id, previous, login, login.identity);
-		if (key.isPresent()) failedCodes.remove(username);
-		return key;
+		return Optional.of(login);
 	}
 
-	public synchronized Optional<String> login(String id, String csrf, String previous, User user) {
-		if (loginCsrf(id).filter(token -> token.equals(csrf)).isEmpty()) return Optional.empty();
-		var login = logins.get(id);
-		if (login.identity != null) return Optional.empty();
+	public Optional<String> login(String id, String csrf, String previous, User user) {
+		Login login;
+		synchronized (this) {
+			if (loginCsrf(id).filter(token -> token.equals(csrf)).isEmpty()) return Optional.empty();
+			login = logins.get(id);
+			if (login.identity != null) return Optional.empty();
+		}
 		return complete(id, previous, login, identity(user));
 	}
 
 	private Optional<String> complete(String id, String previous, Login login, Identity identity) {
 		if (!current(identity)) return Optional.empty();
-		var now = clock.instant();
-		if (!now.isBefore(login.expires)) return Optional.empty();
-		logins.remove(id);
-		revoke(previous);
-		String key = random();
-		sessions.put(key, new UISession(site, identity, now, now, now.plus(lifetime), random()));
-		return Optional.of(key);
+		synchronized (this) {
+			var now = clock.instant();
+			if (logins.get(id) != login || !now.isBefore(login.expires)) return Optional.empty();
+			if (login.code != null) {
+				String username = identity.user.username();
+				if (failures(username, now) >= MAX_PER_ACCOUNT) return Optional.empty();
+				failedCodes.remove(username);
+			}
+			logins.remove(id);
+			revoke(previous);
+			String key = random();
+			sessions.put(key, new UISession(site, identity, now, now, now.plus(lifetime), random(), new ReentrantReadWriteLock()));
+			return Optional.of(key);
+		}
 	}
 
-	private UISession valid(String id) {
-		var now = now();
-		var session = sessions.get(id);
-		if (session == null) return null;
-		if (expired(session, now) || !current(session.identity) || expired(session, clock.instant())) {
+	// Keep account and role I/O outside the site monitor. Concurrent touches preserve
+	// the same lock, but a revoked session must never be restored by a late lookup.
+	public Optional<Access> access(String id) {
+		UISession snapshot;
+		synchronized (this) {
+			var instant = now();
+			snapshot = sessions.get(id);
+			if (snapshot == null) return Optional.empty();
+			if (expired(snapshot, instant)) {
+				revoke(id);
+				return Optional.empty();
+			}
+		}
+		boolean unchanged = current(snapshot.identity);
+		synchronized (this) {
+			var session = sessions.get(id);
+			if (session == null || session.writes != snapshot.writes) return Optional.empty();
+			if (!unchanged || expired(session, clock.instant())) {
+				revoke(id);
+				return Optional.empty();
+			}
+			return Optional.of(new Access(id, session));
+		}
+	}
+
+	public Optional<User> user(String id) {
+		return access(id).map(Access::user);
+	}
+
+	public Optional<String> csrf(String id) {
+		return access(id).map(Access::csrf);
+	}
+
+	public boolean touch(String id, String csrf) {
+		return access(id).map(access -> access.touch(csrf)).orElse(false);
+	}
+
+	public Optional<String> preview(String id) {
+		return replacementPreview(id, null);
+	}
+
+	public Optional<String> replacementPreview(String id, String token) {
+		return access(id).flatMap(access -> access.replacementPreview(token));
+	}
+
+	public Optional<String> previewUsername(String token) {
+		Preview preview;
+		synchronized (this) {
+			preview = previews.get(token);
+			if (preview == null || !clock.instant().isBefore(preview.expires)) return Optional.empty();
+		}
+		var user = user(preview.parent).map(User::username);
+		synchronized (this) {
+			return previews.get(token) == preview && clock.instant().isBefore(preview.expires)
+					? user : Optional.empty();
+		}
+	}
+
+	public interface Write extends AutoCloseable {
+		@Override
+		void close();
+	}
+
+	/** A single authenticated request. Never cache across requests. */
+	public final class Access {
+		private final String id;
+		private final UISession session;
+
+		private Access(String id, UISession session) {
+			this.id = id;
+			this.session = session;
+		}
+
+		public User user() {
+			return session.identity.user;
+		}
+
+		public String csrf() {
+			return session.csrf;
+		}
+
+		private boolean active(Instant instant) {
+			var live = sessions.get(id);
+			return live != null && live.writes == session.writes && !expired(live, instant);
+		}
+
+		public boolean touch(String csrf) {
+			synchronized (UISessionService.this) {
+				var instant = clock.instant();
+				if (!session.csrf.equals(csrf) || !active(instant)) return false;
+				sessions.put(id, new UISession(site, session.identity, session.created, instant,
+						session.expires, session.csrf, session.writes));
+				return true;
+			}
+		}
+
+		public Optional<String> replacementPreview(String token) {
+			synchronized (UISessionService.this) {
+				var instant = clock.instant();
+				if (!active(instant)) return Optional.empty();
+				var existing = previews.get(token);
+				if (existing != null && existing.parent.equals(id)
+						&& (instant.plusSeconds(300).isBefore(existing.expires)
+							|| existing.expires.equals(session.expires))) {
+					return Optional.empty();
+				}
+				String replacement = random();
+				var expires = instant.plusSeconds(3600);
+				previews.put(replacement, new Preview(id, expires.isBefore(session.expires) ? expires : session.expires));
+				return Optional.of(replacement);
+			}
+		}
+
+		/** Recheck after reading the body. Close on the same thread, before sending the response. */
+		public Optional<Write> beginWrite() {
+			if (access(id).isEmpty()) return Optional.empty();
+			var lock = session.writes.readLock();
+			synchronized (UISessionService.this) {
+				// Admission and revocation are mutually exclusive. Never wait under the site monitor.
+				if (!active(clock.instant()) || !lock.tryLock()) return Optional.empty();
+				return Optional.of(lock::unlock);
+			}
+		}
+
+		public void logout(String login) {
+			UISessionService.this.logout(id, login, session);
+		}
+	}
+
+	public void logout(String id, String login) {
+		logout(id, login, null);
+	}
+
+	private void logout(String id, String login, UISession authenticated) {
+		UISession session;
+		synchronized (this) {
+			// Concurrent logout requests must both drain the same admitted writes.
+			session = authenticated != null ? authenticated : sessions.get(id);
+			logins.remove(login);
 			revoke(id);
-			return null;
 		}
-		return session;
-	}
-
-	public synchronized Optional<User> user(String id) {
-		return Optional.ofNullable(valid(id)).map(session -> session.identity.user);
-	}
-
-	public synchronized Optional<String> csrf(String id) {
-		return Optional.ofNullable(valid(id)).map(UISession::csrf);
-	}
-
-	public synchronized boolean touch(String id, String csrf) {
-		var session = valid(id);
-		var now = clock.instant();
-		if (session == null || !session.csrf.equals(csrf) || expired(session, now)) return false;
-		sessions.put(id, new UISession(site, session.identity, session.created, now, session.expires, session.csrf));
-		return true;
-	}
-
-	public synchronized Optional<String> replacementPreview(String id, String token) {
-		var existing = previews.get(token);
-		if (existing != null && existing.parent.equals(id)
-				&& (clock.instant().plusSeconds(300).isBefore(existing.expires)
-					|| (sessions.get(id) != null && existing.expires.equals(sessions.get(id).expires)))) {
-			return Optional.empty();
+		if (session != null) {
+			// Wait outside the site monitor so other sessions and self-revoking RPCs can proceed.
+			var barrier = session.writes.writeLock();
+			barrier.lock();
+			barrier.unlock();
 		}
-		return preview(id);
-	}
-
-	public synchronized Optional<String> preview(String id) {
-		var session = valid(id);
-		if (session == null) return Optional.empty();
-		String token = random();
-		var expires = clock.instant().plusSeconds(3600);
-		previews.put(token, new Preview(id, expires.isBefore(session.expires) ? expires : session.expires));
-		return Optional.of(token);
-	}
-
-	public synchronized Optional<String> previewUsername(String token) {
-		var preview = previews.get(token);
-		if (preview == null || !clock.instant().isBefore(preview.expires)) return Optional.empty();
-		return user(preview.parent).filter(user -> clock.instant().isBefore(preview.expires)).map(User::username);
-	}
-
-	public synchronized void logout(String id, String login) {
-		logins.remove(login);
-		revoke(id);
 	}
 
 	public synchronized void revoke(String id) {

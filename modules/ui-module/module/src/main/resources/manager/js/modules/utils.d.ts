@@ -20,5 +20,7 @@
  */
 export declare function getCSRFToken(): string | null;
 export declare function observeActivity(touch: () => void): void;
-export declare function checkSession(status: number): void;
+export declare function observeSessionChanges(): () => void;
+export declare function checkResponse(response: Response): void;
+export declare function checkSession(status: number, invalidCsrf?: boolean): void;
 export declare function uuid(): string;

@@ -28,7 +28,6 @@ import com.condation.cms.api.module.SiteModuleContext;
 import com.condation.cms.api.request.RequestContext;
 import com.condation.cms.modules.ui.extensionpoints.UILifecycleExtension;
 import com.condation.cms.modules.ui.utils.ActionFactory;
-import com.condation.cms.modules.ui.auth.UISessionService;
 import com.condation.cms.modules.ui.utils.CookieUtil;
 import com.condation.cms.modules.ui.utils.template.UILinkFunction;
 import java.nio.ByteBuffer;
@@ -62,7 +61,7 @@ public class ResourceHandler extends JettyHandler {
 		var hookSystem = requestContext.get(HookSystemFeature.class).hookSystem();
 		var moduleManager = context.get(ModuleManagerFeature.class).moduleManager();
        	var siteProperties = context.get(ConfigurationFeature.class).configuration().get(SiteConfiguration.class).siteProperties();
-		var actionFactory = new ActionFactory(context, siteProperties, hookSystem, moduleManager, getUser(request).get());
+		var actionFactory = new ActionFactory(context, siteProperties, hookSystem, moduleManager, access(request).user());
 
 		var resource = request.getHttpURI().getPath().replaceFirst(
 				managerURL("/manager/", requestContext), "");
@@ -73,17 +72,16 @@ public class ResourceHandler extends JettyHandler {
 
 		if (resource.endsWith(".html")) {
 			try {
-				var sessions = context.get(UISessionService.class);
-				var id = CookieUtil.read(request, CookieUtil.MANAGER);
+				var access = access(request);
 				response.getHeaders().put("Referrer-Policy", "no-referrer");
 				if ("index.html".equals(resource)) {
-					sessions.replacementPreview(id, CookieUtil.readPreview(request, requestContext))
+					access.replacementPreview(CookieUtil.readPreview(request, requestContext))
 							.ifPresent(token -> CookieUtil.set(response, CookieUtil.PREVIEW, token, requestContext));
 				}
 				String content = UILifecycleExtension.getInstance(context).getTemplateEngine().render(resource,
 						Map.of(
 								"actionFactory", actionFactory,
-								"csrfToken", sessions.csrf(id).orElseThrow(),
+								"csrfToken", access.csrf(),
 								"links", new UILinkFunction(requestContext),
 								"managerBaseURL", managerBaseURL(requestContext),
 								"contextPath", siteProperties.contextPath(),

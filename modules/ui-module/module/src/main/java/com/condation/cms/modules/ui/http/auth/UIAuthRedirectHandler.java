@@ -44,14 +44,14 @@ public class UIAuthRedirectHandler extends JettyHandler {
 	public boolean handle(Request request, Response response, Callback callback) {
 		
 		response.getHeaders().put("Cache-Control", "no-store");
-		var user = moduleContext.get(UISessionService.class).user(CookieUtil.read(request, CookieUtil.MANAGER));
-		if (user.isEmpty()) {
+		var access = moduleContext.get(UISessionService.class).access(CookieUtil.read(request, CookieUtil.MANAGER));
+		if (access.isEmpty()) {
 			response.setStatus(302);
 			response.getHeaders().put("Location", managerURL("/manager/login", requestContext));
 			callback.succeeded();
 			return true;
 		}
-		authenticate(request, requestContext, user.get());
+		authenticate(request, requestContext, access.get());
 		return false;
 	}
 }

@@ -3,6 +3,7 @@ export {};
 declare global {
   interface Window {
     ui: {
+      baseUrl: string;
       csrf: string;
       login_url: string;
       manager_url: string;

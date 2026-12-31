@@ -20,11 +20,8 @@ package com.condation.cms.modules.ui.http.auth;
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  * #L%
  */
-import com.condation.cms.api.module.SiteModuleContext;
 import com.condation.cms.modules.ui.http.JettyHandler;
-import com.condation.cms.modules.ui.auth.UISessionService;
 import com.condation.cms.modules.ui.utils.CookieUtil;
-import lombok.RequiredArgsConstructor;
 import org.eclipse.jetty.server.Request;
 import org.eclipse.jetty.server.Response;
 import org.eclipse.jetty.util.Callback;
@@ -33,18 +30,14 @@ import org.eclipse.jetty.util.Callback;
  *
  * @author thorstenmarx
  */
-@RequiredArgsConstructor
 public class CSRFHandler extends JettyHandler {
-
-	private final SiteModuleContext moduleContext;
 
 	@Override
 	public boolean handle(Request request, Response response, Callback callback) {
 
 		if ("GET".equals(request.getMethod()) || "HEAD".equals(request.getMethod())) return false;
-		var id = CookieUtil.read(request, CookieUtil.MANAGER);
-		if (moduleContext.get(UISessionService.class).csrf(id)
-				.filter(token -> token.equals(CookieUtil.csrf(request))).isEmpty()) {
+		if (!access(request).csrf().equals(CookieUtil.csrf(request))) {
+			response.getHeaders().put("X-CSRF-Invalid", "true");
 			response.setStatus(403);
 			callback.succeeded();
 			return true;

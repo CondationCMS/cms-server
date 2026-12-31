@@ -62,6 +62,7 @@
 		
 		<script>
 			window.ui = {
+				baseUrl: '{{ managerBaseURL }}',
 				csrf: '{{ csrfToken }}',
 				manager_url: "{{ links.createUrl('/manager/index.html') }}",
 				login_url: "{{ links.createUrl('/manager/login.action') }}"

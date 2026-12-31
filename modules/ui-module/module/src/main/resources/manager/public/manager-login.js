@@ -41,7 +41,18 @@ const loginResponse = async (response) => {
         setWarningMessage("Login expired or blocked. Reload the page and try again later.");
         return { status: "blocked" };
     }
-    return response.json();
+    const result = await response.json();
+    if (result.status === "ok" && window.BroadcastChannel) {
+        try {
+            const channel = new window.BroadcastChannel("cms-session:" + window.ui.baseUrl);
+            channel.postMessage("login");
+            channel.close();
+        }
+        catch {
+            // Other tabs still detect stale credentials on their next request.
+        }
+    }
+    return result;
 };
 const signIn = (e) => {
     e.preventDefault();

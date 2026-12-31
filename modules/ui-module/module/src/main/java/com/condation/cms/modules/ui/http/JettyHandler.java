@@ -26,11 +26,12 @@ import com.condation.cms.api.feature.features.AuthFeature;
 import com.condation.cms.api.feature.features.SitePropertiesFeature;
 import com.condation.cms.api.request.RequestContext;
 import com.condation.cms.api.utils.HTTPUtil;
-import com.condation.cms.auth.services.User;
+import com.condation.cms.modules.ui.auth.UISessionService.Access;
 import java.nio.charset.StandardCharsets;
-import java.util.Optional;
 import lombok.extern.slf4j.Slf4j;
 import org.eclipse.jetty.server.Request;
+import org.eclipse.jetty.server.Response;
+import org.eclipse.jetty.util.Callback;
 
 /**
  *
@@ -50,13 +51,19 @@ public abstract class JettyHandler implements HttpHandler {
 	}
 
 	// Use the checked manager account for this request, even if a preview set AuthFeature first.
-	protected void authenticate(Request request, RequestContext context, User user) {
-		context.add(AuthFeature.class, new AuthFeature(user.username()));
-		request.setAttribute(User.class.getName(), user);
+	protected void authenticate(Request request, RequestContext context, Access access) {
+		context.add(AuthFeature.class, new AuthFeature(access.user().username()));
+		request.setAttribute(Access.class.getName(), access);
 	}
 
-	protected Optional<User> getUser(Request request) {
-		return Optional.ofNullable((User) request.getAttribute(User.class.getName()));
+	public static Access access(Request request) {
+		return (Access) request.getAttribute(Access.class.getName());
+	}
+
+	protected static boolean unauthorized(Response response, Callback callback) {
+		response.setStatus(401);
+		callback.succeeded();
+		return true;
 	}
 
 	protected String managerBaseURL(FeatureContainer featureContainer) {

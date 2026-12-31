@@ -31,7 +31,12 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.HashMap;
 import java.util.Optional;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -238,6 +243,115 @@ class UISessionServiceTest {
 		for (int i = 0; i < 8000; i++) sessions.preview(key);
 		assertThat(sessions.previewUsername(token)).isEmpty();
 		assertThat(sessions.user(key)).isPresent();
+	}
+
+	@Test
+	void logoutDuringPendingWrite() throws Exception {
+		var key = login("editor");
+		var other = login("other");
+		var pending = sessions.access(key).orElseThrow();
+		var logout = sessions.access(key).orElseThrow();
+		var token = sessions.preview(key).orElseThrow();
+		try (var pool = Executors.newVirtualThreadPerTaskExecutor()) {
+			Future<?> finished;
+			try (var permit = pending.beginWrite().orElseThrow()) {
+				finished = pool.submit(() -> logout.logout(null));
+				// Revocation is visible before logout acknowledges the in-flight write.
+				var deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
+				while (pending.touch(pending.csrf()) && System.nanoTime() < deadline) Thread.yield();
+				assertThat(sessions.user(key)).isEmpty();
+				assertThat(sessions.previewUsername(token)).isEmpty();
+				assertThat(pending.beginWrite()).isEmpty();
+				assertThat(finished.isDone()).isFalse();
+				assertThat(sessions.user(other)).isPresent();
+			}
+			finished.get(5, TimeUnit.SECONDS);
+			assertThat(pending.beginWrite()).isEmpty();
+		}
+	}
+
+	@Test
+	void logoutDuringPreviewRenewal() throws Exception {
+		try (var pool = Executors.newVirtualThreadPerTaskExecutor()) {
+			for (int i = 0; i < 50; i++) {
+				var key = login("editor");
+				var activity = sessions.access(key).orElseThrow();
+				var preview = sessions.preview(key).orElseThrow();
+				var renewal = pool.submit(() -> activity.replacementPreview(null));
+				sessions.logout(key, null);
+				renewal.get().ifPresent(token -> assertThat(sessions.previewUsername(token)).isEmpty());
+				assertThat(sessions.previewUsername(preview)).isEmpty();
+				assertThat(activity.replacementPreview(preview)).isEmpty();
+			}
+		}
+	}
+
+	@Test
+	void simultaneousSessionsOnRootAndContextSite() {
+		var root = login("editor");
+		var de = service("de");
+		var id = de.beginLogin(null);
+		var key = de.login(id, de.loginCsrf(id).orElseThrow(), null, user("editor")).orElseThrow();
+		var token = de.preview(key).orElseThrow();
+		assertThat(sessions.previewUsername(token)).isEmpty();
+		assertThat(de.access(root)).isEmpty();
+		assertThat(de.touch(key, sessions.csrf(root).orElseThrow())).isFalse();
+		sessions.access(root).orElseThrow().logout(null);
+		assertThat(de.previewUsername(token)).contains("editor");
+		assertThat(de.user(key)).isPresent();
+	}
+
+	@Test
+	void activityChecksAccountOnceAndWritesRecheckAfterBody() {
+		var reads = new AtomicInteger();
+		var site = new UISessionService("site", Duration.ofMinutes(30), Duration.ofHours(12), clock,
+				name -> {
+					reads.incrementAndGet();
+					return Optional.ofNullable(users.get(name));
+				}, new AuthorizationService());
+		var id = site.beginLogin(null);
+		var key = site.login(id, site.loginCsrf(id).orElseThrow(), null, user("a")).orElseThrow();
+		reads.set(0);
+		var request = site.access(key).orElseThrow();
+		assertThat(request.touch(request.csrf())).isTrue();
+		assertThat(request.replacementPreview(null)).isPresent();
+		assertThat(reads.get()).isOne();
+		users.remove("a");
+		assertThat(request.beginWrite()).isEmpty();
+		assertThat(reads.get()).isEqualTo(2);
+	}
+
+	@Test
+	void blockedLookupDoesNotHoldSiteMonitorOrRestoreLogout() throws Exception {
+		var started = new CountDownLatch(1);
+		var resume = new CountDownLatch(1);
+		var block = new AtomicBoolean();
+		var site = new UISessionService("site", Duration.ofMinutes(30), Duration.ofHours(12), clock,
+				name -> {
+					if (block.get()) {
+						started.countDown();
+						try {
+							if (!resume.await(10, TimeUnit.SECONDS)) throw new AssertionError("lookup timed out");
+						} catch (InterruptedException ex) {
+							throw new AssertionError(ex);
+						}
+					}
+					return Optional.ofNullable(users.get(name));
+				}, new AuthorizationService());
+		var id = site.beginLogin(null);
+		var key = site.login(id, site.loginCsrf(id).orElseThrow(), null, user("a")).orElseThrow();
+		var logout = site.access(key).orElseThrow();
+		block.set(true);
+		try (var pool = Executors.newVirtualThreadPerTaskExecutor()) {
+			var pending = pool.submit(() -> site.access(key));
+			try {
+				assertThat(started.await(5, TimeUnit.SECONDS)).isTrue();
+				pool.submit(() -> logout.logout(null)).get(5, TimeUnit.SECONDS);
+			} finally {
+				resume.countDown();
+			}
+			assertThat(pending.get()).isEmpty();
+		}
 	}
 
 	@Test

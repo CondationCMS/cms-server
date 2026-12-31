@@ -20,10 +20,8 @@ package com.condation.cms.modules.ui.http.auth;
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  * #L%
  */
-import com.condation.cms.api.module.SiteModuleContext;
 import com.condation.cms.api.request.RequestContext;
 import com.condation.cms.modules.ui.http.JettyHandler;
-import com.condation.cms.modules.ui.auth.UISessionService;
 import com.condation.cms.modules.ui.utils.CookieUtil;
 import lombok.RequiredArgsConstructor;
 import org.eclipse.jetty.server.Request;
@@ -37,7 +35,6 @@ import org.eclipse.jetty.util.Callback;
 @RequiredArgsConstructor
 public class LogoutHandler extends JettyHandler {
 
-	private final SiteModuleContext context;
 	private final RequestContext requestContext;
 
 	@Override
@@ -46,8 +43,7 @@ public class LogoutHandler extends JettyHandler {
 		if (!"POST".equals(request.getMethod())) {
 			response.setStatus(405);
 		} else {
-			context.get(UISessionService.class).logout(CookieUtil.read(request, CookieUtil.MANAGER),
-					CookieUtil.read(request, CookieUtil.LOGIN));
+			access(request).logout(CookieUtil.read(request, CookieUtil.LOGIN));
 			CookieUtil.clearLogin(response, requestContext);
 			CookieUtil.set(response, CookieUtil.MANAGER, null, requestContext);
 			CookieUtil.set(response, CookieUtil.PREVIEW, null, requestContext);

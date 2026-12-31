@@ -42,7 +42,7 @@ import com.condation.cms.modules.ui.http.auth.AjaxLoginHandler;
 import com.condation.cms.modules.ui.http.auth.CSRFHandler;
 import com.condation.cms.modules.ui.http.auth.LoginResourceHandler;
 import com.condation.cms.modules.ui.http.auth.LogoutHandler;
-import com.condation.cms.modules.ui.auth.UISessionService;
+import com.condation.cms.modules.ui.http.JettyHandler;
 import com.condation.cms.modules.ui.utils.CookieUtil;
 import com.condation.cms.modules.ui.http.auth.UIAuthHandler;
 import com.condation.cms.modules.ui.http.auth.UIAuthRedirectHandler;
@@ -157,18 +157,17 @@ public class UIJettyHttpHandlerExtension extends HttpRoutesExtensionPoint {
 			mapping.add(PathSpec.from("/manager/login.action"), new AjaxLoginHandler(getContext(), getRequestContext(), failedLoginsCounter));
 			mapping.add(PathSpec.from("/manager/logout"), new CompositeHttpHandler(List.of(
 					new UIAuthHandler(getContext(), getRequestContext()),
-					new CSRFHandler(getContext()),
-					new LogoutHandler(getContext(), getRequestContext()))));
+					new CSRFHandler(),
+					new LogoutHandler(getRequestContext()))));
 			mapping.add(PathSpec.from("/manager/activity"), new CompositeHttpHandler(List.of(
 					new UIAuthHandler(getContext(), getRequestContext()),
-					new CSRFHandler(getContext()),
+					new CSRFHandler(),
 					(request, response, callback) -> {
-						var sessions = getContext().get(UISessionService.class);
-						var id = CookieUtil.read(request, CookieUtil.MANAGER);
+						var access = JettyHandler.access(request);
 						if (!"POST".equals(request.getMethod())) {
 							response.setStatus(405);
-						} else if (sessions.touch(id, CookieUtil.csrf(request))) {
-							sessions.replacementPreview(id, CookieUtil.readPreview(request, getRequestContext()))
+						} else if (access.touch(CookieUtil.csrf(request))) {
+							access.replacementPreview(CookieUtil.readPreview(request, getRequestContext()))
 									.ifPresent(token -> CookieUtil.set(response, CookieUtil.PREVIEW, token, getRequestContext()));
 							response.setStatus(204);
 						} else {
@@ -181,7 +180,7 @@ public class UIJettyHttpHandlerExtension extends HttpRoutesExtensionPoint {
 			mapping.add(PathSpec.from("/manager/upload"),
 					new CompositeHttpHandler(List.of(
 							new UIAuthHandler(getContext(), getRequestContext()),
-							new CSRFHandler(getContext()),
+							new CSRFHandler(),
 							new UploadHandler(
 									HTTPUtil.prependContext("/manager/upload", getContext().get(SitePropertiesFeature.class).siteProperties()),
 									getContext().get(DBFeature.class).db().getFileSystem().resolve(Constants.Folders.ASSETS),
@@ -191,7 +190,7 @@ public class UIJettyHttpHandlerExtension extends HttpRoutesExtensionPoint {
 			mapping.add(PathSpec.from("/manager/upload2"),
 					new CompositeHttpHandler(List.of(
 							new UIAuthHandler(getContext(), getRequestContext()),
-							new CSRFHandler(getContext()),
+							new CSRFHandler(),
 							new UploadHandler(
 									HTTPUtil.prependContext("/manager/upload2", getContext().get(SitePropertiesFeature.class).siteProperties()),
 									getContext().get(DBFeature.class).db().getFileSystem().resolve(Constants.Folders.ASSETS),
@@ -201,21 +200,21 @@ public class UIJettyHttpHandlerExtension extends HttpRoutesExtensionPoint {
 			mapping.add(PathSpec.from("/manager/rpc"),
 					new CompositeHttpHandler(List.of(
 							new UIAuthHandler(getContext(), getRequestContext()),
-							new CSRFHandler(getContext()),
+							new CSRFHandler(),
 							new RemoteCallHandler(remoteCallService, getContext(), getRequestContext())
 					)));
 
 			mapping.add(PathSpec.from("/manager/hooks"),
 					new CompositeHttpHandler(List.of(
 							new UIAuthHandler(getContext(), getRequestContext()),
-							new CSRFHandler(getContext()),
+							new CSRFHandler(),
 							new HookHandler(hookSystem)
 					)));
 
 			mapping.add(PathSpec.from("/manager/actions/*"),
 					new CompositeHttpHandler(List.of(
 							new UIAuthHandler(getContext(), getRequestContext()),
-							new CSRFHandler(getContext()),
+							new CSRFHandler(),
 							new JSActionHandler(managerRoot.resolve("actions"), "/manager/actions", getContext())
 					)));
 
@@ -252,7 +251,7 @@ public class UIJettyHttpHandlerExtension extends HttpRoutesExtensionPoint {
 					new CompositeHttpHandler(
 							List.of(
 									new UIAuthRedirectHandler(getContext(), getRequestContext()),
-									new CSRFHandler(getContext()),
+									new CSRFHandler(),
 									new ResourceHandler(managerRoot, getContext(), getRequestContext())
 							)
 					)

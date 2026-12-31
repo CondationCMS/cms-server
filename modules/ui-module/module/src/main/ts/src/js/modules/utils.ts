@@ -39,19 +39,49 @@ export function observeActivity(touch: () => void): void {
     }
 }
 
-export function checkSession(status: number): void {
-    if (status === 403) throw new Error("Manager request forbidden. Check permissions or reload the page.");
-    if (status !== 401) return;
-    if (!expired) {
-        expired = true;
-        if (window.confirm("Session expired. Copy any unsaved changes before leaving. Go to login now?")) {
+function invalidateSession(changed: boolean): void {
+    if (expired) return;
+    expired = true;
+    const protect = (event: BeforeUnloadEvent) => event.preventDefault();
+    window.addEventListener("beforeunload", protect);
+    const warn = () => {
+        if (document.visibilityState !== "visible") return;
+        document.removeEventListener("visibilitychange", warn);
+        const reason = changed ? "Your session has changed." : "Your session has expired.";
+        if (window.confirm(reason + " Copy any unsaved changes before leaving. Go to login now?")) {
+            window.removeEventListener("beforeunload", protect);
             window.location.assign(window.manager.baseUrl + "/login");
-        } else {
-            window.addEventListener("beforeunload", event => {
-                event.preventDefault();
-            });
         }
+    };
+    if (document.visibilityState === "visible") warn();
+    else document.addEventListener("visibilitychange", warn);
+}
+
+export function observeSessionChanges(): () => void {
+    if (!window.BroadcastChannel) return () => {};
+    let channel: BroadcastChannel;
+    try {
+        channel = new window.BroadcastChannel("cms-session:" + window.manager.baseUrl);
+    } catch {
+        // Storage restrictions can disable messaging. HTTP checks still protect this tab.
+        return () => {};
     }
+    channel.onmessage = event => {
+        if (event.data === "login" || event.data === "logout") invalidateSession(true);
+    };
+    return () => channel.postMessage("logout");
+}
+
+export function checkResponse(response: Response): void {
+    checkSession(response.status, response.status === 403 && response.headers.get("X-CSRF-Invalid") === "true");
+}
+
+export function checkSession(status: number, invalidCsrf = false): void {
+    if (status === 403 && !invalidCsrf) {
+        throw new Error("Manager request forbidden. Check permissions or reload the page.");
+    }
+    if (status !== 401 && status !== 403) return;
+    invalidateSession(invalidCsrf);
     throw new Error("Manager session unavailable");
 }
 

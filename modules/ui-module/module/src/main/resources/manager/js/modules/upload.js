@@ -53,11 +53,12 @@ export function uploadFileWithProgress({ uploadEndpoint, file, uri, onProgress, 
             }
         }
         else {
+            const invalidCsrf = xhr.status === 403 && xhr.getResponseHeader("X-CSRF-Invalid") === "true";
             try {
-                checkSession(xhr.status);
+                checkSession(xhr.status, invalidCsrf);
             }
             catch {
-                onError?.(xhr.status === 403 ? "Upload forbidden" : "Session expired");
+                onError?.(xhr.status === 403 && !invalidCsrf ? "Upload forbidden" : "Session expired or changed");
                 return;
             }
             onError?.(`Upload failed: ${xhr.status} ${xhr.statusText}`);

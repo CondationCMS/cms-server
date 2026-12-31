@@ -19,7 +19,7 @@
  * #L%
  */
 
-import { getCSRFToken, checkSession } from "../utils.js";
+import { getCSRFToken, checkResponse } from "../utils.js";
 import { getActivePreviewContent } from "../preview-context.js";
 
 interface Options {
@@ -76,7 +76,7 @@ const executeRemoteMethodCall = async (method : string, parameters : any) => {
 		body: JSON.stringify(data)
 	})
 
-	checkSession(response.status);
+	checkResponse(response);
 
 	const json = await response.json();
 	if (json.error) {

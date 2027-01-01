@@ -28,7 +28,6 @@ import com.condation.cms.api.configuration.Configuration;
 import com.condation.cms.api.configuration.configs.SiteConfiguration;
 import com.condation.cms.api.db.ContentNode;
 import com.condation.cms.api.db.cms.ReadOnlyFile;
-import com.condation.cms.api.markdown.MarkdownRenderer;
 import com.condation.cms.api.template.TemplateEngine;
 import com.condation.cms.api.repository.ContentRepository;
 import com.condation.cms.content.DefaultContentParser;
@@ -58,7 +57,6 @@ import org.mockito.Mockito;
 public class SectionEntriesTest extends TemplateEngineTest {
 
 	static DefaultContentRenderer contentRenderer;
-	static MarkdownRenderer markdownRenderer;
 	static FileDB db;
 	static ContentRepository contentRepository;
 
@@ -85,7 +83,6 @@ public class SectionEntriesTest extends TemplateEngineTest {
 			}
 		}, config);
 		db.init();
-		markdownRenderer = TestHelper.getRenderer();
 		TemplateEngine templates = new TestTemplateEngine(db);
 		contentRepository = new FileSystemContentRepository(
 				db.getContent(), db.getFileSystem(),

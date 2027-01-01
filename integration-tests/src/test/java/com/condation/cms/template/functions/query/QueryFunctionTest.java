@@ -30,7 +30,7 @@ import com.condation.cms.api.configuration.Configuration;
 import com.condation.cms.api.configuration.configs.SiteConfiguration;
 import com.condation.cms.api.db.cms.ReadOnlyFile;
 import com.condation.cms.api.mapper.ContentNodeMapper;
-import com.condation.cms.api.markdown.MarkdownRenderer;
+import com.condation.cms.api.content.ContentFormatRenderer;
 import com.condation.cms.api.repository.ContentRepository;
 import com.condation.cms.content.DefaultContentParser;
 import com.condation.cms.content.template.functions.query.QueryFunction;
@@ -56,7 +56,7 @@ public class QueryFunctionTest {
 	static QueryFunction query;
 	private static FileDB db;
 	private static ContentRepository contentRepository;
-	static MarkdownRenderer markdownRenderer = TestHelper.getRenderer();
+	static ContentFormatRenderer markdownRenderer = TestHelper.getRenderer();
 
 	@AfterAll
 	static void close () throws Exception {

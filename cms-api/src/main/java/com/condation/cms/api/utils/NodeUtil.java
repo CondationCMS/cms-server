@@ -23,7 +23,7 @@ package com.condation.cms.api.utils;
 
 import com.condation.cms.api.Constants;
 import com.condation.cms.api.db.ContentNode;
-import com.condation.cms.api.markdown.MarkdownRenderer;
+import com.condation.cms.api.content.ContentFormatRenderer;
 import java.util.Collections;
 import java.util.Map;
 import java.util.Optional;
@@ -78,8 +78,8 @@ public class NodeUtil {
 		return Constants.DEFAULT_MENU_POSITION;
 	}
 
-	public static String excerpt(final ContentNode node, final String markdown, final int length, final MarkdownRenderer renderer) {
-		return manualExcerpt(node, length).orElseGet(() -> renderer.excerpt(markdown, length));
+	public static String excerpt(final ContentNode node, final String content, final int length, final ContentFormatRenderer renderer) {
+		return manualExcerpt(node, length).orElseGet(() -> renderer.excerpt(content, length));
 	}
 
 	public static Optional<String> manualExcerpt(ContentNode node, int length) {

@@ -35,13 +35,11 @@ import com.condation.cms.api.content.ContentFormatRenderer;
 import com.condation.cms.api.content.ContentFormatRendererRegistry;
 import com.condation.cms.api.db.ContentNode;
 import com.condation.cms.api.db.cms.ReadOnlyFile;
-import com.condation.cms.api.feature.features.ContentFormatRendererRegistryFeature;
 import com.condation.cms.api.repository.ContentDocument;
 import com.condation.cms.api.repository.ContentResource;
 import com.condation.cms.api.repository.Section;
 import com.condation.cms.content.markdown.module.CMSMarkdownRenderer;
 import java.util.List;
-import com.condation.cms.api.markdown.MarkdownRenderer;
 import com.condation.cms.api.template.TemplateEngine;
 import com.condation.cms.api.repository.ContentRepository;
 import com.condation.cms.core.eventbus.DefaultEventBus;
@@ -71,7 +69,6 @@ import org.mockito.junit.jupiter.MockitoExtension;
 public class ContentRendererNGTest extends TemplateEngineTest {
 	
 	static DefaultContentRenderer contentRenderer;
-	static MarkdownRenderer markdownRenderer;
 	
 	static ModuleManager moduleManager = new MockModuleManager();
 	static FileDB db;
@@ -100,7 +97,6 @@ public class ContentRendererNGTest extends TemplateEngineTest {
 			}
 		}, config);
 		db.init();
-		markdownRenderer = TestHelper.getRenderer();
 		TemplateEngine templates = new TestTemplateEngine(db);
 		contentRepository = new FileSystemContentRepository(
 				db.getContent(), db.getFileSystem(),
@@ -156,8 +152,7 @@ public class ContentRendererNGTest extends TemplateEngineTest {
 		Mockito.when(html.render(parsed.content())).thenReturn(parsed.content());
 		Mockito.when(registry.getRenderer("html")).thenReturn(html);
 		Mockito.when(registry.getRenderer("markdown")).thenReturn(new CMSMarkdownRenderer());
-		try (var context = TestHelper.requestContext()) {
-			context.add(ContentFormatRendererRegistryFeature.class, new ContentFormatRendererRegistryFeature(registry));
+		try (var context = TestHelper.requestContext(registry)) {
 			var entries = contentRenderer.renderSections(List.of(section), context);
 			Assertions.assertThat(entries.get("sidebar").getFirst().content()).contains("**hello**");
 			var page = new ContentNode("test.md", "/test", "test.md", Map.of("template", "test.ftl"));

@@ -114,7 +114,7 @@ public class FilterTest {
 	}
 
 	@Test
-	void markdown() {
+	void markdownFallsBackToLegacyFeatureWithoutRegistry() {
 		FilterRegistry registry = new FilterRegistry();
 		FilterPipeline pipeline = new FilterPipeline(registry);
 		registry.register(MarkdownFilter.NAME, new MarkdownFilter());

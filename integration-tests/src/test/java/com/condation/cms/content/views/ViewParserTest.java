@@ -33,7 +33,7 @@ import com.condation.cms.api.db.Page;
 import com.condation.cms.api.db.ContentNode;
 import com.condation.cms.api.db.cms.ReadOnlyFile;
 import com.condation.cms.api.mapper.ContentNodeMapper;
-import com.condation.cms.api.markdown.MarkdownRenderer;
+import com.condation.cms.api.content.ContentFormatRenderer;
 import com.condation.cms.api.request.RequestContext;
 import com.condation.cms.api.repository.ContentRepository;
 import com.condation.cms.content.DefaultContentParser;
@@ -67,7 +67,7 @@ public class ViewParserTest {
 	static FileDB db;
 	static ContentRepository contentRepository;
 	static ContentParser parser = new DefaultContentParser();
-	static MarkdownRenderer markdownRenderer = TestHelper.getRenderer();
+	static ContentFormatRenderer markdownRenderer = TestHelper.getRenderer();
 	static RequestContext requestContext;
 	
 	@BeforeEach

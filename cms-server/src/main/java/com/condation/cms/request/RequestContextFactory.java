@@ -141,17 +141,13 @@ public class RequestContextFactory {
 		
 		requestContext.add(RequestFeature.class, new RequestFeature(request.getContext().getContextPath(), uri, queryParameters, request));
 		
-		var markdownRenderer = injector.getInstance(MarkdownRenderer.class);
 		var extensionManager = injector.getInstance(ExtensionManager.class);
 		
 		initHookSystem(requestContext);
 
 		RequestExtensions requestExtensions = extensionManager.newContext(theme, requestContext);
 
-		RenderContext renderContext = new RenderContext(
-				markdownRenderer,
-				initContentTags(requestContext),
-				theme);
+		RenderContext renderContext = new RenderContext(initContentTags(requestContext), theme);
 		requestContext.add(RenderContext.class, renderContext);
 
 		requestContext.add(RequestExtensions.class, requestExtensions);
@@ -187,7 +183,6 @@ public class RequestContextFactory {
 	private RequestContext create() throws IOException {
 
 		var theme = injector.getInstance(Theme.class);
-		var markdownRenderer = injector.getInstance(MarkdownRenderer.class);
 		var extensionManager = injector.getInstance(ExtensionManager.class);
 		var siteProperties = injector.getInstance(SiteProperties.class);
 		var siteMediaService = injector.getInstance(MediaService.class);
@@ -222,12 +217,9 @@ public class RequestContextFactory {
 
 		RequestExtensions requestExtensions = extensionManager.newContext(theme, requestContext);
 
-		RenderContext renderContext = new RenderContext(
-				markdownRenderer,
-				initContentTags(requestContext),
-				theme);
+		RenderContext renderContext = new RenderContext(initContentTags(requestContext), theme);
 		requestContext.add(RenderContext.class, renderContext);
-		requestContext.add(MarkdownRendererFeature.class, new MarkdownRendererFeature(markdownRenderer));
+		requestContext.add(MarkdownRendererFeature.class, new MarkdownRendererFeature(injector.getInstance(MarkdownRenderer.class)));
 		requestContext.add(TemplateEngineFeature.class, new TemplateEngineFeature(injector.getInstance(TemplateEngine.class)));
 
 		requestContext.add(RequestExtensions.class, requestExtensions);

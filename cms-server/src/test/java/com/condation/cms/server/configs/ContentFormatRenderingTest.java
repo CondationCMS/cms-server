@@ -40,6 +40,7 @@ import com.condation.cms.api.repository.ContentRepository;
 import com.condation.cms.api.request.RequestContext;
 import com.condation.cms.api.request.RequestContextScope;
 import com.condation.cms.api.template.TemplateEngine;
+import com.condation.cms.api.utils.NodeUtil;
 import com.condation.cms.content.RenderContext;
 import com.condation.cms.content.markdown.module.CachedCMSMarkdownRenderer;
 import com.condation.cms.content.pipeline.ContentPipelineFactory;
@@ -89,7 +90,7 @@ class ContentFormatRenderingTest {
 		context.add(ConfigurationFeature.class, new ConfigurationFeature(config));
 		context.add(SitePropertiesFeature.class, new SitePropertiesFeature(site));
 		context.add(ContentFormatRendererRegistryFeature.class, new ContentFormatRendererRegistryFeature(registry));
-		context.add(RenderContext.class, new RenderContext(null, shortcodes, null));
+		context.add(RenderContext.class, new RenderContext(shortcodes, null));
 		return context;
 	}
 
@@ -115,6 +116,14 @@ class ContentFormatRenderingTest {
 			boolean useHtml = i % 2 == 0;
 			assertThat(render(context, useHtml ? "html" : "markdown", body)).isEqualTo(useHtml ? body : expected);
 		});
+	}
+
+	@Test
+	void excerptsUseTheSelectedRendererUnlessTheNodeProvidesText() {
+		var body = "<p>Hello <em>world</em></p>";
+		var manual = new ContentNode("intro.md", "/intro", "intro.md", Map.of("excerpt", "Welcome"));
+		assertThat(NodeUtil.excerpt(node("html"), body, 5, html)).isEqualTo("Hello");
+		assertThat(NodeUtil.excerpt(manual, body, 4, html)).isEqualTo("Welc");
 	}
 
 	@Test

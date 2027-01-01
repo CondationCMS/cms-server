@@ -32,13 +32,11 @@ import com.condation.cms.api.db.DBFileSystem;
 import com.condation.cms.api.feature.features.ContentNodeMapperFeature;
 import com.condation.cms.api.feature.features.ContentParserFeature;
 import com.condation.cms.api.feature.features.HookSystemFeature;
-import com.condation.cms.api.feature.features.MarkdownRendererFeature;
 import com.condation.cms.api.feature.features.SitePropertiesFeature;
 import com.condation.cms.api.hooks.FilterContext;
 import com.condation.cms.api.hooks.HookSystem;
 import com.condation.cms.api.mapper.ContentNodeMapper;
 import com.condation.cms.api.repository.ContentRepository;
-import com.condation.cms.api.markdown.MarkdownRenderer;
 import com.condation.cms.api.model.NavNode;
 import com.condation.cms.api.request.RequestContext;
 import com.condation.cms.filesystem.NIOReadOnlyFile;
@@ -77,8 +75,6 @@ public class NavigationFunctionTest {
 	@Mock
 	ContentParser contentParser;
 	@Mock
-	MarkdownRenderer markdownRenderer;
-	@Mock
 	ContentNodeMapper contentNodeMapper;
 	@Mock
 	ContentRepository contentRepository;
@@ -102,7 +98,6 @@ public class NavigationFunctionTest {
 		requestContext = new RequestContext();
 		requestContext.add(HookSystemFeature.class, new HookSystemFeature(hookSystem));
 		requestContext.add(ContentParserFeature.class, new ContentParserFeature(contentParser));
-		requestContext.add(MarkdownRendererFeature.class, new MarkdownRendererFeature(markdownRenderer));
 		requestContext.add(ContentNodeMapperFeature.class, new ContentNodeMapperFeature(contentNodeMapper));
 		var siteProperties = mock(SiteProperties.class);
 		Mockito.lenient().when(siteProperties.contextPath()).thenReturn("/");

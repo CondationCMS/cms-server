@@ -26,7 +26,6 @@ import com.condation.cms.api.content.ContentFormatRendererRegistry;
 import com.condation.cms.api.feature.features.ContentFormatRendererRegistryFeature;
 import com.condation.cms.api.extensions.MarkdownRendererProviderExtensionPoint;
 import com.condation.cms.api.markdown.MarkdownRenderer;
-import com.condation.cms.content.RenderContext;
 import com.condation.cms.content.shortcodes.ShortCodeParser;
 import com.condation.cms.content.shortcodes.ShortCodes;
 import com.condation.cms.api.eventbus.events.lifecycle.HostStoppedEvent;
@@ -241,7 +240,6 @@ class VHostLifecycleTest {
 		var host = create(injector, modules);
 		host.init();
 		var renderer = host.getInjector().getInstance(MarkdownRenderer.class);
-		new RenderContext(renderer, null, null).close();
 		verify(renderer, never()).close();
 
 		host.shutdown();

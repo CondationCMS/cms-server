@@ -31,13 +31,14 @@ import com.condation.cms.api.feature.features.ContentNodeMapperFeature;
 import com.condation.cms.api.feature.features.ContentParserFeature;
 import com.condation.cms.api.feature.features.HookSystemFeature;
 import com.condation.cms.api.feature.features.InjectorFeature;
-import com.condation.cms.api.feature.features.MarkdownRendererFeature;
+import com.condation.cms.api.content.ContentFormatRendererRegistry;
+import com.condation.cms.api.feature.features.ContentFormatRendererRegistryFeature;
 import com.condation.cms.api.feature.features.RequestFeature;
 import com.condation.cms.api.feature.features.ServerPropertiesFeature;
 import com.condation.cms.api.feature.features.SiteMediaServiceFeature;
 import com.condation.cms.api.feature.features.SitePropertiesFeature;
 import com.condation.cms.api.mapper.ContentNodeMapper;
-import com.condation.cms.api.markdown.MarkdownRenderer;
+import com.condation.cms.api.content.ContentFormatRenderer;
 import com.condation.cms.api.request.RequestContext;
 import com.condation.cms.content.RenderContext;
 import com.condation.cms.content.shortcodes.ShortCodeParser;
@@ -56,7 +57,6 @@ import com.condation.cms.api.injector.Injector;
 import java.io.IOException;
 import java.util.Map;
 import org.apache.commons.jexl3.JexlBuilder;
-import org.junit.jupiter.api.Tags;
 import org.mockito.Mockito;
 
 /**
@@ -65,7 +65,7 @@ import org.mockito.Mockito;
  */
 public abstract class TestHelper {
 
-	public static MarkdownRenderer getRenderer() {
+	public static ContentFormatRenderer getRenderer() {
 		return new TestMarkdownRenderer();
 	}
 
@@ -74,22 +74,37 @@ public abstract class TestHelper {
 	}
 
 	public static RequestContext requestContext(String uri) throws IOException {
-		var markdownRenderer = TestHelper.getRenderer();
+		return requestContext(uri, null, getRenderer(), null);
+	}
+
+	public static RequestContext requestContext(String uri, ContentParser contentParser,
+			ContentFormatRenderer markdownRenderer, ContentNodeMapper contentMapper) throws IOException {
+		var registry = Mockito.mock(ContentFormatRendererRegistry.class);
+		Mockito.when(registry.getRenderer(ContentFormatRendererRegistry.MARKDOWN)).thenReturn(markdownRenderer);
+		return createContext(uri, contentParser, registry, contentMapper);
+	}
+
+	public static RequestContext requestContext(ContentFormatRendererRegistry registry) throws IOException {
+		return createContext("", null, registry, null);
+	}
+
+	private static RequestContext createContext(String uri, ContentParser contentParser,
+			ContentFormatRendererRegistry registry, ContentNodeMapper contentMapper) throws IOException {
 		RequestContext context = new RequestContext();
 		
-		var tagparser = new ShortCodeParser(new JexlBuilder().create(), markdownRenderer);
+		var tagparser = new ShortCodeParser(new JexlBuilder().create(), registry.getRenderer(ContentFormatRendererRegistry.MARKDOWN));
 		
 		context.add(RequestFeature.class, new RequestFeature(uri, Map.of()));
 		context.add(RequestExtensions.class, new RequestExtensions(null));
-		context.add(RenderContext.class, new RenderContext(markdownRenderer, new ShortCodes(Map.of(), tagparser), DefaultTheme.NO_THEME));
+		context.add(RenderContext.class, new RenderContext(new ShortCodes(Map.of(), tagparser), DefaultTheme.NO_THEME));
 
 		context.add(SiteMediaServiceFeature.class, new SiteMediaServiceFeature(new FileMediaService(null)));
 		context.add(InjectorFeature.class, new InjectorFeature(Mockito.mock(Injector.class)));
 		context.add(HookSystemFeature.class, new HookSystemFeature(new CMSHookSystem()));
 		
-		context.add(ContentNodeMapperFeature.class, new ContentNodeMapperFeature(null));
-		context.add(MarkdownRendererFeature.class, new MarkdownRendererFeature(markdownRenderer));
-		context.add(ContentParserFeature.class, new ContentParserFeature(null));
+		context.add(ContentNodeMapperFeature.class, new ContentNodeMapperFeature(contentMapper));
+		context.add(ContentFormatRendererRegistryFeature.class, new ContentFormatRendererRegistryFeature(registry));
+		context.add(ContentParserFeature.class, new ContentParserFeature(contentParser));
 		
 		final SiteProperties siteProperties = new TestSiteProperties(Map.of(
 				"context_path", "/"
@@ -109,20 +124,6 @@ public abstract class TestHelper {
 		
 		context.add(TemplateHooks.class, new TemplateHooks(context));
 		context.add(DBHooks.class, new DBHooks(context));
-
-		return context;
-	}
-
-	public static RequestContext requestContext(String uri, ContentParser contentParser, MarkdownRenderer markdownRenderer, ContentNodeMapper contentMapper) throws IOException {
-
-		RequestContext context = requestContext(uri);
-		context.add(ContentParserFeature.class, new ContentParserFeature(contentParser));
-		context.add(MarkdownRendererFeature.class, new MarkdownRendererFeature(markdownRenderer));
-		context.add(ContentNodeMapperFeature.class, new ContentNodeMapperFeature(contentMapper));
-		context.add(HookSystemFeature.class, new HookSystemFeature(new CMSHookSystem()));
-		context.add(SitePropertiesFeature.class, new SitePropertiesFeature(new TestSiteProperties(Map.of(
-				"context_path", "/"
-		))));
 
 		return context;
 	}

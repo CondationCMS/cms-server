@@ -22,13 +22,13 @@ package com.condation.cms;
  */
 
 
-import com.condation.cms.api.markdown.MarkdownRenderer;
+import com.condation.cms.api.content.ContentFormatRenderer;
 
 /**
  *
  * @author t.marx
  */
-public class TestMarkdownRenderer implements MarkdownRenderer {
+public class TestMarkdownRenderer implements ContentFormatRenderer {
 
 	@Override
 	public String excerpt(String markdown, int length) {

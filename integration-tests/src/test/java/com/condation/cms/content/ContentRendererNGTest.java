@@ -31,6 +31,7 @@ import com.condation.cms.api.Constants;
 import com.condation.cms.api.SiteProperties;
 import com.condation.cms.api.configuration.Configuration;
 import com.condation.cms.api.configuration.configs.SiteConfiguration;
+import com.condation.cms.api.content.ContentFormatException;
 import com.condation.cms.api.content.ContentFormatRenderer;
 import com.condation.cms.api.content.ContentFormatRendererRegistry;
 import com.condation.cms.api.db.ContentNode;
@@ -133,6 +134,20 @@ public class ContentRendererNGTest extends TemplateEngineTest {
 		Assertions.assertThat(content).isEqualToIgnoringWhitespace(expectedHTML);
 	}
 	
+	@Test
+	void unsupportedSectionFormatFailsWithSectionPathAndFormat() throws Exception {
+		var section = new Section("test.sidebar.md", "test.md", "sidebar",
+				Map.of("template", "test.ftl", "content", Map.of("format", "unknown")), "body");
+		var registry = Mockito.mock(ContentFormatRendererRegistry.class);
+		Mockito.when(registry.getRenderer("markdown")).thenReturn(new CMSMarkdownRenderer());
+		Mockito.when(registry.getRenderer("unknown")).thenThrow(new IllegalArgumentException("Unsupported format"));
+		try (var context = TestHelper.requestContext(registry)) {
+			Assertions.assertThatThrownBy(() -> contentRenderer.renderSections(List.of(section), context))
+					.isInstanceOf(ContentFormatException.class)
+					.hasMessageContaining(section.id()).hasMessageContaining("unknown");
+		}
+	}
+
 	@Test
 	void sectionUsesItsOwnFrontmatterAndDoesNotChangeThePageFormat() throws Exception {
 		var resource = Mockito.mock(ContentResource.class);

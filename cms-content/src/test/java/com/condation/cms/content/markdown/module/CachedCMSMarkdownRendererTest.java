@@ -22,6 +22,7 @@ package com.condation.cms.content.markdown.module;
  */
 
 import com.condation.cms.api.cache.CacheManager;
+import com.condation.cms.content.markdown.CMSMarkdown;
 import com.condation.cms.api.feature.features.IsPreviewFeature;
 import com.condation.cms.api.request.RequestContext;
 import com.condation.cms.api.request.RequestContextScope;
@@ -32,6 +33,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
+import java.io.UncheckedIOException;
+import org.mockito.Mockito;
 import java.time.Duration;
 
 /**
@@ -50,6 +53,33 @@ public class CachedCMSMarkdownRendererTest {
 		cache = cacheManager.get("markdown-module-test",
 			new CacheManager.CacheConfig(100L, Duration.ofMinutes(10)));
 		cachedRenderer = new CachedCMSMarkdownRenderer(cache);
+	}
+
+	@Test
+	void renderingFailurePropagatesOnceAndDoesNotPoisonTheCache() throws IOException {
+		var failure = new IOException("Markdown read failed");
+		var source = "input";
+		var delegate = Mockito.mock(CMSMarkdown.class);
+		Mockito.when(delegate.render(source)).thenThrow(failure).thenReturn("<p>input</p>");
+		var renderer = new CachedCMSMarkdownRenderer(delegate, cache);
+
+		Assertions.assertThatThrownBy(() -> renderer.render(source))
+				.isInstanceOf(UncheckedIOException.class).cause().isSameAs(failure);
+		Mockito.verify(delegate).render(source);
+		Assertions.assertThat(cache.contains(source)).isFalse();
+		Assertions.assertThat(renderer.render(source)).isEqualTo("<p>input</p>");
+		Assertions.assertThat(cache.get(source)).isEqualTo("<p>input</p>");
+	}
+
+	@Test
+	void uncachedRenderingFailureDoesNotReturnTheSource() throws IOException {
+		var failure = new IOException("Markdown read failed");
+		var delegate = Mockito.mock(CMSMarkdown.class);
+		Mockito.when(delegate.render("input")).thenThrow(failure);
+		var renderer = new CMSMarkdownRenderer(delegate);
+
+		Assertions.assertThatThrownBy(() -> renderer.render("input"))
+				.isInstanceOf(UncheckedIOException.class).cause().isSameAs(failure);
 	}
 
 	@Test

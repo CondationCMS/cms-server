@@ -47,6 +47,7 @@ import org.junit.jupiter.api.parallel.Resources;
 import org.quartz.Scheduler;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 @ResourceLock(Resources.SYSTEM_PROPERTIES)
@@ -153,6 +154,31 @@ class VHostManagerTest {
 		manager.initialize();
 
 		assertThat(manager.hosts()).isEmpty();
+	}
+
+	@Test
+	void linkageErrorDuringInitializationReleasesHostForRetry() throws Exception {
+		site("folder", "demo");
+		var failure = new LinkageError("Missing renderer dependency");
+		var fail = new AtomicBoolean(true);
+		var manager = manager((site, injector, server, context) -> new VHost(site.id(), site.basePath(),
+				ServerUtil.getPath(Constants.Folders.MODULES), injector, server, context) {
+			@Override
+			public void init() throws java.io.IOException {
+				super.init();
+				if (fail.getAndSet(false)) {
+					throw failure;
+				}
+			}
+		});
+
+		assertThatThrownBy(manager::initialize).isSameAs(failure);
+		assertThat(manager.hosts()).isEmpty();
+		assertThat(injector.getInstance(SiteService.class).sites()).isEmpty();
+
+		manager.initialize();
+		server.start();
+		assertThat(connector.getResponse(REQUEST)).startsWith("HTTP/1.1 200");
 	}
 
 	@Test

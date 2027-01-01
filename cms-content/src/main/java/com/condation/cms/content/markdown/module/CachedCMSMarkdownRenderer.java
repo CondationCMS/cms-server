@@ -28,7 +28,7 @@ import com.condation.cms.content.markdown.CMSMarkdown;
 import com.condation.cms.content.markdown.CachedMarkdownRenderer;
 import com.condation.cms.content.markdown.Options;
 import java.io.IOException;
-import lombok.extern.slf4j.Slf4j;
+import java.io.UncheckedIOException;
 import org.jsoup.Jsoup;
 
 /**
@@ -36,7 +36,6 @@ import org.jsoup.Jsoup;
  * 
  * @author t.marx
  */
-@Slf4j
 public class CachedCMSMarkdownRenderer implements ContentFormatRenderer {
 
 	final Slugify slug = Slugify.builder().build();
@@ -68,9 +67,8 @@ public class CachedCMSMarkdownRenderer implements ContentFormatRenderer {
 		try {
 			return renderer.render(markdown);
 		} catch (IOException ex) {
-			log.error("", ex);
+			throw new UncheckedIOException(ex);
 		}
-		return markdown;
 	}
 
 	/**

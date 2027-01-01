@@ -83,8 +83,7 @@ public class CachedMarkdownRenderer {
 
 	/**
 	 * Renders markdown to HTML with caching.
-	 * On cache hit, returns immediately without rendering (100x+ faster).
-	 * Uses ICache.get(key, loader) for optimal cache integration.
+	 * Only successful renders are cached. Cache failures do not affect rendering.
 	 *
 	 * @param markdown the markdown content to render
 	 * @return rendered HTML
@@ -96,23 +95,22 @@ public class CachedMarkdownRenderer {
 			return delegate.render(markdown);
 		}
 
-		// Use cache with loader function
-		// If cached: returns immediately
-		// If not cached: calls loader, caches result, returns it
 		try {
-			return cache.get(markdown, (md) -> {
-				try {
-					return delegate.render(md);
-				} catch (IOException e) {
-					LOGGER.error("Failed to render markdown", e);
-					return ""; // Fallback on error
-				}
-			});
-		} catch (Exception e) {
-			// Fallback: render without cache on any cache error
-			LOGGER.warn("Cache error, falling back to direct rendering", e);
-			return delegate.render(markdown);
+			var cached = cache.get(markdown);
+			if (cached != null) {
+				return cached;
+			}
+		} catch (RuntimeException ex) {
+			LOGGER.warn("Failed to read the Markdown cache", ex);
 		}
+
+		var html = delegate.render(markdown);
+		try {
+			cache.put(markdown, html);
+		} catch (RuntimeException ex) {
+			LOGGER.warn("Failed to update the Markdown cache", ex);
+		}
+		return html;
 	}
 
 	/**

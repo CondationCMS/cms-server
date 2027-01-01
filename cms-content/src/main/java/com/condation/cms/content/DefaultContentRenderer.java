@@ -35,6 +35,7 @@ import com.condation.cms.api.feature.features.HookSystemFeature;
 import com.condation.cms.api.feature.features.InjectorFeature;
 import com.condation.cms.api.feature.features.IsDevModeFeature;
 import com.condation.cms.api.feature.features.IsPreviewFeature;
+import com.condation.cms.api.content.ContentFormatException;
 import com.condation.cms.api.content.ContentFormatRendererRegistry;
 import com.condation.cms.api.feature.features.ContentFormatRendererRegistryFeature;
 import com.condation.cms.api.feature.features.RequestFeature;
@@ -161,6 +162,8 @@ public class DefaultContentRenderer implements ContentRenderer {
 						Constants.DEFAULT_SECTION_ENTRY_LAYOUT_ORDER);
 				renderedSections.computeIfAbsent(section.name(), ignored -> new ArrayList<>())
 						.add(new SectionEntry(section.name(), index, renderedContent, section.data()));
+			} catch (ContentFormatException ex) {
+				throw ex;
 			} catch (Exception ex) {
 				log.error("error rendering section {}", section.id(), ex);
 			}

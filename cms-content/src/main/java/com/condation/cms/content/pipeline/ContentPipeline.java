@@ -70,15 +70,16 @@ public class ContentPipeline {
 
 	private void registerLegacySteps(List<String> steps, String path, Map<String, Object> meta) {
 		int priority = 10;
-		boolean registered = false;
+		boolean rendererRegistered = false;
 		for (String processor : steps) {
 			switch (processor) {
 				case "markdown", ContentPipelineSteps.CONTENT -> {
-					if (!registered) {
-						registerRenderer(path, meta, priority);
-						registered = true;
-						priority += 10;
+					if (rendererRegistered) {
+						continue;
 					}
+					registerRenderer(path, meta, priority);
+					rendererRegistered = true;
+					priority += 10;
 				}
 				case ContentPipelineSteps.SHORTCODES -> {
 					registerShortcodes(priority);

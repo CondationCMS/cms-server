@@ -64,7 +64,7 @@ public class UploadHandler extends JettyHandler {
 	/**
 	 * Maximum allowed size of uploaded files in bytes (10 MB).
 	 */
-	public static final long MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024;
+	public static final long MAX_FILE_SIZE_BYTES = 10L * 1024 * 1024;
 
 	public static final Set<String> ALLOWED_MIME_TYPES = Set.of(
 			"image/png",

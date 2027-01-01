@@ -97,7 +97,7 @@ public class SiteConfigurationTest {
 		Files.writeString(site.resolve("site.toml"), "[content]\npipeline = ['shortCodes', 'markdown']\n");
 		var config = ConfigurationFactory.siteConfiguration("prod", site);
 		var properties = new ExtendedSiteProperties(config);
-		Assertions.assertThat(properties.contentPipeline()).containsExactly("shortCodes", "markdown");
+		Assertions.assertThat(properties.contentPipeline()).containsExactly("markdown", "shortCodes");
 		Files.writeString(site.resolve("site-prod.yaml"), "content:\n  template: true\n");
 		config.reload();
 		Assertions.assertThat(properties.contentPipeline()).containsExactly("content", "template", "shortCodes");

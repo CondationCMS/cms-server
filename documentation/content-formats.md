@@ -70,14 +70,17 @@ stay fixed when either step is disabled.
 
 Use boolean values for both settings. A structured renderer receives its input before
 template evaluation or shortcode expansion. A body template can generate shortcodes.
-The HTML returned by a shortcode does not go through the body template again.
+Shortcode handlers always return finished HTML fragments. The CMS inserts them verbatim,
+without running the body renderer, body template or shortcode parser over them again.
 The outer page template and the final HTML hooks run independently of both switches.
 
 ### Migrate from `content.pipeline`
 
-Sites with an existing non-empty list keep its order and priorities during the transition
-and receive a deprecation warning. The legacy name `markdown` still aliases `content`.
-Only the first occurrence of either renderer step runs.
+Sites with an existing non-empty list receive a deprecation warning. If the list includes
+`shortCodes`, the CMS moves that step to the end and runs it once. For example,
+`["shortCodes", "markdown", "template"]` now runs as `["markdown", "template", "shortCodes"]`.
+The other steps retain their relative order. Priorities follow the resulting list in increments
+of 10. The legacy name `markdown` still aliases `content`. Only the first renderer step runs.
 
 Remove the list to use the defaults, or set one or both switches. **Either switch overrides
 the entire legacy list**, including a list inherited from a base configuration.
@@ -98,7 +101,19 @@ pass-through provider to keep raw bodies unchanged after migration.
 
 The template function `cms.markdown.render(...)`, the `markdown` filter and the shortcode
 attribute `render-markdown="true"` always use the selected Markdown implementation.
-The attribute converts the inner content before the handler runs. The handler returns HTML.
+Each shortcode controls Markdown processing for its own input. The parser renders the
+parent's source first, expands nested shortcodes, then passes the result to the parent
+handler. An outer `render-markdown="true"` never converts a child handler's output.
+
+For example, consider a `badge` handler that returns `<span>**new**</span>`.
+
+```text
+[[box render-markdown="true"]]**Title** [[badge /]][[/box]]
+```
+
+The box receives a bold title and the badge HTML with its literal asterisks intact.
+To render Markdown inside a nested shortcode, set `render-markdown="true"` on that
+shortcode. Handlers should escape untrusted text when building their HTML.
 
 ## Add a renderer in a module
 

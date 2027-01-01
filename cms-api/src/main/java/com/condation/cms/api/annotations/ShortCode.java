@@ -28,6 +28,8 @@ import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 
 /**
+ * A handler returns a finished HTML fragment. The CMS inserts it verbatim.
+ * The optional {@code render-markdown} attribute applies only to the handler's input.
  *
  * @author thorstenmarx
  */

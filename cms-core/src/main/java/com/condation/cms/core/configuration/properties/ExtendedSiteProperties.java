@@ -149,9 +149,9 @@ public class ExtendedSiteProperties implements SiteProperties {
 		if (pipelineWarningLogged.compareAndSet(false, true)) {
 			log.warn("Site '{}' uses deprecated content.pipeline ({}). Remove the list and configure "
 					+ "content.template and content.shortcodes. The fixed order is content, template, shortCodes.",
-					id(), overridden ? "ignored because switches are set" : "legacy order retained");
+					id(), overridden ? "ignored because switches are set" : "shortCodes runs once at the end when present");
 		}
-		return overridden ? List.of() : pipeline;
+		return overridden ? List.of() : SiteProperties.normalizeLegacyPipeline(pipeline);
 	}
 
 	@Override

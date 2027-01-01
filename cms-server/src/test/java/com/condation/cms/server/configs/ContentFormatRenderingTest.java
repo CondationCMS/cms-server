@@ -83,7 +83,8 @@ class ContentFormatRenderingTest {
 		config.add(SiteConfiguration.class, new SiteConfiguration(site));
 		var shortcodes = ShortCodes.builder(new ShortCodeParser(new JexlBuilder().create(), markdown))
 				.register("box", params -> "<div>" + params.get("_content") + "</div>")
-				.register("inner", params -> params.get("_content").toString()).build();
+				.register("inner", params -> params.get("_content").toString())
+				.register("literal", params -> "<code>**literal** {{value}} [[box]]x[[/box]]</code>").build();
 		var context = new RequestContext();
 		context.add(HookSystemFeature.class, new HookSystemFeature(hooks));
 		context.add(ConfigurationFeature.class, new ConfigurationFeature(config));
@@ -196,13 +197,20 @@ class ContentFormatRenderingTest {
 	}
 
 	@Test
-	void reorderedPipelineFeedsShortcodeOutputIntoTheLegacyAlias() {
-		var context = legacyRequest("shortCodes", "markdown");
+	void legacyShortcodesRunOnceAfterTheRendererAndTemplate() throws Exception {
+		var context = legacyRequest("shortCodes", "markdown", "shortCodes", "template");
 		var renderer = mock(ContentFormatRenderer.class);
 		when(registry.getRenderer("html")).thenReturn(renderer);
-		when(renderer.render("<div>text</div>")).thenReturn("processed");
-		assertThat(render(context, "html", "[[box]]text[[/box]]")).isEqualTo("processed");
-		verify(renderer).render("<div>text</div>");
+		when(renderer.render("[[literal /]]")).thenReturn("rendered [[literal /]]");
+		var templates = mock(TemplateEngine.class);
+		context.add(TemplateEngineFeature.class, new TemplateEngineFeature(templates));
+		when(templates.renderFromString(eq("rendered [[literal /]]"), any())).thenReturn("[[literal /]]");
+
+		assertThat(render(context, "html", "[[literal /]]"))
+				.isEqualTo("<code>**literal** {{value}} [[box]]x[[/box]]</code>");
+		verify(renderer).render("[[literal /]]");
+		verify(templates).renderFromString(eq("rendered [[literal /]]"), any());
+		verifyNoMoreInteractions(renderer, templates);
 	}
 
 	@Test
@@ -211,7 +219,12 @@ class ContentFormatRenderingTest {
 		String nested = "[[inner]]**word**[[/inner]][[/box]]";
 		assertThat(render(context, "html", "[[box]]" + nested)).isEqualTo("<div>**word**</div>");
 		assertThat(render(context, "html", "[[box render-markdown=\"true\"]]" + nested))
+				.isEqualTo("<div>**word**</div>");
+		assertThat(render(context, "html", "[[box]][[inner render-markdown=true]]**word**[[/inner]][[/box]]"))
 				.isEqualTo("<div><p><strong>word</strong></p></div>");
+		assertThat(render(context, "html", "[[box render-markdown=true]]**parent** [[literal /]][[/box]]"))
+				.contains("<strong>parent</strong>")
+				.contains("<code>**literal** {{value}} [[box]]x[[/box]]</code>");
 		hooks.<String>registerFilter(Hooks.CONTENT_FILTER.hook(), ctx -> "unexpected", 5);
 		ScopedValue.where(RequestContextScope.REQUEST_CONTEXT, context).run(() -> {
 			String expected = "<p><strong>word</strong></p>";

@@ -121,6 +121,20 @@ public class NestedShortCodesMarkdownTest extends ContentBaseTest {
 			.contains("<div class='alert alert-info'>");
 	}
 
+	@Test
+	void nestedHtmlIsNeverPassedToTheParentsMarkdownRenderer() {
+		var codes = ShortCodes.builder(getTagParser(markdownRenderer))
+				.register("panel", params -> "<aside>" + params.get("_content") + "</aside>")
+				.register("example", params -> "<code>**literal** {{value}} [[example /]]</code>")
+				.build();
+		var body = "[[panel render-markdown=true]]**heading**\n\n[[example /]][[/panel]]";
+		String result = codes.replace(markdownRenderer.render(body));
+		Assertions.assertThat(result)
+				.contains("<strong>heading</strong>")
+				.contains("<code>**literal** {{value}} [[example /]]</code>")
+				.doesNotContain("<strong>literal</strong>");
+	}
+
 	/**
 	 * SZENARIO 3: Mixed Content - Markdown auf mehreren Ebenen MIT Aktivierung
 	 * Test dass Markdown korrekt auf allen Verschachtelungsebenen gerendert wird

@@ -133,28 +133,17 @@ public class ShortCodeParser {
 			Parameter evaluatedAttributes = evaluateAttributes(tag.rawAttributes, contextModel, requestContext);
 
 			if (evaluatedAttributes.containsKey("_content")) {
-				String rawContent = (String) evaluatedAttributes.get("_content");
-				String parsedContent = parse(rawContent, shortCodeHandlers, contextModel, requestContext); // Rekursives Parsen von inneren ShortCodes
-				
-				// Markdown in _content rendern NUR wenn explizit aktiviert (render-markdown="true")
-				boolean shouldRenderMarkdown = false;
-                if (evaluatedAttributes.get("render-markdown") instanceof Boolean bvalue) {
-                    shouldRenderMarkdown = bvalue;
-                } else if (evaluatedAttributes.get("render-markdown") instanceof String svalue) {
-                    shouldRenderMarkdown = "true".equals(svalue);
-
-                }
-				
-				if (shouldRenderMarkdown && markdownRenderer != null) {
+				String input = (String) evaluatedAttributes.get("_content");
+				var renderMarkdown = evaluatedAttributes.get("render-markdown");
+				if (markdownRenderer != null && (Boolean.TRUE.equals(renderMarkdown) || "true".equals(renderMarkdown))) {
+					// Render the parent's source before replacing child tags with their final HTML.
 					try {
-						parsedContent = markdownRenderer.render(parsedContent);
-					} catch (Exception e) {
-						// Falls Markdown-Rendering fehlschlägt, originalen Content verwenden
-						parsedContent = rawContent;
+						input = markdownRenderer.render(input);
+					} catch (RuntimeException ignored) {
+						// Keep the original input and still expand its nested shortcodes.
 					}
 				}
-				
-				evaluatedAttributes.put("_content", parsedContent);
+				evaluatedAttributes.put("_content", parse(input, shortCodeHandlers, contextModel, requestContext));
 			}
 
 			result.append(handler.apply(evaluatedAttributes)); // Tag-Ersetzung

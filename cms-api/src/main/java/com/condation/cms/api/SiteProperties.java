@@ -22,6 +22,7 @@ package com.condation.cms.api;
  */
 
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -98,7 +99,18 @@ public interface SiteProperties {
 		if (get("content.template") != null || get("content.shortcodes") != null) {
 			return List.of();
 		}
-		return getOrDefault("content.pipeline", List.of());
+		return normalizeLegacyPipeline(getOrDefault("content.pipeline", List.of()));
+	}
+
+	/** Shortcode results are final HTML, even for sites using the deprecated pipeline list. */
+	static List<String> normalizeLegacyPipeline(List<String> steps) {
+		if (!steps.contains("shortCodes")) {
+			return steps;
+		}
+		var ordered = new ArrayList<>(steps);
+		ordered.removeIf("shortCodes"::equals);
+		ordered.add("shortCodes");
+		return List.copyOf(ordered);
 	}
 	
 	public String cacheEngine();

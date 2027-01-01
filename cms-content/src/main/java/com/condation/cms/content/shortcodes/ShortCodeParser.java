@@ -139,7 +139,7 @@ public class ShortCodeParser {
 					// Render the parent's source before replacing child tags with their final HTML.
 					try {
 						input = markdownRenderer.render(input);
-					} catch (RuntimeException ignored) {
+					} catch (RuntimeException _) {
 						// Keep the original input and still expand its nested shortcodes.
 					}
 				}

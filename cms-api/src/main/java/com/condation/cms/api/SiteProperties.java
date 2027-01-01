@@ -22,6 +22,10 @@ package com.condation.cms.api;
  */
 
 
+import static com.condation.cms.api.content.ContentPipelineSteps.CONTENT;
+import static com.condation.cms.api.content.ContentPipelineSteps.SHORTCODES;
+import static com.condation.cms.api.content.ContentPipelineSteps.TEMPLATE;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -70,9 +74,9 @@ public interface SiteProperties {
 			return legacy;
 		}
 		if (contentTemplateEnabled()) {
-			return contentShortcodesEnabled() ? List.of("content", "template", "shortCodes") : List.of("content", "template");
+			return contentShortcodesEnabled() ? List.of(CONTENT, TEMPLATE, SHORTCODES) : List.of(CONTENT, TEMPLATE);
 		}
-		return contentShortcodesEnabled() ? Constants.DEFAULT_CONTENT_PIPELINE : List.of("content");
+		return contentShortcodesEnabled() ? Constants.DEFAULT_CONTENT_PIPELINE : List.of(CONTENT);
 	}
 
 	default boolean contentTemplateEnabled() {
@@ -104,12 +108,12 @@ public interface SiteProperties {
 
 	/** Shortcode results are final HTML, even for sites using the deprecated pipeline list. */
 	static List<String> normalizeLegacyPipeline(List<String> steps) {
-		if (!steps.contains("shortCodes")) {
+		if (!steps.contains(SHORTCODES)) {
 			return steps;
 		}
 		var ordered = new ArrayList<>(steps);
-		ordered.removeIf("shortCodes"::equals);
-		ordered.add("shortCodes");
+		ordered.removeIf(SHORTCODES::equals);
+		ordered.add(SHORTCODES);
 		return List.copyOf(ordered);
 	}
 	

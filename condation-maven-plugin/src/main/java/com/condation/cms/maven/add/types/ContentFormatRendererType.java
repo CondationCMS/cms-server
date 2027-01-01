@@ -29,9 +29,11 @@ import com.condation.cms.maven.add.Question;
  */
 public final class ContentFormatRendererType extends BaseType {
 
+    private static final String FORMAT = "format";
+
     public ContentFormatRendererType() {
         super("content-format-renderer", "Content format renderer provider",
-                Question.text("format", "Format", "html"),
+                Question.text(FORMAT, "Format", "html"),
                 Question.text("name", "Name", "my-renderer"));
     }
 
@@ -63,6 +65,6 @@ public final class ContentFormatRendererType extends BaseType {
                     }
                 }
                 """,
-                "format", literal(spec, "format"), "name", literal(spec, "name"));
+                FORMAT, literal(spec, FORMAT), "name", literal(spec, "name"));
     }
 }

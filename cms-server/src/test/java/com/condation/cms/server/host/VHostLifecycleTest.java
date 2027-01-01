@@ -274,7 +274,8 @@ class VHostLifecycleTest {
 			if (type == MarkdownRendererProviderExtensionPoint.class) {
 				var provider = mock(MarkdownRendererProviderExtensionPoint.class);
 				when(provider.getName()).thenReturn("system");
-				when(provider.getRenderer()).thenReturn(mock(MarkdownRenderer.class));
+				var renderer = mock(MarkdownRenderer.class);
+				when(provider.getRenderer()).thenReturn(renderer);
 				return List.of(type.cast(provider));
 			}
 			return List.of();

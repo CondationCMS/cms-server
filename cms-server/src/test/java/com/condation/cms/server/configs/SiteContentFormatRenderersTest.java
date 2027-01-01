@@ -93,6 +93,18 @@ class SiteContentFormatRenderersTest {
 	}
 
 	@Test
+	void providerErrorsPropagateAfterClosingPreviouslyCreatedRenderers() {
+		var first = provider("a", "provider");
+		var second = provider("b", "provider");
+		var failure = new LinkageError("Missing renderer dependency");
+		when(second.getRenderer()).thenThrow(failure);
+		when(modules.extensions(ContentFormatRendererProviderExtensionPoint.class)).thenReturn(List.of(first, second));
+
+		assertThatThrownBy(() -> site(Map.of())).isSameAs(failure);
+		verify(custom).close();
+	}
+
+	@Test
 	void sharedInstancesCloseOnceAndPartiallyBuiltSitesReleaseResources() {
 		var first = provider("a", "provider");
 		var second = provider("b", "provider");

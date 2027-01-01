@@ -22,6 +22,7 @@ package com.condation.cms.content.pipeline;
  */
 import com.condation.cms.api.configuration.configs.SiteConfiguration;
 import com.condation.cms.api.content.ContentFormatException;
+import com.condation.cms.api.content.ContentPipelineSteps;
 import com.condation.cms.api.feature.features.ConfigurationFeature;
 import com.condation.cms.api.feature.features.ContentFormatRendererRegistryFeature;
 import com.condation.cms.api.feature.features.TemplateEngineFeature;
@@ -72,18 +73,23 @@ public class ContentPipeline {
 		boolean registered = false;
 		for (String processor : steps) {
 			switch (processor) {
-				case "markdown", "content" -> {
-					if (registered) {
-						continue;
+				case "markdown", ContentPipelineSteps.CONTENT -> {
+					if (!registered) {
+						registerRenderer(path, meta, priority);
+						registered = true;
+						priority += 10;
 					}
-					registered = true;
-					registerRenderer(path, meta, priority);
 				}
-				case "shortCodes" -> registerShortcodes(priority);
-				case "template" -> registerTemplate(priority);
-				default -> { continue; }
+				case ContentPipelineSteps.SHORTCODES -> {
+					registerShortcodes(priority);
+					priority += 10;
+				}
+				case ContentPipelineSteps.TEMPLATE -> {
+					registerTemplate(priority);
+					priority += 10;
+				}
+				default -> log.debug("Ignoring unknown legacy pipeline step '{}'", processor);
 			}
-			priority += 10;
 		}
 	}
 

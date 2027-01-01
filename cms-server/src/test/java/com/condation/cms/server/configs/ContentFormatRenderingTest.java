@@ -182,14 +182,15 @@ class ContentFormatRenderingTest {
 
 	@Test
 	void aliasesRespectTemplateShortcodeAndCustomHookOrder() throws Exception {
-		var context = legacyRequest("template", "markdown", "content", "shortCodes");
+		var context = legacyRequest("template", "unknown", "markdown", "content", "shortCodes");
 		var templates = mock(TemplateEngine.class);
 		when(templates.renderFromString(anyString(), any())).thenReturn("[[box]]start[[/box]]");
 		context.add(TemplateEngineFeature.class, new TemplateEngineFeature(templates));
 		hooks.<String>registerFilter(Hooks.CONTENT_FILTER.hook(), ctx -> ctx.value().replace("start", "middle"), 15);
+		hooks.<String>registerFilter(Hooks.CONTENT_FILTER.hook(), ctx -> ctx.value().replace("middle", "after"), 25);
 		var counting = spy(html);
 		when(registry.getRenderer("html")).thenReturn(counting);
-		assertThat(render(context, "html", "input")).isEqualTo("<div>middle</div>");
+		assertThat(render(context, "html", "input")).isEqualTo("<div>after</div>");
 		verify(counting).render("[[box]]middle[[/box]]");
 		verifyNoMoreInteractions(counting);
 		assertThat(render(legacyRequest("markdown"), "html", "a")).isEqualTo("a");

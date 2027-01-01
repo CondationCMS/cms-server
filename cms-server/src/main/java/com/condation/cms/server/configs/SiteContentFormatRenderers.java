@@ -75,13 +75,16 @@ public final class SiteContentFormatRenderers implements ContentFormatRendererRe
         });
 
         var selected = new TreeMap<String, ContentFormatRenderer>();
+        boolean initialized = false;
         try {
             names.forEach((format, name) -> selected.put(format, Objects.requireNonNull(
                     providers.get(format).get(name).get(), "Missing renderer for " + format + "/" + name)));
             renderers = Map.copyOf(selected);
-        } catch (RuntimeException | Error failure) {
-            closeRenderers(selected);
-            throw failure;
+            initialized = true;
+        } finally {
+            if (!initialized) {
+                closeRenderers(selected);
+            }
         }
     }
 

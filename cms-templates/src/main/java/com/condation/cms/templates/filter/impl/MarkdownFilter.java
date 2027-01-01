@@ -21,6 +21,8 @@ package com.condation.cms.templates.filter.impl;
  * #L%
  */
 
+import com.condation.cms.api.content.ContentFormatRendererRegistry;
+import com.condation.cms.api.feature.features.ContentFormatRendererRegistryFeature;
 import com.condation.cms.api.feature.features.MarkdownRendererFeature;
 import com.condation.cms.api.request.RequestContextScope;
 import com.condation.cms.templates.filter.Filter;
@@ -41,8 +43,9 @@ public class MarkdownFilter implements Filter {
 
 		var requestContext = RequestContextScope.REQUEST_CONTEXT.get();
 
-		if (requestContext.has(MarkdownRendererFeature.class)) {
-			return requestContext.get(MarkdownRendererFeature.class).markdownRenderer().render((String)input);
+		if (requestContext.has(ContentFormatRendererRegistryFeature.class) || requestContext.has(MarkdownRendererFeature.class)) {
+			return ContentFormatRendererRegistryFeature.resolve(
+					requestContext, ContentFormatRendererRegistry.MARKDOWN, NAME).render((String) input);
 		}
 
 		return input;

@@ -31,7 +31,6 @@ import com.condation.cms.api.db.ContentNode;
 import com.condation.cms.api.feature.features.ConfigurationFeature;
 import com.condation.cms.api.feature.features.ContentFormatRendererRegistryFeature;
 import com.condation.cms.api.feature.features.HookSystemFeature;
-import com.condation.cms.api.feature.features.MarkdownRendererFeature;
 import com.condation.cms.api.feature.features.SitePropertiesFeature;
 import com.condation.cms.api.feature.features.TemplateEngineFeature;
 import com.condation.cms.api.hooks.Hooks;
@@ -89,9 +88,8 @@ class ContentFormatRenderingTest {
 		context.add(HookSystemFeature.class, new HookSystemFeature(hooks));
 		context.add(ConfigurationFeature.class, new ConfigurationFeature(config));
 		context.add(SitePropertiesFeature.class, new SitePropertiesFeature(site));
-		context.add(MarkdownRendererFeature.class, new MarkdownRendererFeature(markdown));
 		context.add(ContentFormatRendererRegistryFeature.class, new ContentFormatRendererRegistryFeature(registry));
-		context.add(RenderContext.class, new RenderContext(markdown, shortcodes, null));
+		context.add(RenderContext.class, new RenderContext(null, shortcodes, null));
 		return context;
 	}
 

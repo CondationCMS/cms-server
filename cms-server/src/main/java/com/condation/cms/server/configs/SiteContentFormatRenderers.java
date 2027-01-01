@@ -112,7 +112,7 @@ public final class SiteContentFormatRenderers implements ContentFormatRendererRe
         return renderers.keySet();
     }
 
-    /** Legacy DI, template helpers and shortcodes always use this site's Markdown choice. */
+    /** Adapt this site's Markdown choice for legacy injection and request features. */
     MarkdownRenderer markdownRenderer() {
         var delegate = getRenderer(MARKDOWN);
         if (delegate instanceof MarkdownRenderer markdown) {

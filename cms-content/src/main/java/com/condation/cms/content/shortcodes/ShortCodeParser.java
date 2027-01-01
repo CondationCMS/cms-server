@@ -20,7 +20,7 @@ package com.condation.cms.content.shortcodes;
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  * #L%
  */
-import com.condation.cms.api.markdown.MarkdownRenderer;
+import com.condation.cms.api.content.ContentFormatRenderer;
 import com.condation.cms.api.model.Parameter;
 import com.condation.cms.api.request.RequestContext;
 import org.apache.commons.jexl3.JexlEngine;
@@ -32,13 +32,13 @@ import java.util.function.Function;
 public class ShortCodeParser {
 
 	private final JexlEngine engine;
-	private final MarkdownRenderer markdownRenderer;
+	private final ContentFormatRenderer markdownRenderer;
 
 	public ShortCodeParser(JexlEngine engine) {
 		this(engine, null);
 	}
 
-	public ShortCodeParser(JexlEngine engine, MarkdownRenderer markdownRenderer) {
+	public ShortCodeParser(JexlEngine engine, ContentFormatRenderer markdownRenderer) {
 		this.engine = engine;
 		this.markdownRenderer = markdownRenderer;
 	}

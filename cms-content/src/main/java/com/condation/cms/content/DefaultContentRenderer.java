@@ -35,7 +35,8 @@ import com.condation.cms.api.feature.features.HookSystemFeature;
 import com.condation.cms.api.feature.features.InjectorFeature;
 import com.condation.cms.api.feature.features.IsDevModeFeature;
 import com.condation.cms.api.feature.features.IsPreviewFeature;
-import com.condation.cms.api.feature.features.MarkdownRendererFeature;
+import com.condation.cms.api.content.ContentFormatRendererRegistry;
+import com.condation.cms.api.feature.features.ContentFormatRendererRegistryFeature;
 import com.condation.cms.api.feature.features.RequestFeature;
 import com.condation.cms.api.feature.features.ServerPropertiesFeature;
 import com.condation.cms.api.feature.features.SiteMediaServiceFeature;
@@ -338,7 +339,8 @@ public class DefaultContentRenderer implements ContentRenderer {
 	}
 
 	protected MarkdownFunction createMarkdownFunction(final RequestContext context) {
-		return new MarkdownFunction(context.get(MarkdownRendererFeature.class).markdownRenderer());
+		return new MarkdownFunction(ContentFormatRendererRegistryFeature.resolve(
+				context, ContentFormatRendererRegistry.MARKDOWN, "cms.markdown"));
 	}
 
 	protected QueryFunction createQueryFunction(final ContentNode currentNode, final RequestContext context) {

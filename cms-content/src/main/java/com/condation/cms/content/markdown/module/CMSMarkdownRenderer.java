@@ -22,7 +22,7 @@ package com.condation.cms.content.markdown.module;
  */
 
 import com.github.slugify.Slugify;
-import com.condation.cms.api.markdown.MarkdownRenderer;
+import com.condation.cms.api.content.ContentFormatRenderer;
 import com.condation.cms.content.markdown.CMSMarkdown;
 import com.condation.cms.content.markdown.Options;
 import java.io.IOException;
@@ -34,7 +34,7 @@ import org.jsoup.Jsoup;
  * @author t.marx
  */
 @Slf4j
-public class CMSMarkdownRenderer implements MarkdownRenderer {
+public class CMSMarkdownRenderer implements ContentFormatRenderer {
 
 	final Slugify slug = Slugify.builder().build();
 	
@@ -42,10 +42,6 @@ public class CMSMarkdownRenderer implements MarkdownRenderer {
 	
 	public CMSMarkdownRenderer() {
 		renderer = new CMSMarkdown(Options.all());
-	}
-
-	@Override
-	public void close() {
 	}
 
 	@Override

@@ -27,6 +27,8 @@ import com.condation.cms.api.feature.features.ContentFormatRendererRegistryFeatu
 import com.condation.cms.api.extensions.MarkdownRendererProviderExtensionPoint;
 import com.condation.cms.api.markdown.MarkdownRenderer;
 import com.condation.cms.content.RenderContext;
+import com.condation.cms.content.shortcodes.ShortCodeParser;
+import com.condation.cms.content.shortcodes.ShortCodes;
 import com.condation.cms.api.eventbus.events.lifecycle.HostStoppedEvent;
 import com.condation.cms.api.injector.Binding;
 import com.condation.cms.api.injector.Injector;
@@ -57,6 +59,7 @@ import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.api.parallel.Resources;
 import org.quartz.Scheduler;
 
+import static com.condation.cms.api.content.ContentFormatRendererRegistry.MARKDOWN;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -204,22 +207,31 @@ class VHostLifecycleTest {
 	}
 
 	@Test
-	void discoversBothServiceDescriptorsAfterModuleActivation() throws Exception {
+	void discoversSystemMarkdownAndHtmlAfterModuleActivation() throws Exception {
 		validSite();
 		var host = create();
 		host.init();
 		var registry = host.getInjector().getInstance(ContentFormatRendererRegistry.class);
-		assertThat(registry.getSupportedFormats()).contains("markdown", "html");
-		assertThat(registry.getRenderer("html").render("**hello**")).isEqualTo("**hello**");
-		assertThat(registry.getRenderer("markdown").render("**hello**")).contains("<strong>hello</strong>");
+		var source = "**hello**";
+		assertThat(registry.getSupportedFormats()).contains(MARKDOWN, "html");
+		assertThat(registry.getRenderer("html").render(source)).isEqualTo(source);
+		assertThat(registry.getRenderer(MARKDOWN).render(source)).contains("<strong>hello</strong>");
 		assertThat(host.getInjector().getInstance(SiteModuleContext.class)
 				.get(ContentFormatRendererRegistryFeature.class).registry()).isSameAs(registry);
 
-		var previous = registry.getRenderer("markdown");
+		var shortcodes = ShortCodes.builder(host.getInjector().getInstance(ShortCodeParser.class))
+				.register("box", params -> params.get("_content").toString()).build();
+		assertThat(shortcodes.replace("[[box render-markdown=true]]" + source + "[[/box]]"))
+				.isEqualTo(registry.getRenderer(MARKDOWN).render(source));
+
+		var previous = registry.getRenderer(MARKDOWN);
 		host.shutdown();
 		var restarted = create();
 		restarted.init();
-		assertThat(restarted.getInjector().getInstance(MarkdownRenderer.class)).isNotSameAs(previous);
+		var restartedRegistry = restarted.getInjector().getInstance(ContentFormatRendererRegistry.class);
+		assertThat(restartedRegistry.getRenderer(MARKDOWN)).isNotSameAs(previous);
+		assertThat(restarted.getInjector().getInstance(MarkdownRenderer.class).render(source))
+				.isEqualTo(restartedRegistry.getRenderer(MARKDOWN).render(source));
 	}
 
 	@Test

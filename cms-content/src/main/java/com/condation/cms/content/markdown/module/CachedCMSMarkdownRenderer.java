@@ -23,7 +23,7 @@ package com.condation.cms.content.markdown.module;
 
 import com.github.slugify.Slugify;
 import com.condation.cms.api.cache.ICache;
-import com.condation.cms.api.markdown.MarkdownRenderer;
+import com.condation.cms.api.content.ContentFormatRenderer;
 import com.condation.cms.content.markdown.CMSMarkdown;
 import com.condation.cms.content.markdown.CachedMarkdownRenderer;
 import com.condation.cms.content.markdown.Options;
@@ -32,12 +32,12 @@ import lombok.extern.slf4j.Slf4j;
 import org.jsoup.Jsoup;
 
 /**
- * Cached implementation of MarkdownRenderer compatible with CMSMarkdownRenderer.
+ * Cached variant of CMSMarkdownRenderer.
  * 
  * @author t.marx
  */
 @Slf4j
-public class CachedCMSMarkdownRenderer implements MarkdownRenderer {
+public class CachedCMSMarkdownRenderer implements ContentFormatRenderer {
 
 	final Slugify slug = Slugify.builder().build();
 	
@@ -49,10 +49,6 @@ public class CachedCMSMarkdownRenderer implements MarkdownRenderer {
 	
 	public CachedCMSMarkdownRenderer(CMSMarkdown markdown, ICache<String, String> cache) {
 		this.renderer = new CachedMarkdownRenderer(markdown, cache);
-	}
-
-	@Override
-	public void close() {
 	}
 
 	@Override

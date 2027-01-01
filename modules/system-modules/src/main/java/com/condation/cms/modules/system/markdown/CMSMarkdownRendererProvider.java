@@ -26,10 +26,11 @@ import java.time.Duration;
 
 import com.condation.cms.api.cache.CacheManager;
 import com.condation.cms.api.cache.ICache;
-import com.condation.cms.api.extensions.MarkdownRendererProviderExtensionPoint;
+import com.condation.cms.api.extensions.ContentFormatRendererProviderExtensionPoint;
 import com.condation.cms.api.feature.features.CacheManagerFeature;
 import com.condation.cms.api.feature.features.ServerPropertiesFeature;
-import com.condation.cms.api.markdown.MarkdownRenderer;
+import com.condation.cms.api.content.ContentFormatRenderer;
+import com.condation.cms.api.content.ContentFormatRendererRegistry;
 import com.condation.cms.content.markdown.module.CMSMarkdownRenderer;
 import com.condation.cms.content.markdown.module.CachedCMSMarkdownRenderer;
 import com.condation.modules.api.annotation.Extension;
@@ -38,8 +39,13 @@ import com.condation.modules.api.annotation.Extension;
  *
  * @author t.marx
  */
-@Extension(value = MarkdownRendererProviderExtensionPoint.class, cached = Extension.Caching.TRUE)
-public class CMSMarkdownRendererProvider extends MarkdownRendererProviderExtensionPoint {
+@Extension(value = ContentFormatRendererProviderExtensionPoint.class, cached = Extension.Caching.TRUE)
+public class CMSMarkdownRendererProvider extends ContentFormatRendererProviderExtensionPoint {
+
+	@Override
+	public String getFormat() {
+		return ContentFormatRendererRegistry.MARKDOWN;
+	}
 
 	@Override
 	public String getName() {
@@ -47,7 +53,7 @@ public class CMSMarkdownRendererProvider extends MarkdownRendererProviderExtensi
 	}
 
 	@Override
-	public MarkdownRenderer getRenderer() {
+	public ContentFormatRenderer getRenderer() {
 		if (!"prod".equalsIgnoreCase(getContext().get(ServerPropertiesFeature.class).serverProperties().env())) {
 			return new CMSMarkdownRenderer();
 		}

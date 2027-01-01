@@ -85,7 +85,6 @@ const loadPreview = (url, options = {}) => {
 			parsedUrl.searchParams.set("variant", options.variant);
 		}
 		parsedUrl.searchParams.delete("preview-token")
-		//parsedUrl.searchParams.append("preview-token", window.manager.previewToken);
 		parsedUrl.searchParams.delete("nocache");
 		parsedUrl.searchParams.append("nocache", Date.now());
 

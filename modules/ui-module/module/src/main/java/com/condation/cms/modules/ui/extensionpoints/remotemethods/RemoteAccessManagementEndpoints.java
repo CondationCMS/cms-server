@@ -32,6 +32,7 @@ import com.condation.cms.api.ui.auth.PermissionRegistry;
 import com.condation.cms.modules.ui.auth.AuthorizationService;
 import com.condation.cms.auth.services.Realm;
 import com.condation.cms.modules.ui.auth.Role;
+import com.condation.cms.modules.ui.auth.UISessionService;
 import com.condation.cms.modules.ui.auth.RoleService;
 import com.condation.cms.auth.services.User;
 import com.condation.cms.auth.services.UserService;
@@ -147,6 +148,7 @@ public class RemoteAccessManagementEndpoints extends AbstractRemoteMethodeExtens
 			ensureCanAssignRoles(roles);
 			String password = parameters.get(PASSWORD) instanceof String value ? value : null;
 			userService().updateUser(MANAGER_REALM, username, password, roles, userData(parameters));
+			revokeSessions(username);
 			return userDto(userService().byUsername(MANAGER_REALM, username).orElseThrow());
 		} catch (RPCException exception) {
 			throw exception;
@@ -163,7 +165,10 @@ public class RemoteAccessManagementEndpoints extends AbstractRemoteMethodeExtens
 		}
 		try {
 			boolean exists = userService().byUsername(MANAGER_REALM, username).isPresent();
-			if (exists) userService().removeUser(MANAGER_REALM, username);
+			if (exists) {
+				userService().removeUser(MANAGER_REALM, username);
+				revokeSessions(username);
+			}
 			return Map.of("deleted", exists);
 		} catch (Exception exception) {
 			throw error("Could not delete user", exception);
@@ -242,6 +247,12 @@ public class RemoteAccessManagementEndpoints extends AbstractRemoteMethodeExtens
 			return UIGsonProvider.INSTANCE.fromJson(UIGsonProvider.INSTANCE.toJson(value), type);
 		} catch (RuntimeException _) {
 			throw new RPCException(1, message);
+		}
+	}
+
+	private void revokeSessions(String username) {
+		if (getContext().has(UISessionService.class)) {
+			getContext().get(UISessionService.class).revokeUser(username);
 		}
 	}
 

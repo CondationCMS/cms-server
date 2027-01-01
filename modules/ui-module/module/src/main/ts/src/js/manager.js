@@ -27,43 +27,40 @@ import { UIStateManager } from '@cms/modules/ui-state.js';
 import { updateStateButton } from '@cms/modules/manager-ui.js';
 import { EventBus } from '@cms/modules/event-bus.js';
 import { initMessageHandlers } from '@cms/modules/manager/manager.message.handlers.js';
-import { createCSRFToken } from '@cms/modules/rpc/rpc-manager.js';
-import { setCSRFToken } from '@cms/modules/utils.js';
+import { getCSRFToken, checkResponse, observeActivity, observeSessionChanges } from '@cms/modules/utils.js';
 
 frameMessenger.on('load', (payload) => {
 	EventBus.emit("preview:loaded", {});
 });
 
-function heartbeat() {
-    fetch(window.manager.refreshUrl, {
-        method: "POST",
-        credentials: "include"
-    })
-    .then(res => res.json())
-    .then(data => {
-        window.manager.previewToken = data.previewToken;
-    });
-}
+let signingOut = false;
+const sessionPost = async path => {
+	const response = await fetch(window.manager.baseUrl + path, {
+		method: "POST",
+		headers: { "X-CSRF-Token": getCSRFToken() }
+	});
+	if (signingOut && path === "/activity") return;
+	checkResponse(response);
+	if (!response.ok) throw new Error("Manager request failed");
+};
 
 document.addEventListener("DOMContentLoaded", function () {
-
-	setInterval(() => {
-		heartbeat();
-	}, 10 * 60 * 1000);
-
-	//PreviewHistory.init("/");
-	//updateStateButton();
+	const notifyLogout = observeSessionChanges();
+	observeActivity(() => sessionPost("/activity").catch(error => console.warn("Manager activity failed", error)));
+	document.getElementById("cms-action-logout")?.addEventListener("click", async () => {
+		if (signingOut) return;
+		signingOut = true;
+		try {
+			await sessionPost("/logout");
+			notifyLogout();
+			window.location.assign(window.manager.baseUrl + "/login");
+		} catch (error) {
+			signingOut = false;
+			console.warn("Manager logout failed", error);
+		}
+	});
 
 	activatePreviewOverlay();
-
-	const intervalId = window.setInterval(() =>  {
-		createCSRFToken({}).then((token) => {
-			setCSRFToken(token.result);
-		}).catch((e) => {
-			console.error("Error refreshing CSRF token", e);
-		});
-	}, 5 * 60 * 1000);
-
 	const iframe = getPreviewFrame();
 	iframe.addEventListener("load", previewLoadedHandler)
 
@@ -97,6 +94,10 @@ const previewLoadedHandler = () => {
 
 		const currentUrl = iframe.contentWindow.location.href;
 		const url = new URL(currentUrl);
+		if (url.searchParams.has("preview-token")) {
+			url.searchParams.delete("preview-token");
+			iframe.contentWindow.history.replaceState(null, "", url);
+		}
 		updateCurrentPage(url);
 		const preview_url = url.pathname + url.search;
 

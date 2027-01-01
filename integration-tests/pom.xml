@@ -100,9 +100,6 @@
                     <systemPropertyVariables>
                         <cms.test.home>${project.build.directory}/test-server</cms.test.home>
                     </systemPropertyVariables>
-                    <environmentVariables>
-                        <CMS_UI_SECRET>manager-login-integration-fixture-secret-only</CMS_UI_SECRET>
-                    </environmentVariables>
                 </configuration>
             </plugin>
             <plugin>

@@ -22,21 +22,10 @@ package com.condation.cms.modules.ui.utils;
  */
 
 import com.condation.cms.api.SiteProperties;
-import com.condation.cms.api.feature.FeatureContainer;
-import com.condation.cms.api.feature.features.InjectorFeature;
-import com.condation.cms.core.configuration.ConfigManagement;
-import com.condation.cms.core.configuration.configs.SimpleConfiguration;
 
 public final class UISettings {
 
 	private UISettings() {
-	}
-
-	public static String secret(FeatureContainer context) {
-		return context.get(InjectorFeature.class).injector()
-				.getInstance(ConfigManagement.class)
-				.<SimpleConfiguration>get("server").orElseThrow()
-				.getString("ui.secret");
 	}
 
 	public static boolean force2fa(SiteProperties site) {

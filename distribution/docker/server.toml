@@ -4,10 +4,6 @@ env = "dev"
 port = 2020
 ip = "0.0.0.0"
 
-# ui manager properties
-[ui]
-secret = "${env:CMS_UI_SECRET}"	  # secret for JWT
-
 [ipc]
 port = 6868
 password = "test_pwd"

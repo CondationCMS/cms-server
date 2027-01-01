@@ -37,6 +37,8 @@ import com.condation.modules.api.Context;
 import com.condation.modules.api.ModuleLifeCycleExtension;
 import com.condation.modules.api.annotation.Extension;
 import java.util.Set;
+import com.condation.cms.api.feature.features.SitePropertiesFeature;
+import com.condation.cms.modules.ui.auth.UISessionService;
 
 @Extension(ModuleLifeCycleExtension.class)
 public class UIModuleLifecycle extends ModuleLifeCycleExtension<Context> {
@@ -50,6 +52,10 @@ public class UIModuleLifecycle extends ModuleLifeCycleExtension<Context> {
 	public void activate() {
 		if (getContext() instanceof SiteModuleContext context) {
 			context.add(RoleService.class, new RoleService(ServerUtil.getHome()));
+			if (context.has(SitePropertiesFeature.class)) {
+				context.add(UISessionService.class, new UISessionService(
+						context.get(SitePropertiesFeature.class).siteProperties(), context));
+			}
 			context.add(WorkflowFeature.class, new WorkflowFeature(releaseWorkflow(WorkflowStatusFeature.resolve(context))));
 		}
 	}
@@ -57,6 +63,9 @@ public class UIModuleLifecycle extends ModuleLifeCycleExtension<Context> {
 	@Override
 	public void deactivate() {
 		if (getContext() instanceof SiteModuleContext context) {
+			if (context.features.remove(UISessionService.class) instanceof UISessionService sessions) {
+				sessions.close();
+			}
 			context.features.remove(RoleService.class);
 			context.features.remove(WorkflowFeature.class);
 		}

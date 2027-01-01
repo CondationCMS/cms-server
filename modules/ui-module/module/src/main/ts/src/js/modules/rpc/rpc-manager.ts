@@ -102,13 +102,6 @@ const getMediaForm = async (options : any) => {
 	return await executeRemoteCall(data);
 };
 
-const createCSRFToken = async (options : any) => {
-	var data = {
-		method: "manager.token.createCSRF",
-		parameters: options || {}
-	}
-	return await executeRemoteCall(data);
-};
 
 export enum Format {
   WEBP,
@@ -151,6 +144,5 @@ export {
 	getShortCodeNames, 
 	getMediaFormats,
 	getListItemTypes,
-	getCollectionTypes,
-	createCSRFToken
+	getCollectionTypes
 };

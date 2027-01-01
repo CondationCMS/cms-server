@@ -8,27 +8,9 @@ This guide helps you get your CondationCMS installation up and running in just a
 
 All commands should be executed from the root directory of your CondationCMS installation.
 
-### 1. Configure the Manager
+The Manager uses local server-side sessions. No signing secret or external service is required. Use HTTPS in production. Local HTTP requires explicit development mode. After an upgrade, restart or UI module reload, sign in again. Route the Manager and preview to the same site on the same instance.
 
-Create a `.env` file in the root directory of your installation and add a strong, randomly generated secret:
-
-```env
-CMS_UI_SECRET=<your-random-secret>
-```
-
-The secret must be at least **32 bytes (256 bits)** long to meet the JWT signing requirements. Using a shorter secret will result in an error when accessing the Manager.
-
-You can generate a secure random secret using OpenSSL:
-
-```bash
-openssl rand -hex 32
-```
-
-Copy the generated value into your `.env` file.
-
-Always use a unique secret for each installation and never share it or commit it to version control.
-
-### 2. Create a Manager user
+### 1. Create a Manager user
 
 Create a user to access the Manager application:
 
@@ -43,7 +25,7 @@ Create a user to access the Manager application:
 
 Replace the placeholders with your desired account details.
 
-### 3. Install the modules
+### 2. Install the modules
 
 Install all available modules, including those required by the included demo setup:
 
@@ -53,7 +35,7 @@ Install all available modules, including those required by the included demo set
 
 CondationCMS uses a modular architecture. When creating your own setup, you can install and activate only the modules required for your website.
 
-### 4. Start the server
+### 3. Start the server
 
 Start CondationCMS:
 

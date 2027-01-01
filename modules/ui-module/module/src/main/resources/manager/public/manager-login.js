@@ -36,12 +36,31 @@ const clearMessage = () => {
         alert.classList.remove("alert-warning");
     }
 };
+const loginResponse = async (response) => {
+    if (!response.ok) {
+        setWarningMessage("Login expired or blocked. Reload the page and try again later.");
+        return { status: "blocked" };
+    }
+    const result = await response.json();
+    if (result.status === "ok" && window.BroadcastChannel) {
+        try {
+            const channel = new window.BroadcastChannel("cms-session:" + window.ui.baseUrl);
+            channel.postMessage("login");
+            channel.close();
+        }
+        catch {
+            // Other tabs still detect stale credentials on their next request.
+        }
+    }
+    return result;
+};
 const signIn = (e) => {
     e.preventDefault();
     clearMessage();
     fetch(window.ui.login_url, {
         method: "POST",
         headers: {
+            "X-CSRF-Token": window.ui.csrf,
             "Content-Type": "application/json"
         },
         body: JSON.stringify({
@@ -52,8 +71,10 @@ const signIn = (e) => {
             }
         })
     })
-        .then(response => response.json())
+        .then(loginResponse)
         .then(result => {
+        if (result.status === "blocked")
+            return;
         if (result.status === "2fa_required") {
             document.querySelector("#signIn")?.classList.toggle("hidden");
             document.querySelector("#validate")?.classList.toggle("hidden");
@@ -75,6 +96,7 @@ const validate = (e) => {
     fetch(window.ui.login_url, {
         method: "POST",
         headers: {
+            "X-CSRF-Token": window.ui.csrf,
             "Content-Type": "application/json"
         },
         body: JSON.stringify({
@@ -84,8 +106,10 @@ const validate = (e) => {
             }
         })
     })
-        .then(response => response.json())
+        .then(loginResponse)
         .then(validateResult => {
+        if (validateResult.status === "blocked")
+            return;
         if (validateResult.status === "ok") {
             window.location.href = validateResult.redirect || window.ui.manager_url;
         }

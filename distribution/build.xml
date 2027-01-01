@@ -22,7 +22,7 @@
 			<resources>
 				<file file="temp/cms-server-${cms.version}/cms-server-${cms.version}.jar"/>
 				<file file="temp/cms-server-${cms.version}/security/condationcms-sbom.json"/>
-				<file file="../test-server/server.toml"/>
+				<file file="scripts/server.toml"/>
 				<file file="../test-server/log4j2.xml"/>
 				<file file="../LICENSE.md"/>
 				<file file="../LICENSE-EXCEPTION.md"/>

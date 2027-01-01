@@ -22,14 +22,71 @@ export function getCSRFToken() {
     const meta = document.querySelector('meta[name="csrf-token"]');
     return meta ? meta.getAttribute('content') : null;
 }
-export function setCSRFToken(token) {
-    let meta = document.querySelector('meta[name="csrf-token"]');
-    if (!meta) {
-        meta = document.createElement('meta');
-        meta.setAttribute('name', 'csrf-token');
-        document.head.appendChild(meta);
+let expired = false;
+export function observeActivity(touch) {
+    let lastActivity = -Infinity;
+    const activity = (event) => {
+        if (expired || !event.isTrusted || document.visibilityState !== "visible")
+            return;
+        const now = performance.now();
+        if (now - lastActivity < 30000)
+            return;
+        lastActivity = now;
+        touch();
+    };
+    for (const type of ["keydown", "input", "pointerdown", "wheel"]) {
+        document.addEventListener(type, activity, { capture: true, passive: true });
     }
-    meta.setAttribute('content', token);
+}
+function invalidateSession(changed) {
+    if (expired)
+        return;
+    expired = true;
+    const protect = (event) => event.preventDefault();
+    window.addEventListener("beforeunload", protect);
+    const warn = () => {
+        if (document.visibilityState !== "visible")
+            return;
+        document.removeEventListener("visibilitychange", warn);
+        const reason = changed ? "Your session has changed." : "Your session has expired.";
+        if (window.confirm(reason + " Copy any unsaved changes before leaving. Go to login now?")) {
+            window.removeEventListener("beforeunload", protect);
+            window.location.assign(window.manager.baseUrl + "/login");
+        }
+    };
+    if (document.visibilityState === "visible")
+        warn();
+    else
+        document.addEventListener("visibilitychange", warn);
+}
+export function observeSessionChanges() {
+    if (!window.BroadcastChannel)
+        return () => { };
+    let channel;
+    try {
+        channel = new window.BroadcastChannel("cms-session:" + window.manager.baseUrl);
+    }
+    catch {
+        // Storage restrictions can disable messaging. HTTP checks still protect this tab.
+        return () => { };
+    }
+    channel.onmessage = event => {
+        if (event.data === "login" || event.data === "logout")
+            invalidateSession(true);
+    };
+    return () => channel.postMessage("logout");
+}
+export function checkResponse(response) {
+    checkSession(response.status, response.status === 403 && response.headers.get("X-CSRF-Invalid") === "true");
+}
+export function checkSession(status, invalidCsrf = false) {
+    if (status === 403 && !invalidCsrf) {
+        throw new Error("Manager request forbidden. Check permissions or reload the page.");
+    }
+    if (status !== 401 && status !== 403)
+        return;
+    invalidateSession(invalidCsrf);
+    throw new Error("Manager session unavailable");
 }
 export function uuid() {
     const cryptoApi = window.crypto;

@@ -67,6 +67,13 @@ public class HTTPUtil {
 		return url + fragment;
 	}
 
+	public static String previewCookieName(SiteProperties site) {
+		String path = site.contextPath();
+		if ("/".equals(path) || path.isEmpty()) return "cms-preview-token";
+		return "cms-preview-token-" + java.util.Base64.getUrlEncoder().withoutPadding()
+				.encodeToString(path.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+	}
+
 	/**
 	 * Adds the context according to the siteproperties and the preview to an
 	 * url

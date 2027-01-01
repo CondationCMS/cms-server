@@ -126,12 +126,10 @@
 	<script>
 
 		window.manager = {
-			previewToken: '{{ previewToken }}',
 			baseUrl: '{{ managerBaseURL }}',
 			contextPath: '{{ contextPath }}',
 			siteId: '{{ siteId }}',
 			previewUrl: "{{ links.createUrl('/?preview=manager') | raw }}",
-            refreshUrl: "{{ links.createUrl('/manager/refresh') | raw }}"
 		}
 	</script>
 	<link rel="stylesheet" href="{{ links.createUrl('/manager/css/manager.css') }}" />
@@ -305,12 +303,11 @@
                             </a>
                             <ul class="dropdown-menu dropdown-menu-lg-end">
                                 <li>
-                                    <a class="dropdown-item" id="cms-action-logout"
-                                       href="{{ links.createUrl('/manager/logout') }}"
+                                    <button type="button" class="dropdown-item" id="cms-action-logout"
                                        data-cms-i18n-key="menu.settings.logout">
                                         <i class="bi bi-box-arrow-right"></i>
                                         <span>Logout</span>
-                                    </a>
+                                    </button>
                                 </li>
                             </ul>
                         </div>

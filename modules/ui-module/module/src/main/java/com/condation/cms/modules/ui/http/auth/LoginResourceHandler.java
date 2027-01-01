@@ -27,9 +27,9 @@ import com.condation.cms.api.request.RequestContext;
 import com.condation.cms.content.template.functions.LinkFunction;
 import com.condation.cms.modules.ui.extensionpoints.UILifecycleExtension;
 import com.condation.cms.modules.ui.http.JettyHandler;
-import com.condation.cms.modules.ui.utils.TokenUtils;
+import com.condation.cms.modules.ui.auth.UISessionService;
+import com.condation.cms.modules.ui.utils.CookieUtil;
 import com.condation.cms.modules.ui.utils.UISettings;
-import java.time.Duration;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -58,11 +58,12 @@ public class LoginResourceHandler extends JettyHandler {
 
 		try {
 			var siteProperties = context.get(ConfigurationFeature.class).configuration().get(SiteConfiguration.class).siteProperties();
-			var secret = UISettings.secret(context);
-			var force2fa = UISettings.force2fa(siteProperties);
-			if (!renderLoginPage(response, callback, secret, force2fa)) {
-				return true;
-			}
+			var sessions = context.get(UISessionService.class);
+			String id = sessions.beginLogin(CookieUtil.read(request, CookieUtil.LOGIN));
+			CookieUtil.set(response, CookieUtil.LOGIN, id, requestContext);
+			response.getHeaders().put("Cache-Control", "no-store");
+			String content = renderLoginPage(sessions.loginCsrf(id).orElseThrow(), UISettings.force2fa(siteProperties));
+			Content.Sink.write(response, true, content, callback);
 		} catch (Exception e) {
 			log.error("", e);
 			callback.failed(e);
@@ -71,25 +72,9 @@ public class LoginResourceHandler extends JettyHandler {
 		return true;
 	}
 
-	private boolean renderLoginPage(Response response, Callback callback, String secret, boolean force2fa) throws Exception {
-		try {
-			String csrfToken = TokenUtils.createToken("csrf", secret, Duration.ofHours(1), Duration.ofHours(1));
-			String content = renderLoginPage(csrfToken, "", force2fa);
-			Content.Sink.write(response, true, content, callback);
-			return true;
-		} catch (IllegalArgumentException e) {
-			log.error("Could not create manager login page: {}", e.getMessage());
-			String content = renderLoginPage("", e.getMessage(), force2fa);
-			Content.Sink.write(response, true, content, callback);
-			return false;
-		}
-	}
-
-	private String renderLoginPage(String csrfToken, String errorMessage, boolean force2fa) throws Exception {
+	private String renderLoginPage(String csrfToken, boolean force2fa) throws Exception {
 		return UILifecycleExtension.getInstance(context).getTemplateEngine().render("login.html", Map.of(
 				"csrfToken", csrfToken,
-				"errorMessage", errorMessage,
-				"loginDisabled", !errorMessage.isBlank(),
 				"links", new LinkFunction(requestContext),
 				"managerBaseURL", managerBaseURL(requestContext),
 				"force2fa", force2fa

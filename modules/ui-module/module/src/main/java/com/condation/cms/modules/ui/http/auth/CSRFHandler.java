@@ -20,13 +20,8 @@ package com.condation.cms.modules.ui.http.auth;
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  * #L%
  */
-import com.condation.cms.api.module.SiteModuleContext;
 import com.condation.cms.modules.ui.http.JettyHandler;
-import com.condation.cms.modules.ui.utils.TokenUtils;
-import com.condation.cms.modules.ui.utils.UISettings;
-import java.util.Set;
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
+import com.condation.cms.modules.ui.utils.CookieUtil;
 import org.eclipse.jetty.server.Request;
 import org.eclipse.jetty.server.Response;
 import org.eclipse.jetty.util.Callback;
@@ -35,28 +30,14 @@ import org.eclipse.jetty.util.Callback;
  *
  * @author thorstenmarx
  */
-@RequiredArgsConstructor
-@Slf4j
 public class CSRFHandler extends JettyHandler {
-
-	private final SiteModuleContext moduleContext;
-
-	private static final Set<String> METHODS_TO_CHECK = Set.of("POST", "PUT", "DELETE", "PATCH");
 
 	@Override
 	public boolean handle(Request request, Response response, Callback callback) {
 
-		String method = request.getMethod();
-		if (!METHODS_TO_CHECK.contains(method)) {
-			return false;
-		}
-
-		var secret = UISettings.secret(moduleContext);
-
-		// ⛔️ CSRF-Token header
-		String csrfToken = request.getHeaders().get("X-CSRF-Token");
-		if (csrfToken == null || TokenUtils.getPayload(csrfToken, secret).isEmpty()) {
-			log.warn("Invalid or missing CSRF token from {} {}", request.getMethod(), request.getHttpURI().toString());
+		if ("GET".equals(request.getMethod()) || "HEAD".equals(request.getMethod())) return false;
+		if (!access(request).csrf().equals(CookieUtil.csrf(request))) {
+			response.getHeaders().put("X-CSRF-Invalid", "true");
 			response.setStatus(403);
 			callback.succeeded();
 			return true;

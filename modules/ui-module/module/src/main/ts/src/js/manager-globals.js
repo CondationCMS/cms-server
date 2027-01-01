@@ -18,7 +18,7 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  * #L%
  */
-import { getCSRFToken } from "./modules/utils";
+import { getCSRFToken, checkResponse } from "./modules/utils.js";
 export async function executeScriptAction (action)  {
   if (action.module && action.function === "runAction") {
 	var modulePath = patchManagerPath(action.module, window.manager.baseUrl);
@@ -31,12 +31,7 @@ export async function executeScriptAction (action)  {
         }
       })
       .catch(err => {
-        if (err && (err.status === 403 || (err.message && err.message.includes("403")))) {
-          alert(i18n.t("ui.redirect.login", "You where logged out due to inactivity. Please log in again."));
-          window.location.href = window.manager.baseUrl + "/login";
-        } else {
-          console.error("Error loading module:", action.module, err);
-        }
+        console.error("Error loading module:", action.module, err);
       });
   }
 }
@@ -56,6 +51,7 @@ export async function executeHookAction (action) {
 		method: "POST",
 		body: JSON.stringify(data)
 	});
+	checkResponse(response);
 }
 
 /**

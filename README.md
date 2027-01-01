@@ -32,25 +32,9 @@ CondationCMS combines a powerful template system, a modular Java architecture, J
 
 Getting CondationCMS running locally only requires a few steps.
 
-### 1. Configure the Manager
+The Manager uses local server-side sessions. No signing secret or external service is required. Use HTTPS in production. Local HTTP requires explicit development mode. After an upgrade, restart or UI module reload, sign in again. Route the Manager and preview to the same site on the same instance.
 
-Create an `.env` file in the root directory of the server installation.
-
-Add a strong, randomly generated secret:
-
-```env
-CMS_UI_SECRET=<your-random-secret>
-```
-
-For example:
-
-```env
-CMS_UI_SECRET=xnK82mcK7I9s_K3j-L8vK9L2m_N3o_P4q_R5s_T6u_V7w_X8y_Z9a_B0c_D1e
-```
-
-The secret is used to secure the Manager application and should be unique for every installation.
-
-### 2. Create a Manager user
+### 1. Create a Manager user
 
 Create a user with access to the Manager application:
 
@@ -65,7 +49,7 @@ Create a user with access to the Manager application:
 
 Replace `<username>`, `<password>`, and `<email>` with the account details you want to use.
 
-### 3. Install the modules
+### 2. Install the modules
 
 The demo setup depends on additional modules. Install all available modules with:
 
@@ -75,7 +59,7 @@ The demo setup depends on additional modules. Install all available modules with
 
 You can skip this step when using a custom setup that does not require the demo modules.
 
-### 4. Start the server
+### 3. Start the server
 
 Start CondationCMS:
 

@@ -20,12 +20,10 @@ package com.condation.cms.modules.ui.http.auth;
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  * #L%
  */
-import com.condation.cms.api.module.SiteModuleContext;
 import com.condation.cms.api.request.RequestContext;
 import com.condation.cms.modules.ui.http.JettyHandler;
-import com.condation.cms.modules.ui.utils.AuthUtil;
+import com.condation.cms.modules.ui.utils.CookieUtil;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.eclipse.jetty.server.Request;
 import org.eclipse.jetty.server.Response;
 import org.eclipse.jetty.util.Callback;
@@ -35,19 +33,22 @@ import org.eclipse.jetty.util.Callback;
  * @author thorstenmarx
  */
 @RequiredArgsConstructor
-@Slf4j
 public class LogoutHandler extends JettyHandler {
 
-	private final SiteModuleContext context;
 	private final RequestContext requestContext;
 
 	@Override
 	public boolean handle(Request request, Response response, Callback callback) throws Exception {
 
-		AuthUtil.logout(request, response, requestContext, context);
-
-		response.setStatus(302);
-		response.getHeaders().add("Location", managerURL("/manager/login", requestContext));
+		if (!"POST".equals(request.getMethod())) {
+			response.setStatus(405);
+		} else {
+			access(request).logout(CookieUtil.read(request, CookieUtil.LOGIN));
+			CookieUtil.clearLogin(response, requestContext);
+			CookieUtil.set(response, CookieUtil.MANAGER, null, requestContext);
+			CookieUtil.set(response, CookieUtil.PREVIEW, null, requestContext);
+			response.setStatus(204);
+		}
 		callback.succeeded();
 
 		return true;

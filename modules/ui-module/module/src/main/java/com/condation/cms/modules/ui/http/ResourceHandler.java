@@ -28,13 +28,11 @@ import com.condation.cms.api.module.SiteModuleContext;
 import com.condation.cms.api.request.RequestContext;
 import com.condation.cms.modules.ui.extensionpoints.UILifecycleExtension;
 import com.condation.cms.modules.ui.utils.ActionFactory;
-import com.condation.cms.modules.ui.utils.TokenUtils;
+import com.condation.cms.modules.ui.utils.CookieUtil;
 import com.condation.cms.modules.ui.utils.template.UILinkFunction;
-import com.condation.cms.modules.ui.utils.UISettings;
 import java.nio.ByteBuffer;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.time.Duration;
 import java.util.Locale;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
@@ -63,7 +61,7 @@ public class ResourceHandler extends JettyHandler {
 		var hookSystem = requestContext.get(HookSystemFeature.class).hookSystem();
 		var moduleManager = context.get(ModuleManagerFeature.class).moduleManager();
        	var siteProperties = context.get(ConfigurationFeature.class).configuration().get(SiteConfiguration.class).siteProperties();
-		var actionFactory = new ActionFactory(context, siteProperties, hookSystem, moduleManager, getUser(request, context, requestContext).get());
+		var actionFactory = new ActionFactory(context, siteProperties, hookSystem, moduleManager, access(request).user());
 
 		var resource = request.getHttpURI().getPath().replaceFirst(
 				managerURL("/manager/", requestContext), "");
@@ -74,14 +72,18 @@ public class ResourceHandler extends JettyHandler {
 
 		if (resource.endsWith(".html")) {
 			try {
-				var secret = UISettings.secret(context);
+				var access = access(request);
+				response.getHeaders().put("Referrer-Policy", "no-referrer");
+				if ("index.html".equals(resource)) {
+					access.replacementPreview(CookieUtil.readPreview(request, requestContext))
+							.ifPresent(token -> CookieUtil.set(response, CookieUtil.PREVIEW, token, requestContext));
+				}
 				String content = UILifecycleExtension.getInstance(context).getTemplateEngine().render(resource,
 						Map.of(
 								"actionFactory", actionFactory,
-								"csrfToken", TokenUtils.createToken("csrf", secret, Duration.ofHours(1), Duration.ofHours(1)),
+								"csrfToken", access.csrf(),
 								"links", new UILinkFunction(requestContext),
 								"managerBaseURL", managerBaseURL(requestContext),
-								"previewToken", TokenUtils.createToken(getUsername(request, context, requestContext), secret, Duration.ofHours(1), Duration.ofDays(7)),
 								"contextPath", siteProperties.contextPath(),
 								"siteId", siteProperties.id(),
 								"multisite", siteProperties.multisite()
@@ -92,24 +94,23 @@ public class ResourceHandler extends JettyHandler {
 				callback.failed(e);
 			}
 		} else {
-			if (resource.startsWith("/")) {
-				resource = resource.substring(1);
-			}
-
-			var path = resourceRoot.resolve(resource);
-			if (Files.exists(path)) {
-				writeResource(path, response, callback);
-			} else {
-				path = resourceRoot.resolve(resource + ".js");
-				if (Files.exists(path)) {
-					writeResource(path, response, callback);
-				} else {
-					callback.succeeded();
-				}
-			}
+			serveStaticResource(resource, response, callback);
 		}
 
 		return true;
+	}
+
+	private void serveStaticResource(String resource, Response response, Callback callback) throws Exception {
+		String name = resource.startsWith("/") ? resource.substring(1) : resource;
+		var path = resourceRoot.resolve(name);
+		if (!Files.exists(path)) {
+			path = resourceRoot.resolve(name + ".js");
+		}
+		if (Files.exists(path)) {
+			writeResource(path, response, callback);
+		} else {
+			callback.succeeded();
+		}
 	}
 
 	private void writeResource(Path path, Response response, Callback callback) throws Exception {

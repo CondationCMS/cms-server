@@ -24,7 +24,4 @@ export namespace UIStateManager {
     function setLocale(locale: any): void;
     function getLocale(): any;
     function removeTabState(key: any): void;
-    function setAuthToken(token: any): void;
-    function getAuthToken(): string | null;
-    function clearAuthToken(): void;
 }

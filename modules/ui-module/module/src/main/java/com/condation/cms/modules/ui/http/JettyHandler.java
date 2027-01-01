@@ -23,18 +23,15 @@ package com.condation.cms.modules.ui.http;
 import com.condation.cms.api.extensions.HttpHandler;
 import com.condation.cms.api.feature.FeatureContainer;
 import com.condation.cms.api.feature.features.AuthFeature;
-import com.condation.cms.api.feature.features.InjectorFeature;
 import com.condation.cms.api.feature.features.SitePropertiesFeature;
-import com.condation.cms.api.module.SiteModuleContext;
 import com.condation.cms.api.request.RequestContext;
 import com.condation.cms.api.utils.HTTPUtil;
-import com.condation.cms.auth.services.Realm;
-import com.condation.cms.auth.services.User;
-import com.condation.cms.auth.services.UserService;
+import com.condation.cms.modules.ui.auth.UISessionService.Access;
 import java.nio.charset.StandardCharsets;
-import java.util.Optional;
 import lombok.extern.slf4j.Slf4j;
 import org.eclipse.jetty.server.Request;
+import org.eclipse.jetty.server.Response;
+import org.eclipse.jetty.util.Callback;
 
 /**
  *
@@ -53,32 +50,20 @@ public abstract class JettyHandler implements HttpHandler {
 		return "";
 	}
 
-	public void setAuthFeature (String username, RequestContext requestContext) {
-		if (requestContext.has(AuthFeature.class)) {
-			return;
-		}
-		requestContext.add(AuthFeature.class, new AuthFeature(username));
+	// Use the checked manager account for this request, even if a preview set AuthFeature first.
+	protected void authenticate(Request request, RequestContext context, Access access) {
+		context.add(AuthFeature.class, new AuthFeature(access.user().username()));
+		request.setAttribute(Access.class.getName(), access);
 	}
-	
-	public Optional<User> getUser(Request request, SiteModuleContext moduleContext, RequestContext requestContext) {
 
-		try {
-			
-			var username = requestContext.get(AuthFeature.class).username();
-
-			return moduleContext.get(InjectorFeature.class).injector().getInstance(UserService.class).byUsername(Realm.of("manager-users"), username);
-		} catch (Exception e) {
-			log.error("error getting user", e);
-		}
-		return Optional.empty();
+	public static Access access(Request request) {
+		return (Access) request.getAttribute(Access.class.getName());
 	}
-	
-	protected String getUsername (Request request, SiteModuleContext moduleContext, RequestContext requestContext) {
-		var user = getUser(request, moduleContext, requestContext);
-		if (user.isPresent()) {
-			return user.get().username();
-		}
-		return "";
+
+	protected static boolean unauthorized(Response response, Callback callback) {
+		response.setStatus(401);
+		callback.succeeded();
+		return true;
 	}
 
 	protected String managerBaseURL(FeatureContainer featureContainer) {

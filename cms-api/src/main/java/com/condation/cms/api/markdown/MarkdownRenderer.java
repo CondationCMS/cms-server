@@ -27,7 +27,7 @@ import com.condation.cms.api.content.ContentFormatRenderer;
 /**
  * @deprecated Use {@link ContentFormatRenderer} for new providers.
  */
-@Deprecated(since = "9.0.1")
+@Deprecated(since = "9.1.0")
 public interface MarkdownRenderer extends ContentFormatRenderer {
 
 	String excerpt(final String markdown, final int length);

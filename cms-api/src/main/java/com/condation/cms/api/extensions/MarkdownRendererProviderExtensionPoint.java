@@ -29,7 +29,7 @@ import com.condation.cms.api.markdown.MarkdownRenderer;
  * @deprecated Register a {@link ContentFormatRendererProviderExtensionPoint} for format markdown.
  */
 @SuppressWarnings("java:S1133") // Existing module service descriptors reference this exact class during migration.
-@Deprecated(since = "9.0.1", forRemoval = false)
+@Deprecated(since = "9.1.0", forRemoval = false)
 public abstract class MarkdownRendererProviderExtensionPoint extends AbstractExtensionPoint {
 
 	public abstract  String getName ();

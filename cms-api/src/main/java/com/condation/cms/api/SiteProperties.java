@@ -22,11 +22,6 @@ package com.condation.cms.api;
  */
 
 
-import static com.condation.cms.api.content.ContentPipelineSteps.CONTENT;
-import static com.condation.cms.api.content.ContentPipelineSteps.SHORTCODES;
-import static com.condation.cms.api.content.ContentPipelineSteps.TEMPLATE;
-
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -39,12 +34,12 @@ public interface SiteProperties {
 	
 	public List<String> hostnames ();
 	
-	public String markdownEngine ();
+	/** Explicit provider selections by body format. */
+	Map<String, String> contentRenderers();
 
-	/** Explicit provider selections by body format, with legacy Markdown fallback handled by the site. */
-	default Map<String, String> contentRenderers() {
-		return Map.of();
-	}
+	boolean contentTemplateEnabled();
+
+	boolean contentShortcodesEnabled();
 	
 	public String contextPath ();
 	
@@ -66,56 +61,6 @@ public interface SiteProperties {
 	public String language();
 	
 	public String defaultContentType ();
-	
-	/** Effective body processing steps, including any legacy ordering during migration. */
-	default List<String> contentPipeline() {
-		var legacy = legacyContentPipeline();
-		if (!legacy.isEmpty()) {
-			return legacy;
-		}
-		if (contentTemplateEnabled()) {
-			return contentShortcodesEnabled() ? List.of(CONTENT, TEMPLATE, SHORTCODES) : List.of(CONTENT, TEMPLATE);
-		}
-		return contentShortcodesEnabled() ? Constants.DEFAULT_CONTENT_PIPELINE : List.of(CONTENT);
-	}
-
-	default boolean contentTemplateEnabled() {
-		return contentFlag("content.template", false);
-	}
-
-	default boolean contentShortcodesEnabled() {
-		return contentFlag("content.shortcodes", true);
-	}
-
-	private boolean contentFlag(String key, boolean fallback) {
-		var value = get(key);
-		if (value == null) {
-			return fallback;
-		}
-		if (value instanceof Boolean enabled) {
-			return enabled;
-		}
-		throw new IllegalArgumentException("Expected a boolean for " + key + " on site " + id());
-	}
-
-	/** Empty for fixed processing. Explicit switches take precedence over a legacy list. */
-	default List<String> legacyContentPipeline() {
-		if (get("content.template") != null || get("content.shortcodes") != null) {
-			return List.of();
-		}
-		return normalizeLegacyPipeline(getOrDefault("content.pipeline", List.of()));
-	}
-
-	/** Shortcode results are final HTML, even for sites using the deprecated pipeline list. */
-	static List<String> normalizeLegacyPipeline(List<String> steps) {
-		if (!steps.contains(SHORTCODES)) {
-			return steps;
-		}
-		var ordered = new ArrayList<>(steps);
-		ordered.removeIf(SHORTCODES::equals);
-		ordered.add(SHORTCODES);
-		return List.copyOf(ordered);
-	}
 	
 	public String cacheEngine();
 	

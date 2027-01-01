@@ -49,7 +49,7 @@ content:
     html: plain
 ```
 
-* Markdown selection uses `content.renderers.markdown`, then the legacy `markdown.engine`, then `system`.
+* `content.renderers.markdown` selects the Markdown provider and defaults to `system`.
 * Other formats with exactly one provider are selected automatically. Choose a provider explicitly
   when several implementations support the same format.
 * Format and provider names are case-sensitive. Duplicate pairs, missing configured providers
@@ -73,29 +73,6 @@ template evaluation or shortcode expansion. A body template can generate shortco
 Shortcode handlers always return finished HTML fragments. The CMS inserts them verbatim,
 without running the body renderer, body template or shortcode parser over them again.
 The outer page template and the final HTML hooks run independently of both switches.
-
-### Migrate from `content.pipeline`
-
-Sites with an existing non-empty list receive a deprecation warning. If the list includes
-`shortCodes`, the CMS moves that step to the end and runs it once. For example,
-`["shortCodes", "markdown", "template"]` now runs as `["markdown", "template", "shortCodes"]`.
-The other steps retain their relative order. Priorities follow the resulting list in increments
-of 10. The legacy name `markdown` still aliases `content`. Only the first renderer step runs.
-
-Remove the list to use the defaults, or set one or both switches. **Either switch overrides
-the entire legacy list**, including a list inherited from a base configuration.
-The other switch uses its default unless set elsewhere in the site configuration.
-
-| Previous list | Migration |
-|---|---|
-| `["markdown", "shortCodes"]` | Remove the list. |
-| `["content"]` | Set `content.shortcodes = false`. |
-| `["content", "template", "shortCodes"]` | Set `content.template = true`. Check custom filter priorities. |
-| `["content", "template"]` | Set `content.template = true` and `content.shortcodes = false`. |
-
-For other orders, review any dependence on a renderer receiving expanded shortcodes
-or a template evaluating handler output. Sites that omitted rendering need a suitable
-pass-through provider to keep raw bodies unchanged after migration.
 
 ## Explicit Markdown
 

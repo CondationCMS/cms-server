@@ -36,10 +36,10 @@ import static org.mockito.Mockito.*;
 class SiteContentFormatRenderersTest {
 
 	private final ModuleManager modules = mock(ModuleManager.class);
-	private final ContentFormatRenderer fallback = mock(ContentFormatRenderer.class);
+	private final ContentFormatRenderer system = mock(ContentFormatRenderer.class);
 	private final ContentFormatRenderer custom = mock(ContentFormatRenderer.class);
 
-	private final ContentFormatRendererProviderExtensionPoint defaultProvider = provider("markdown", "fallback", fallback);
+	private final ContentFormatRendererProviderExtensionPoint defaultProvider = provider("markdown", "system", system);
 
 	private ContentFormatRendererProviderExtensionPoint provider(String format, String name) {
 		return provider(format, name, custom);
@@ -55,37 +55,37 @@ class SiteContentFormatRenderersTest {
 
 	private SiteContentFormatRenderers site(Map<String, String> selections) {
 		var registry = new SiteContentFormatRenderers();
-		registry.initialize(new TestSiteProperties(Map.of("markdown.engine", "fallback", "content.renderers", selections)), modules);
+		registry.initialize(new TestSiteProperties(Map.of("content.renderers", selections)), modules);
 		return registry;
 	}
 
 	@Test
-	void siteSelectionOverridesMarkdownEngineWithoutAffectingOtherSites() {
+	void siteSelectionOverridesSystemMarkdownWithoutAffectingOtherSites() {
 		var replacement = provider("markdown", "custom");
 		when(modules.extensions(ContentFormatRendererProviderExtensionPoint.class))
 				.thenReturn(List.of(defaultProvider, replacement, new HtmlTestProvider()));
 		when(custom.render("input")).thenReturn("custom output");
 		try (var first = site(Map.of()); var second = site(Map.of("markdown", "custom"))) {
-			assertThat(first.getRenderer("markdown")).isSameAs(fallback);
+			assertThat(first.getRenderer("markdown")).isSameAs(system);
 			assertThat(second.getRenderer("markdown")).isSameAs(custom);
 			assertThat(second.getRenderer("markdown").render("input")).isEqualTo("custom output");
 			assertThat(first.getRenderer("html").excerpt("<b>Text</b>", 3)).isEqualTo("Tex");
 			verify(replacement).getRenderer();
 		}
-		verify(fallback).close();
+		verify(system).close();
 		verify(custom).close();
 	}
 
 	@Test
 	void duplicateMissingOrAmbiguousProvidersFailBeforeConstruction() {
-		var duplicate = provider("markdown", "fallback");
+		var duplicate = provider("markdown", "system");
 		var plain = provider("html", "plain");
 		var alternate = provider("html", "other");
 		when(modules.extensions(ContentFormatRendererProviderExtensionPoint.class))
 				.thenReturn(List.of(defaultProvider, duplicate))
 				.thenReturn(List.of(defaultProvider, plain))
 				.thenReturn(List.of(defaultProvider, plain, alternate));
-		assertThatThrownBy(() -> site(Map.of())).hasMessageContaining("Duplicate").hasMessageContaining("markdown/fallback");
+		assertThatThrownBy(() -> site(Map.of())).hasMessageContaining("Duplicate").hasMessageContaining("markdown/system");
 		assertThatThrownBy(() -> site(Map.of("html", "missing"))).hasMessageContaining("html").hasMessageContaining("missing");
 		assertThatThrownBy(() -> site(Map.of())).hasMessageContaining("plain").hasMessageContaining("other");
 		verify(plain, never()).getRenderer();

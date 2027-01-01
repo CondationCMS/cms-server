@@ -71,10 +71,6 @@ class ContentFormatRenderingTest {
 	private final ContentFormatRendererRegistry registry = mock(ContentFormatRendererRegistry.class);
 	private final CMSHookSystem hooks = new CMSHookSystem();
 
-	private RequestContext legacyRequest(String... steps) {
-		return request(Map.of("content.pipeline", List.of(steps)));
-	}
-
 	private RequestContext request(Map<String, Object> settings) {
 		when(registry.getRenderer("markdown")).thenReturn(markdown);
 		when(registry.getRenderer("html")).thenReturn(html);
@@ -166,8 +162,7 @@ class ContentFormatRenderingTest {
 	@Test
 	void switchesAreIndependentAndRendererIsMandatory() throws Exception {
 		var templates = mock(TemplateEngine.class);
-		var context = request(Map.of("content.shortcodes", false, "content.template", false,
-				"content.pipeline", List.of("shortCodes")));
+		var context = request(Map.of("content.shortcodes", false, "content.template", false));
 		context.add(TemplateEngineFeature.class, new TemplateEngineFeature(templates));
 		assertThat(render(context, "markdown", "**text**")).isEqualTo("<p><strong>text</strong></p>");
 		assertThat(render(context, "html", "[[box]]text[[/box]]")).isEqualTo("[[box]]text[[/box]]");
@@ -188,25 +183,8 @@ class ContentFormatRenderingTest {
 	}
 
 	@Test
-	void aliasesRespectTemplateShortcodeAndCustomHookOrder() throws Exception {
-		var context = legacyRequest("template", "unknown", "markdown", "content", "shortCodes");
-		var templates = mock(TemplateEngine.class);
-		when(templates.renderFromString(anyString(), any())).thenReturn("[[box]]start[[/box]]");
-		context.add(TemplateEngineFeature.class, new TemplateEngineFeature(templates));
-		hooks.<String>registerFilter(Hooks.CONTENT_FILTER.hook(), ctx -> ctx.value().replace("start", "middle"), 15);
-		hooks.<String>registerFilter(Hooks.CONTENT_FILTER.hook(), ctx -> ctx.value().replace("middle", "after"), 25);
-		var counting = spy(html);
-		when(registry.getRenderer("html")).thenReturn(counting);
-		assertThat(render(context, "html", "input")).isEqualTo("<div>after</div>");
-		verify(counting).render("[[box]]middle[[/box]]");
-		verifyNoMoreInteractions(counting);
-		assertThat(render(legacyRequest("markdown"), "html", "a")).isEqualTo("a");
-		assertThat(render(legacyRequest("shortCodes"), "markdown", "**raw**")).isEqualTo("**raw**");
-	}
-
-	@Test
-	void legacyShortcodesRunOnceAfterTheRendererAndTemplate() throws Exception {
-		var context = legacyRequest("shortCodes", "markdown", "shortCodes", "template");
+	void shortcodesRunOnceAfterTheRendererAndTemplate() throws Exception {
+		var context = request(Map.of("content.template", true));
 		var renderer = mock(ContentFormatRenderer.class);
 		when(registry.getRenderer("html")).thenReturn(renderer);
 		when(renderer.render("[[literal /]]")).thenReturn("rendered [[literal /]]");

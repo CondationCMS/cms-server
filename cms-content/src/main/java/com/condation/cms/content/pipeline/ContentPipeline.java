@@ -22,7 +22,6 @@ package com.condation.cms.content.pipeline;
  */
 import com.condation.cms.api.configuration.configs.SiteConfiguration;
 import com.condation.cms.api.content.ContentFormatException;
-import com.condation.cms.api.content.ContentPipelineSteps;
 import com.condation.cms.api.feature.features.ConfigurationFeature;
 import com.condation.cms.api.feature.features.ContentFormatRendererRegistryFeature;
 import com.condation.cms.api.feature.features.TemplateEngineFeature;
@@ -32,7 +31,6 @@ import com.condation.cms.api.request.RequestContext;
 import com.condation.cms.api.template.TemplateEngine;
 import com.condation.cms.content.RenderContext;
 import java.io.IOException;
-import java.util.List;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -52,11 +50,6 @@ public class ContentPipeline {
 	protected void init(String path, Map<String, Object> meta) {
 		var site = requestContext.get(ConfigurationFeature.class)
 				.configuration().get(SiteConfiguration.class).siteProperties();
-		var legacy = site.legacyContentPipeline();
-		if (!legacy.isEmpty()) {
-			registerLegacySteps(legacy, path, meta);
-			return;
-		}
 
 		// Preserve the default hook slots when optional processing is toggled.
 		registerRenderer(path, meta, 10);
@@ -65,32 +58,6 @@ public class ContentPipeline {
 		}
 		if (site.contentShortcodesEnabled()) {
 			registerShortcodes(20);
-		}
-	}
-
-	private void registerLegacySteps(List<String> steps, String path, Map<String, Object> meta) {
-		int priority = 10;
-		boolean rendererRegistered = false;
-		for (String processor : steps) {
-			switch (processor) {
-				case "markdown", ContentPipelineSteps.CONTENT -> {
-					if (rendererRegistered) {
-						continue;
-					}
-					registerRenderer(path, meta, priority);
-					rendererRegistered = true;
-					priority += 10;
-				}
-				case ContentPipelineSteps.SHORTCODES -> {
-					registerShortcodes(priority);
-					priority += 10;
-				}
-				case ContentPipelineSteps.TEMPLATE -> {
-					registerTemplate(priority);
-					priority += 10;
-				}
-				default -> log.debug("Ignoring unknown legacy pipeline step '{}'", processor);
-			}
 		}
 	}
 

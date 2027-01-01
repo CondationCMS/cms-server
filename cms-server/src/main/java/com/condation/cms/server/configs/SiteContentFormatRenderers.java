@@ -51,7 +51,7 @@ public final class SiteContentFormatRenderers implements ContentFormatRendererRe
         }
 
         var names = new TreeMap<>(site.contentRenderers());
-        names.computeIfAbsent(MARKDOWN, _ -> Objects.requireNonNullElse(site.markdownEngine(), "system"));
+        names.putIfAbsent(MARKDOWN, "system");
         providers.forEach((format, choices) -> {
             if (!names.containsKey(format)) {
                 if (choices.size() != 1) {

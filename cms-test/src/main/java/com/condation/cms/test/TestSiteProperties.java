@@ -50,8 +50,13 @@ public class TestSiteProperties implements SiteProperties {
 	}
 
 	@Override
-	public String markdownEngine() {
-		return (String) values.getOrDefault("markdown.engine", "system");
+	public boolean contentTemplateEnabled() {
+		return (boolean) values.getOrDefault("content.template", false);
+	}
+
+	@Override
+	public boolean contentShortcodesEnabled() {
+		return (boolean) values.getOrDefault("content.shortcodes", true);
 	}
 
 	@Override

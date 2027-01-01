@@ -4,8 +4,9 @@ hostname:
 baseurl: "http://localhost:1010"
 language: en
 test: HAllo
-markdown:
-  engine: markedjs
+content:
+  renderers:
+    markdown: markedjs
 theme: default
 modules:
   active:

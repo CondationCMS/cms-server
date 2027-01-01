@@ -36,10 +36,6 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 public final class ContentPipelineFactory {
 	
-	public static ContentPipeline create(RequestContext requestContext, TemplateEngine.Model model) {
-		return create(requestContext, model, "<content>", Map.of());
-	}
-
 	public static ContentPipeline create(RequestContext requestContext, TemplateEngine.Model model,
 			String path, Map<String, Object> meta) {
 		var hookSystem = (CMSHookSystem)requestContext.get(HookSystemFeature.class).hookSystem();

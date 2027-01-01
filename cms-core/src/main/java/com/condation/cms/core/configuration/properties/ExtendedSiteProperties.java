@@ -28,19 +28,15 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.concurrent.atomic.AtomicBoolean;
-import lombok.extern.slf4j.Slf4j;
 
 /**
  *
  * @author t.marx
  */
-@Slf4j
 public class ExtendedSiteProperties implements SiteProperties {
 
 	private final SimpleConfiguration configuration;
 	private final String siteId;
-	private final AtomicBoolean pipelineWarningLogged = new AtomicBoolean();
 
 	public ExtendedSiteProperties(SimpleConfiguration configuration) {
 		this(configuration, null);
@@ -81,8 +77,21 @@ public class ExtendedSiteProperties implements SiteProperties {
 	}
 
 	@Override
-	public String markdownEngine() {
-		return configuration.getString("markdown.engine", "system");
+	public boolean contentTemplateEnabled() {
+		return contentFlag("content.template", false);
+	}
+
+	@Override
+	public boolean contentShortcodesEnabled() {
+		return contentFlag("content.shortcodes", true);
+	}
+
+	private boolean contentFlag(String key, boolean defaultValue) {
+		var value = configuration.getOrDefault(key, defaultValue);
+		if (value instanceof Boolean enabled) {
+			return enabled;
+		}
+		throw new IllegalArgumentException("Expected a boolean for " + key + " on site " + id());
 	}
 
 	@Override
@@ -137,21 +146,6 @@ public class ExtendedSiteProperties implements SiteProperties {
 	@Override
 	public String defaultContentType() {
 		return configuration.getString("content.type", Constants.DEFAULT_CONTENT_TYPE);
-	}
-
-	@Override
-	public List<String> legacyContentPipeline() {
-		var pipeline = configuration.getList("content.pipeline", String.class);
-		if (pipeline.isEmpty()) {
-			return List.of();
-		}
-		boolean overridden = get("content.template") != null || get("content.shortcodes") != null;
-		if (pipelineWarningLogged.compareAndSet(false, true)) {
-			log.warn("Site '{}' uses deprecated content.pipeline ({}). Remove the list and configure "
-					+ "content.template and content.shortcodes. The fixed order is content, template, shortCodes.",
-					id(), overridden ? "ignored because switches are set" : "shortCodes runs once at the end when present");
-		}
-		return overridden ? List.of() : SiteProperties.normalizeLegacyPipeline(pipeline);
 	}
 
 	@Override

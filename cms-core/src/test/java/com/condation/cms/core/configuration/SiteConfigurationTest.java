@@ -81,6 +81,37 @@ public class SiteConfigurationTest {
 	}
 
 	@Test
+	void fixedContentProcessingDefaultsAndProfileSwitches(@TempDir Path site) throws IOException {
+		Files.writeString(site.resolve("site.toml"), "id = 'example'\n");
+		var properties = new ExtendedSiteProperties(ConfigurationFactory.siteConfiguration("prod", site));
+		Assertions.assertThat(properties.contentPipeline()).containsExactly("content", "shortCodes");
+
+		Files.writeString(site.resolve("site.toml"), "[content]\nshortcodes = false\n");
+		Files.writeString(site.resolve("site-prod.yaml"), "content:\n  template: true\n");
+		properties = new ExtendedSiteProperties(ConfigurationFactory.siteConfiguration("prod", site));
+		Assertions.assertThat(properties.contentPipeline()).containsExactly("content", "template");
+	}
+
+	@Test
+	void explicitSwitchOverridesLegacyListOnReload(@TempDir Path site) throws IOException {
+		Files.writeString(site.resolve("site.toml"), "[content]\npipeline = ['shortCodes', 'markdown']\n");
+		var config = ConfigurationFactory.siteConfiguration("prod", site);
+		var properties = new ExtendedSiteProperties(config);
+		Assertions.assertThat(properties.contentPipeline()).containsExactly("shortCodes", "markdown");
+		Files.writeString(site.resolve("site-prod.yaml"), "content:\n  template: true\n");
+		config.reload();
+		Assertions.assertThat(properties.contentPipeline()).containsExactly("content", "template", "shortCodes");
+	}
+
+	@Test
+	void invalidContentSwitchIdentifiesTheKeyAndSite(@TempDir Path site) throws IOException {
+		Files.writeString(site.resolve("site.toml"), "id = 'sample'\n[content]\ntemplate = 'false'\n");
+		var properties = new ExtendedSiteProperties(ConfigurationFactory.siteConfiguration("prod", site));
+		Assertions.assertThatThrownBy(properties::contentPipeline).isInstanceOf(IllegalArgumentException.class)
+				.hasMessageContaining("content.template").hasMessageContaining("sample");
+	}
+
+	@Test
 	public void test_hostname() {
 		var hostnames = siteProperties.hostnames();
 		

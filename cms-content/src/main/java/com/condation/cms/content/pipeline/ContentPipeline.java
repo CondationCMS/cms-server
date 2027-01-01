@@ -49,37 +49,62 @@ public class ContentPipeline {
 	private final TemplateEngine.Model model;
 	
 	protected void init(String path, Map<String, Object> meta) {
+		var site = requestContext.get(ConfigurationFeature.class)
+				.configuration().get(SiteConfiguration.class).siteProperties();
+		var legacy = site.legacyContentPipeline();
+		if (!legacy.isEmpty()) {
+			registerLegacySteps(legacy, path, meta);
+			return;
+		}
 
-		List<String> pipeline = requestContext.get(ConfigurationFeature.class)
-				.configuration().get(SiteConfiguration.class)
-				.siteProperties().contentPipeline();
+		// Preserve the default hook slots when optional processing is toggled.
+		registerRenderer(path, meta, 10);
+		if (site.contentTemplateEnabled()) {
+			registerTemplate(15);
+		}
+		if (site.contentShortcodesEnabled()) {
+			registerShortcodes(20);
+		}
+	}
 
+	private void registerLegacySteps(List<String> steps, String path, Map<String, Object> meta) {
 		int priority = 10;
 		boolean registered = false;
-		for (String processor : pipeline) {
+		for (String processor : steps) {
 			switch (processor) {
 				case "markdown", "content" -> {
 					if (registered) {
-						log.warn("Ignoring duplicate content renderer step '{}'", processor);
 						continue;
 					}
 					registered = true;
-					String format = ContentFormatRendererRegistryFeature.formatOf(meta, path);
-					var renderer = ContentFormatRendererRegistryFeature.resolve(requestContext, format, path);
-					hookSystem.<String>registerFilter(Hooks.CONTENT_FILTER.hook(), ctx -> {
-						try {
-							return renderer.render(ctx.value());
-						} catch (RuntimeException ex) {
-							throw new ContentFormatException(path, format, ex);
-						}
-					}, priority);
+					registerRenderer(path, meta, priority);
 				}
-				case "shortCodes" -> hookSystem.<String>registerFilter(Hooks.CONTENT_FILTER.hook(), ctx -> processShortCodes(ctx.value()), priority);
-				case "template" -> hookSystem.<String>registerFilter(Hooks.CONTENT_FILTER.hook(), ctx -> processTemplate(ctx.value()), priority);
+				case "shortCodes" -> registerShortcodes(priority);
+				case "template" -> registerTemplate(priority);
 				default -> { continue; }
 			}
 			priority += 10;
 		}
+	}
+
+	private void registerRenderer(String path, Map<String, Object> meta, int priority) {
+		String format = ContentFormatRendererRegistryFeature.formatOf(meta, path);
+		var renderer = ContentFormatRendererRegistryFeature.resolve(requestContext, format, path);
+		hookSystem.<String>registerFilter(Hooks.CONTENT_FILTER.hook(), ctx -> {
+			try {
+				return renderer.render(ctx.value());
+			} catch (RuntimeException ex) {
+				throw new ContentFormatException(path, format, ex);
+			}
+		}, priority);
+	}
+
+	private void registerTemplate(int priority) {
+		hookSystem.<String>registerFilter(Hooks.CONTENT_FILTER.hook(), ctx -> processTemplate(ctx.value()), priority);
+	}
+
+	private void registerShortcodes(int priority) {
+		hookSystem.<String>registerFilter(Hooks.CONTENT_FILTER.hook(), ctx -> processShortCodes(ctx.value()), priority);
 	}
 
 	public String process(String rawContent) {

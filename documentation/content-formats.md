@@ -30,7 +30,8 @@ The following `site.toml` assumes an installed HTML provider named `plain`.
 
 ```toml
 [content]
-pipeline = ["content", "shortCodes"]
+template = false
+shortcodes = true
 
 [content.renderers]
 markdown = "system"
@@ -41,7 +42,8 @@ The equivalent `site.yaml` is
 
 ```yaml
 content:
-  pipeline: [content, shortCodes]
+  template: false
+  shortcodes: true
   renderers:
     markdown: system
     html: plain
@@ -55,13 +57,44 @@ content:
 * An unsupported body format produces a rendering error identifying the document and format.
   Remove the field to use Markdown. A top-level `format` field has no special meaning.
 
-## Pipeline and explicit Markdown
+## Body processing
 
-The default pipeline runs `content`, then `shortCodes`. The legacy step `markdown` aliases
-`content` even on non-Markdown documents. Only the first occurrence of either name runs.
-Custom pipelines can omit body rendering, reorder steps or enable `template`.
-The `system/content/filter` hook keeps the configured order with priorities 10, 20, and so on.
-If `shortCodes` precedes `content`, the body renderer receives the expanded HTML.
+The site controls two optional steps. The order and priorities on `system/content/filter`
+stay fixed when either step is disabled.
+
+| Priority | Step | Setting | Default |
+|---|---|---|---|
+| 10 | Render the document body in its selected format | Always enabled | On |
+| 15 | Evaluate template expressions in the rendered body | `content.template` | `false` |
+| 20 | Expand shortcodes | `content.shortcodes` | `true` |
+
+Use boolean values for both settings. A structured renderer receives its input before
+template evaluation or shortcode expansion. A body template can generate shortcodes.
+The HTML returned by a shortcode does not go through the body template again.
+The outer page template and the final HTML hooks run independently of both switches.
+
+### Migrate from `content.pipeline`
+
+Sites with an existing non-empty list keep its order and priorities during the transition
+and receive a deprecation warning. The legacy name `markdown` still aliases `content`.
+Only the first occurrence of either renderer step runs.
+
+Remove the list to use the defaults, or set one or both switches. **Either switch overrides
+the entire legacy list**, including a list inherited from a base configuration.
+The other switch uses its default unless set elsewhere in the site configuration.
+
+| Previous list | Migration |
+|---|---|
+| `["markdown", "shortCodes"]` | Remove the list. |
+| `["content"]` | Set `content.shortcodes = false`. |
+| `["content", "template", "shortCodes"]` | Set `content.template = true`. Check custom filter priorities. |
+| `["content", "template"]` | Set `content.template = true` and `content.shortcodes = false`. |
+
+For other orders, review any dependence on a renderer receiving expanded shortcodes
+or a template evaluating handler output. Sites that omitted rendering need a suitable
+pass-through provider to keep raw bodies unchanged after migration.
+
+## Explicit Markdown
 
 The template function `cms.markdown.render(...)`, the `markdown` filter and the shortcode
 attribute `render-markdown="true"` always use the selected Markdown implementation.

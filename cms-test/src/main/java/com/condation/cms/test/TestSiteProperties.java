@@ -105,11 +105,6 @@ public class TestSiteProperties implements SiteProperties {
 	}
 
 	@Override
-	public List<String> contentPipeline() {
-		return (List<String>) values.getOrDefault("content.pipeline", Constants.DEFAULT_CONTENT_PIPELINE);
-	}
-
-	@Override
 	public String cacheEngine() {
 		return (String) values.getOrDefault("cache.engine", Constants.DEFAULT_CACHE_ENGINE);
 	}

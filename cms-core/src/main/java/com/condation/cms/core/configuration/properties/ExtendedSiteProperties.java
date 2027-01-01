@@ -28,16 +28,19 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import org.eclipse.jetty.util.AtomicBiInteger;
+import java.util.concurrent.atomic.AtomicBoolean;
+import lombok.extern.slf4j.Slf4j;
 
 /**
  *
  * @author t.marx
  */
+@Slf4j
 public class ExtendedSiteProperties implements SiteProperties {
 
 	private final SimpleConfiguration configuration;
 	private final String siteId;
+	private final AtomicBoolean pipelineWarningLogged = new AtomicBoolean();
 
 	public ExtendedSiteProperties(SimpleConfiguration configuration) {
 		this(configuration, null);
@@ -137,12 +140,18 @@ public class ExtendedSiteProperties implements SiteProperties {
 	}
 
 	@Override
-	public List<String> contentPipeline() {
+	public List<String> legacyContentPipeline() {
 		var pipeline = configuration.getList("content.pipeline", String.class);
-		if (!pipeline.isEmpty()) {
-			return pipeline;
+		if (pipeline.isEmpty()) {
+			return List.of();
 		}
-		return Constants.DEFAULT_CONTENT_PIPELINE;
+		boolean overridden = get("content.template") != null || get("content.shortcodes") != null;
+		if (pipelineWarningLogged.compareAndSet(false, true)) {
+			log.warn("Site '{}' uses deprecated content.pipeline ({}). Remove the list and configure "
+					+ "content.template and content.shortcodes. The fixed order is content, template, shortCodes.",
+					id(), overridden ? "ignored because switches are set" : "legacy order retained");
+		}
+		return overridden ? List.of() : pipeline;
 	}
 
 	@Override

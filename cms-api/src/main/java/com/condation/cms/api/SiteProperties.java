@@ -62,7 +62,44 @@ public interface SiteProperties {
 	
 	public String defaultContentType ();
 	
-	public List<String> contentPipeline ();
+	/** Effective body processing steps, including any legacy ordering during migration. */
+	default List<String> contentPipeline() {
+		var legacy = legacyContentPipeline();
+		if (!legacy.isEmpty()) {
+			return legacy;
+		}
+		if (contentTemplateEnabled()) {
+			return contentShortcodesEnabled() ? List.of("content", "template", "shortCodes") : List.of("content", "template");
+		}
+		return contentShortcodesEnabled() ? Constants.DEFAULT_CONTENT_PIPELINE : List.of("content");
+	}
+
+	default boolean contentTemplateEnabled() {
+		return contentFlag("content.template", false);
+	}
+
+	default boolean contentShortcodesEnabled() {
+		return contentFlag("content.shortcodes", true);
+	}
+
+	private boolean contentFlag(String key, boolean fallback) {
+		var value = get(key);
+		if (value == null) {
+			return fallback;
+		}
+		if (value instanceof Boolean enabled) {
+			return enabled;
+		}
+		throw new IllegalArgumentException("Expected a boolean for " + key + " on site " + id());
+	}
+
+	/** Empty for fixed processing. Explicit switches take precedence over a legacy list. */
+	default List<String> legacyContentPipeline() {
+		if (get("content.template") != null || get("content.shortcodes") != null) {
+			return List.of();
+		}
+		return getOrDefault("content.pipeline", List.of());
+	}
 	
 	public String cacheEngine();
 	

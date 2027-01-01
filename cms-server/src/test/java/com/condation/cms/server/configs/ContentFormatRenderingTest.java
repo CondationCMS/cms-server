@@ -71,10 +71,14 @@ class ContentFormatRenderingTest {
 	private final ContentFormatRendererRegistry registry = mock(ContentFormatRendererRegistry.class);
 	private final CMSHookSystem hooks = new CMSHookSystem();
 
-	private RequestContext request(String... steps) {
+	private RequestContext legacyRequest(String... steps) {
+		return request(Map.of("content.pipeline", List.of(steps)));
+	}
+
+	private RequestContext request(Map<String, Object> settings) {
 		when(registry.getRenderer("markdown")).thenReturn(markdown);
 		when(registry.getRenderer("html")).thenReturn(html);
-		var site = new TestSiteProperties(Map.of("content.pipeline", List.of(steps)));
+		var site = new TestSiteProperties(settings);
 		var config = new Configuration();
 		config.add(SiteConfiguration.class, new SiteConfiguration(site));
 		var shortcodes = ShortCodes.builder(new ShortCodeParser(new JexlBuilder().create(), markdown))
@@ -103,7 +107,7 @@ class ContentFormatRenderingTest {
 
 	@Test
 	void identicalBodiesStayIsolatedWithCacheAndParallelCalls() {
-		var context = request("content", "shortCodes");
+		var context = request(Map.of());
 		var body = "Hello **world**!";
 		String expected = "<p>Hello <strong>world</strong>!</p>";
 		assertThat(render(context, null, body)).isEqualTo(expected);
@@ -116,7 +120,7 @@ class ContentFormatRenderingTest {
 
 	@Test
 	void mixedListUsesEachNodesFormatAndSkipsLoadingManualTeasers() throws Exception {
-		var context = request("content");
+		var context = request(Map.of("content.shortcodes", false));
 		var repository = mock(ContentRepository.class);
 		var mapper = new ContentNodeMapper(repository);
 		var manual = new ContentNode("manual.md", "/manual", "manual.md", Map.of("excerpt", "A😀B"));
@@ -134,8 +138,50 @@ class ContentFormatRenderingTest {
 	}
 
 	@Test
+	void fixedOrderRendersStructuredInputBeforeTemplateAndShortcodes() throws Exception {
+		var context = request(Map.of("content.template", true));
+		var body = "{\"text\": \"[[box]]source[[/box]]\"}";
+		var renderer = mock(ContentFormatRenderer.class);
+		when(registry.getRenderer("blocks")).thenReturn(renderer);
+		when(renderer.render(body)).thenReturn("rendered");
+		var templates = mock(TemplateEngine.class);
+		when(templates.renderFromString(eq("rendered!"), any())).thenReturn("[[box]]{{literal}}[[/box]]");
+		context.add(TemplateEngineFeature.class, new TemplateEngineFeature(templates));
+		hooks.<String>registerFilter(Hooks.CONTENT_FILTER.hook(), ctx -> ctx.value() + "!", 12);
+		hooks.<String>registerFilter(Hooks.CONTENT_FILTER.hook(), ctx -> ctx.value().replace("literal", "final"), 18);
+		assertThat(render(context, "blocks", body)).isEqualTo("<div>{{final}}</div>");
+		verify(renderer).render(body);
+		verify(templates).renderFromString(eq("rendered!"), any());
+		verifyNoMoreInteractions(renderer, templates);
+	}
+
+	@Test
+	void switchesAreIndependentAndRendererIsMandatory() throws Exception {
+		var templates = mock(TemplateEngine.class);
+		var context = request(Map.of("content.shortcodes", false, "content.template", false,
+				"content.pipeline", List.of("shortCodes")));
+		context.add(TemplateEngineFeature.class, new TemplateEngineFeature(templates));
+		assertThat(render(context, "markdown", "**text**")).isEqualTo("<p><strong>text</strong></p>");
+		assertThat(render(context, "html", "[[box]]text[[/box]]")).isEqualTo("[[box]]text[[/box]]");
+		verifyNoInteractions(templates);
+
+		context = request(Map.of("content.template", true, "content.shortcodes", false));
+		context.add(TemplateEngineFeature.class, new TemplateEngineFeature(templates));
+		when(templates.renderFromString(eq("body"), any())).thenReturn("[[box]]text[[/box]]");
+		assertThat(render(context, "html", "body")).isEqualTo("[[box]]text[[/box]]");
+	}
+
+	@Test
+	void defaultShortcodePriorityStaysBetweenCustomFilters() {
+		var context = request(Map.of());
+		hooks.<String>registerFilter(Hooks.CONTENT_FILTER.hook(), ctx -> ctx.value().replace("box", "inner"), 18);
+		hooks.<String>registerFilter(Hooks.CONTENT_FILTER.hook(), ctx -> ctx.value().replace("text", "done"), 21);
+		assertThat(render(context, "html", "[[box]]text[[/box]]")).isEqualTo("done");
+	}
+
+	@Test
 	void aliasesRespectTemplateShortcodeAndCustomHookOrder() throws Exception {
-		var context = request("template", "markdown", "content", "shortCodes");
+		var context = legacyRequest("template", "markdown", "content", "shortCodes");
 		var templates = mock(TemplateEngine.class);
 		when(templates.renderFromString(anyString(), any())).thenReturn("[[box]]start[[/box]]");
 		context.add(TemplateEngineFeature.class, new TemplateEngineFeature(templates));
@@ -145,13 +191,13 @@ class ContentFormatRenderingTest {
 		assertThat(render(context, "html", "input")).isEqualTo("<div>middle</div>");
 		verify(counting).render("[[box]]middle[[/box]]");
 		verifyNoMoreInteractions(counting);
-		assertThat(render(request("markdown"), "html", "a")).isEqualTo("a");
-		assertThat(render(request("shortCodes"), "markdown", "**raw**")).isEqualTo("**raw**");
+		assertThat(render(legacyRequest("markdown"), "html", "a")).isEqualTo("a");
+		assertThat(render(legacyRequest("shortCodes"), "markdown", "**raw**")).isEqualTo("**raw**");
 	}
 
 	@Test
 	void reorderedPipelineFeedsShortcodeOutputIntoTheLegacyAlias() {
-		var context = request("shortCodes", "markdown");
+		var context = legacyRequest("shortCodes", "markdown");
 		var renderer = mock(ContentFormatRenderer.class);
 		when(registry.getRenderer("html")).thenReturn(renderer);
 		when(renderer.render("<div>text</div>")).thenReturn("processed");
@@ -161,7 +207,7 @@ class ContentFormatRenderingTest {
 
 	@Test
 	void explicitMarkdownAndNestedShortcodesWorkOnHtmlWithoutRestartingThePipeline() {
-		var context = request("content", "shortCodes");
+		var context = request(Map.of());
 		String nested = "[[inner]]**word**[[/inner]][[/box]]";
 		assertThat(render(context, "html", "[[box]]" + nested)).isEqualTo("<div>**word**</div>");
 		assertThat(render(context, "html", "[[box render-markdown=\"true\"]]" + nested))
@@ -177,7 +223,7 @@ class ContentFormatRenderingTest {
 
 	@Test
 	void unknownFormatAndFailedRendererNeverPassThroughRawContent() {
-		var context = request("content", "shortCodes");
+		var context = request(Map.of());
 		when(registry.getRenderer("unknown")).thenThrow(new IllegalArgumentException("Unsupported format"));
 		assertThatThrownBy(() -> render(context, "unknown", "raw")).isInstanceOf(ContentFormatException.class)
 				.hasMessageContaining("test.md").hasMessageContaining("unknown");

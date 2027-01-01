@@ -22,6 +22,8 @@ package com.condation.cms.content.markdown;
  */
 
 import com.condation.cms.api.cache.ICache;
+import com.condation.cms.api.feature.features.IsPreviewFeature;
+import com.condation.cms.api.request.RequestContextScope;
 import lombok.Getter;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -89,7 +91,8 @@ public class CachedMarkdownRenderer {
 	 * @throws IOException if rendering fails
 	 */
 	public String render(String markdown) throws IOException {
-		if (!cacheEnabled) {
+		if (!cacheEnabled || (RequestContextScope.REQUEST_CONTEXT.isBound()
+				&& RequestContextScope.REQUEST_CONTEXT.get().has(IsPreviewFeature.class))) {
 			return delegate.render(markdown);
 		}
 

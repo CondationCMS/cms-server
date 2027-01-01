@@ -26,8 +26,9 @@ import com.condation.cms.api.markdown.MarkdownRenderer;
 
 /**
  *
- * @author t.marx
+ * @deprecated Register a {@link ContentFormatRendererProviderExtensionPoint} for format markdown.
  */
+@Deprecated(since = "9.0.1")
 public abstract class MarkdownRendererProviderExtensionPoint extends AbstractExtensionPoint {
 
 	public abstract  String getName ();

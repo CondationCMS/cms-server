@@ -221,12 +221,6 @@ public class DefaultContentRenderer implements ContentRenderer {
 				model -> model.values.put("page", page));
 	}
 
-	private String renderContent(final String rawContent, final RequestContext context, final TemplateEngine.Model model) {
-		var pipeline = ContentPipelineFactory.create(context, model);
-		
-		return pipeline.process(rawContent);
-	}
-
 	@Override
 	public String renderCollection(
 			ContentNode collectionNode,
@@ -327,7 +321,11 @@ public class DefaultContentRenderer implements ContentRenderer {
 		var modelCopy = model.copy();
 		modelCopy.values.putAll(namespace.getNamespaces());
 		
-		String content = renderContent(rawContent, context, modelCopy);
+		// A view's body is a query definition already consumed by ViewResolver.
+		Map<String, Object> bodyMeta = rawContent.isEmpty() && Constants.NodeType.VIEW.equals(meta.get(Constants.MetaFields.TYPE))
+				? Map.of() : meta;
+		var pipeline = ContentPipelineFactory.create(context, modelCopy, contentNode.map(ContentNode::path).orElse(uri), bodyMeta);
+		String content = pipeline.process(rawContent);
 		model.values.put("content", content);
 		namespace.add(Constants.TemplateNamespaces.NODE, "content", content);
 		

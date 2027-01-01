@@ -24,6 +24,7 @@ package com.condation.cms.api;
 
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 /**
  *
@@ -34,6 +35,11 @@ public interface SiteProperties {
 	public List<String> hostnames ();
 	
 	public String markdownEngine ();
+
+	/** Explicit provider selections by body format, with legacy Markdown fallback handled by the site. */
+	default Map<String, String> contentRenderers() {
+		return Map.of();
+	}
 	
 	public String contextPath ();
 	

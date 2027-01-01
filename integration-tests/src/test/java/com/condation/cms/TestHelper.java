@@ -77,7 +77,7 @@ public abstract class TestHelper {
 		var markdownRenderer = TestHelper.getRenderer();
 		RequestContext context = new RequestContext();
 		
-		var tagparser = new ShortCodeParser(new JexlBuilder().create());
+		var tagparser = new ShortCodeParser(new JexlBuilder().create(), markdownRenderer);
 		
 		context.add(RequestFeature.class, new RequestFeature(uri, Map.of()));
 		context.add(RequestExtensions.class, new RequestExtensions(null));
@@ -88,7 +88,7 @@ public abstract class TestHelper {
 		context.add(HookSystemFeature.class, new HookSystemFeature(new CMSHookSystem()));
 		
 		context.add(ContentNodeMapperFeature.class, new ContentNodeMapperFeature(null));
-		context.add(MarkdownRendererFeature.class, new MarkdownRendererFeature(null));
+		context.add(MarkdownRendererFeature.class, new MarkdownRendererFeature(markdownRenderer));
 		context.add(ContentParserFeature.class, new ContentParserFeature(null));
 		
 		final SiteProperties siteProperties = new TestSiteProperties(Map.of(

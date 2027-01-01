@@ -31,6 +31,8 @@ import com.condation.cms.api.extensions.RegisterShortCodesExtensionPoint;
 import com.condation.cms.api.feature.features.VisitorContextFeature;
 import com.condation.cms.api.feature.features.ConfigurationFeature;
 import com.condation.cms.api.feature.features.ContentNodeMapperFeature;
+import com.condation.cms.api.content.ContentFormatRendererRegistry;
+import com.condation.cms.api.feature.features.ContentFormatRendererRegistryFeature;
 import com.condation.cms.api.feature.features.ContentParserFeature;
 import com.condation.cms.api.feature.features.HookSystemFeature;
 import com.condation.cms.api.feature.features.InjectorFeature;
@@ -100,6 +102,8 @@ public class RequestContextFactory {
 		addRepositories(requestContext);
 
 		requestContext.add(ThemeFeature.class, new ThemeFeature(theme));
+		requestContext.add(ContentFormatRendererRegistryFeature.class,
+				new ContentFormatRendererRegistryFeature(injector.getInstance(ContentFormatRendererRegistry.class)));
 		requestContext.add(ContentParserFeature.class, new ContentParserFeature(injector.getInstance(ContentParser.class)));
 		requestContext.add(ContentNodeMapperFeature.class, new ContentNodeMapperFeature(injector.getInstance(ContentNodeMapper.class)));
 		requestContext.add(WorkflowStatusFeature.class, new WorkflowStatusFeature(injector.getInstance(WFStatusProvider.class)));
@@ -193,6 +197,8 @@ public class RequestContextFactory {
 		addRepositories(requestContext);
 
 		requestContext.add(ThemeFeature.class, new ThemeFeature(theme));
+		requestContext.add(ContentFormatRendererRegistryFeature.class,
+				new ContentFormatRendererRegistryFeature(injector.getInstance(ContentFormatRendererRegistry.class)));
 		requestContext.add(ContentParserFeature.class, new ContentParserFeature(injector.getInstance(ContentParser.class)));
 		requestContext.add(ContentNodeMapperFeature.class, new ContentNodeMapperFeature(injector.getInstance(ContentNodeMapper.class)));
 		requestContext.add(WorkflowStatusFeature.class, new WorkflowStatusFeature(injector.getInstance(WFStatusProvider.class)));

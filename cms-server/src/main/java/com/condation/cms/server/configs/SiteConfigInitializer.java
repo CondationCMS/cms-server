@@ -26,6 +26,8 @@ import com.condation.cms.api.SiteProperties;
 import com.condation.cms.api.cache.CacheManager;
 import com.condation.cms.api.configuration.Configuration;
 import com.condation.cms.api.eventbus.EventBus;
+import com.condation.cms.api.content.ContentFormatRendererRegistry;
+import com.condation.cms.api.feature.features.ContentFormatRendererRegistryFeature;
 import com.condation.cms.api.feature.features.CacheManagerFeature;
 import com.condation.cms.api.feature.features.ConfigurationFeature;
 import com.condation.cms.api.feature.features.ContentRenderFeature;
@@ -109,6 +111,8 @@ public class SiteConfigInitializer {
 				injector.getInstance(MutableContentRepository.class),
 				injector.getInstance(MutableCollectionRepository.class)));
 		cmsModuleContext.add(CronJobSchedulerFeature.class, new CronJobSchedulerFeature(injector.getInstance(SiteCronJobScheduler.class)));
+		cmsModuleContext.add(ContentFormatRendererRegistryFeature.class,
+				new ContentFormatRendererRegistryFeature(injector.getInstance(ContentFormatRendererRegistry.class)));
 		cmsModuleContext.add(CacheManagerFeature.class, new CacheManagerFeature(injector.getInstance(CacheManager.class)));
 		cmsModuleContext.add(InjectorFeature.class, new InjectorFeature(injector));
 

@@ -24,8 +24,10 @@ import com.condation.cms.api.Constants;
 import com.condation.cms.api.SiteProperties;
 import com.condation.cms.api.MultisiteProperties;
 import com.condation.cms.core.configuration.configs.SimpleConfiguration;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import org.eclipse.jetty.util.AtomicBiInteger;
 
 /**
@@ -61,6 +63,18 @@ public class ExtendedSiteProperties implements SiteProperties {
 		}
 
 		return List.of("localhost");
+	}
+
+	@Override
+	public Map<String, String> contentRenderers() {
+		var renderers = new HashMap<String, String>();
+		configuration.getMap("content.renderers").forEach((format, provider) -> {
+			if (!(provider instanceof String name) || name.isBlank() || format.isBlank()) {
+				throw new IllegalArgumentException("Invalid content.renderers." + format + " for site " + id());
+			}
+			renderers.put(format, name);
+		});
+		return Map.copyOf(renderers);
 	}
 
 	@Override

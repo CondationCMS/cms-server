@@ -41,39 +41,19 @@ import com.condation.modules.api.annotation.Extension;
 @Extension(value = MarkdownRendererProviderExtensionPoint.class, cached = Extension.Caching.TRUE)
 public class CMSMarkdownRendererProvider extends MarkdownRendererProviderExtensionPoint {
 
-	private static volatile MarkdownRenderer activeRenderer;
-
 	@Override
 	public String getName() {
 		return "system";
 	}
 
 	@Override
-	public void init() {
-		if (activeRenderer == null) {
-			synchronized (CMSMarkdownRendererProvider.class) {
-				if (activeRenderer == null) {
-					boolean isProd = getContext().get(ServerPropertiesFeature.class)
-							.serverProperties()
-							.env()
-							.equalsIgnoreCase("prod");
-
-					if (isProd) {
-						var cacheManager = getContext().get(CacheManagerFeature.class).cacheManager();
-						ICache<String, String> cache = cacheManager.get(Constants.CacheNames.MARKDOWN,
-								new CacheManager.CacheConfig(1000L, Duration.ofMinutes(15)));
-						CMSMarkdownRendererProvider.activeRenderer = new CachedCMSMarkdownRenderer(cache);
-					} else {
-						CMSMarkdownRendererProvider.activeRenderer = new CMSMarkdownRenderer();
-					}
-				}
-			}
-		}
-	}
-
-	@Override
 	public MarkdownRenderer getRenderer() {
-		return activeRenderer;
+		if (!"prod".equalsIgnoreCase(getContext().get(ServerPropertiesFeature.class).serverProperties().env())) {
+			return new CMSMarkdownRenderer();
+		}
+		var cacheManager = getContext().get(CacheManagerFeature.class).cacheManager();
+		ICache<String, String> cache = cacheManager.get(Constants.CacheNames.MARKDOWN,
+				new CacheManager.CacheConfig(1000L, Duration.ofMinutes(15)));
+		return new CachedCMSMarkdownRenderer(cache);
 	}
-
 }

@@ -20,6 +20,7 @@ package com.condation.cms.hooksystem.executor;
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  * #L%
  */
+import com.condation.cms.api.content.ContentFormatException;
 import com.condation.cms.api.hooks.FilterContext;
 import com.condation.cms.hooksystem.registry.FilterRegistry;
 import lombok.RequiredArgsConstructor;
@@ -45,6 +46,9 @@ public class FilterExecutor {
             try {
                 var context = new FilterContext<>(result);
                 result = (T) hook.function().apply(context);
+            } catch (ContentFormatException e) {
+                // Continuing would expose the unrendered document body to downstream filters.
+                throw e;
             } catch (Exception e) {
                 log.error("error executing filter hook '{}'", name, e);
             }

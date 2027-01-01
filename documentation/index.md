@@ -6,4 +6,6 @@
 
 [Collections](collections.md)
 
+[Content formats and renderers](content-formats.md)
+
 [Maven plugin for module development](maven-plugin.md)

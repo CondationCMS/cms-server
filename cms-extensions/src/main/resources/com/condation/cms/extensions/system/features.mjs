@@ -11,6 +11,7 @@ export const HookSystemFeature = Java.type("com.condation.cms.api.feature.featur
 export const InjectorFeature = Java.type("com.condation.cms.api.feature.features.InjectorFeature").class
 export const IsDevModeFeature = Java.type("com.condation.cms.api.feature.features.IsDevModeFeature").class
 export const IsPreviewFeature = Java.type("com.condation.cms.api.feature.features.IsPreviewFeature").class
+export const ContentFormatRendererRegistryFeature = Java.type("com.condation.cms.api.feature.features.ContentFormatRendererRegistryFeature").class
 export const MarkdownRendererFeature = Java.type("com.condation.cms.api.feature.features.MarkdownRendererFeature").class
 export const ModuleManagerFeature = Java.type("com.condation.cms.api.feature.features.ModuleManagerFeature").class
 export const RequestFeature = Java.type("com.condation.cms.api.feature.features.RequestFeature").class

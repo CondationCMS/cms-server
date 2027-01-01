@@ -49,8 +49,11 @@ numbered text prompt instead.
 
 Types: `hook` (action/filter), `shortcode`, `template-function`, `template-component`, `realtime` (SSE/WebSocket),
 `api-handler`, `http-handler`, `http-routes`, `routes`, `template-model`, `query-operator`, `variant-selector`,
-`backup-post-processing`, `cache-provider`, `markdown-renderer`, `template-engine`, `server-lifecycle`,
+`backup-post-processing`, `cache-provider`, `content-format-renderer`, `markdown-renderer`, `template-engine`, `server-lifecycle`,
 `server-hook` and `module-lifecycle` (activate/deactivate of the module).
+
+Use [`content-format-renderer`](content-formats.md) with options `format` and `name` for new body renderers.
+The `markdown-renderer` generator remains available for modules targeting the legacy API.
 
 Modules generated with `api-handler` need the `com.condation.cms.modules:api-module-api` dependency with scope `provided` and `api.imports=api-module` in `module.properties`. Use the same version as the target CMS. Activate `api-module` on sites that expose the handler.
 

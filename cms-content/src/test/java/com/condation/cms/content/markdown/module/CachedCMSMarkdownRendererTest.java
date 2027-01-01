@@ -22,6 +22,9 @@ package com.condation.cms.content.markdown.module;
  */
 
 import com.condation.cms.api.cache.CacheManager;
+import com.condation.cms.api.feature.features.IsPreviewFeature;
+import com.condation.cms.api.request.RequestContext;
+import com.condation.cms.api.request.RequestContextScope;
 import com.condation.cms.api.cache.ICache;
 import com.condation.cms.core.cache.LocalCacheProvider;
 import org.assertj.core.api.Assertions;
@@ -47,6 +50,31 @@ public class CachedCMSMarkdownRendererTest {
 		cache = cacheManager.get("markdown-module-test",
 			new CacheManager.CacheConfig(100L, Duration.ofMinutes(10)));
 		cachedRenderer = new CachedCMSMarkdownRenderer(cache);
+	}
+
+	@Test
+	void systemMarkdownKeepsHtmlAndExcerptWithAndWithoutCache() {
+		for (var renderer : java.util.List.of(new CMSMarkdownRenderer(), cachedRenderer)) {
+			String body = "Hello **world**!";
+			Assertions.assertThat(renderer.render(body)).isEqualTo("<p>Hello <strong>world</strong>!</p>");
+			Assertions.assertThat(renderer.excerpt(body, 100)).isEqualTo("Hello world!");
+			Assertions.assertThat(renderer.excerpt(body, 7)).isEqualTo("Hello w");
+		}
+	}
+
+	@Test
+	void managerPreviewNeverReadsOrWritesPublicImageHtml() {
+		var request = new RequestContext();
+		request.add(IsPreviewFeature.class, new IsPreviewFeature(IsPreviewFeature.Mode.MANAGER));
+		String body = "![alt](/image.png)";
+		String html = cachedRenderer.render(body);
+		Assertions.assertThat(html).doesNotContain("data-cms-ui-selector");
+		ScopedValue.where(RequestContextScope.REQUEST_CONTEXT, request).run(() -> {
+			Assertions.assertThat(cachedRenderer.render(body)).contains("data-cms-ui-selector");
+			cachedRenderer.render("preview only");
+		});
+		Assertions.assertThat(cachedRenderer.render(body)).isEqualTo(html);
+		Assertions.assertThat(cachedRenderer.isCached("preview only")).isFalse();
 	}
 
 	@Test

@@ -45,8 +45,13 @@ public class TestSiteProperties implements SiteProperties {
 	}
 
 	@Override
+	public Map<String, String> contentRenderers() {
+		return (Map<String, String>) values.getOrDefault("content.renderers", Map.of());
+	}
+
+	@Override
 	public String markdownEngine() {
-		return (String) values.get("markdown.engine");
+		return (String) values.getOrDefault("markdown.engine", "system");
 	}
 
 	@Override

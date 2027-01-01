@@ -22,11 +22,13 @@ package com.condation.cms.api.markdown;
  */
 
 
+import com.condation.cms.api.content.ContentFormatRenderer;
+
 /**
- *
- * @author t.marx
+ * @deprecated Use {@link ContentFormatRenderer} for new providers.
  */
-public interface MarkdownRenderer extends AutoCloseable {
+@Deprecated(since = "9.0.1")
+public interface MarkdownRenderer extends ContentFormatRenderer {
 
 	String excerpt(final String markdown, final int length);
 

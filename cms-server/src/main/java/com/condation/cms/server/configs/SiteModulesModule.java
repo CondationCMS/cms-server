@@ -22,8 +22,8 @@ package com.condation.cms.server.configs;
  */
 import com.condation.cms.api.Constants;
 import com.condation.cms.api.SiteProperties;
+import com.condation.cms.api.content.ContentFormatRendererRegistry;
 import com.condation.cms.api.extensions.HookSystemRegisterExtensionPoint;
-import com.condation.cms.api.extensions.MarkdownRendererProviderExtensionPoint;
 import com.condation.cms.api.extensions.TemplateEngineProviderExtensionPoint;
 import com.condation.cms.api.feature.features.ModuleManagerFeature;
 import com.condation.cms.api.hooks.HookSystem;
@@ -59,8 +59,9 @@ public class SiteModulesModule implements com.condation.cms.api.injector.Module 
         injector.register(ModuleManager.class,
                 i -> moduleManager(i, i.getInstance(SiteModuleContext.class))).singleton();
         injector.register(SiteModuleContext.class, _ -> moduleContext()).singleton();
-        injector.register(MarkdownRenderer.class,
-                i -> markdownRenderer(i.getInstance(SiteProperties.class), i.getInstance(ModuleManager.class))).singleton();
+        injector.register(SiteContentFormatRenderers.class, _ -> new SiteContentFormatRenderers()).singleton();
+        injector.register(ContentFormatRendererRegistry.class, i -> i.getInstance(SiteContentFormatRenderers.class)).singleton();
+        injector.register(MarkdownRenderer.class, i -> i.getInstance(SiteContentFormatRenderers.class).markdownRenderer()).singleton();
         injector.register(TemplateEngine.class,
                 i -> resolveTemplateEngine(i.getInstance(SiteProperties.class), i.getInstance(Theme.class),
                         i.getInstance(ModuleManager.class))).singleton();
@@ -101,26 +102,6 @@ public class SiteModulesModule implements com.condation.cms.api.injector.Module 
         final SiteModuleContext cmsModuleContext = new SiteModuleContext();
 
         return cmsModuleContext;
-    }
-
-    /**
-     *
-     *
-     * @param siteProperties
-     * @param moduleManager
-     * @return
-     */
-    public MarkdownRenderer markdownRenderer(SiteProperties siteProperties, ModuleManager moduleManager) {
-        var engine = siteProperties.markdownEngine();
-
-        List<MarkdownRendererProviderExtensionPoint> extensions = moduleManager.extensions(MarkdownRendererProviderExtensionPoint.class);
-        Optional<MarkdownRendererProviderExtensionPoint> extOpt = extensions.stream().filter((ext) -> ext.getName().equals(engine)).findFirst();
-
-        if (extOpt.isPresent()) {
-            return extOpt.get().getRenderer();
-        }
-
-        throw new RuntimeException("no markdown renderer found");
     }
 
     private String getTemplateEngine(SiteProperties siteProperties, Theme theme) {
@@ -165,8 +146,8 @@ public class SiteModulesModule implements com.condation.cms.api.injector.Module 
     /**
      * new HookSystem for each request
      *
-     * @param moduleManager
-     * @return
+     * @param globalHooks site-wide hooks copied into the request
+     * @return an independent request hook system
      */
     public HookSystem hookSystem(final HookSystem globalHooks) {
         var hookSystem = new CMSHookSystem((CMSHookSystem) globalHooks);

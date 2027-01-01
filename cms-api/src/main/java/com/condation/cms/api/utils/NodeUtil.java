@@ -26,6 +26,7 @@ import com.condation.cms.api.db.ContentNode;
 import com.condation.cms.api.markdown.MarkdownRenderer;
 import java.util.Collections;
 import java.util.Map;
+import java.util.Optional;
 import java.util.function.Predicate;
 import lombok.extern.slf4j.Slf4j;
 
@@ -78,10 +79,11 @@ public class NodeUtil {
 	}
 
 	public static String excerpt(final ContentNode node, final String markdown, final int length, final MarkdownRenderer renderer) {
-		if (node.hasMetaValue(Constants.MetaFields.EXCERPT)) {
-			return elipsis(node.getMetaValue(Constants.MetaFields.EXCERPT, ""), length);
-		}
-		return renderer.excerpt(markdown, length);
+		return manualExcerpt(node, length).orElseGet(() -> renderer.excerpt(markdown, length));
+	}
+
+	public static Optional<String> manualExcerpt(ContentNode node, int length) {
+		return node.getMetaValue(Constants.MetaFields.EXCERPT, String.class).map(text -> elipsis(text, length));
 	}
 
 	public static String elipsis(final String text, final int length) {

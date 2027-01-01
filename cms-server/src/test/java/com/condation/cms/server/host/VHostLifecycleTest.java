@@ -22,6 +22,11 @@ package com.condation.cms.server.host;
  */
 
 import com.condation.cms.api.eventbus.EventBus;
+import com.condation.cms.api.content.ContentFormatRendererRegistry;
+import com.condation.cms.api.feature.features.ContentFormatRendererRegistryFeature;
+import com.condation.cms.api.extensions.MarkdownRendererProviderExtensionPoint;
+import com.condation.cms.api.markdown.MarkdownRenderer;
+import com.condation.cms.content.RenderContext;
 import com.condation.cms.api.eventbus.events.lifecycle.HostStoppedEvent;
 import com.condation.cms.api.injector.Binding;
 import com.condation.cms.api.injector.Injector;
@@ -53,6 +58,10 @@ import org.junit.jupiter.api.parallel.Resources;
 import org.quartz.Scheduler;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
@@ -195,13 +204,37 @@ class VHostLifecycleTest {
 	}
 
 	@Test
+	void discoversBothServiceDescriptorsAfterModuleActivation() throws Exception {
+		validSite();
+		var host = create();
+		host.init();
+		var registry = host.getInjector().getInstance(ContentFormatRendererRegistry.class);
+		assertThat(registry.getSupportedFormats()).contains("markdown", "html");
+		assertThat(registry.getRenderer("html").render("**hello**")).isEqualTo("**hello**");
+		assertThat(registry.getRenderer("markdown").render("**hello**")).contains("<strong>hello</strong>");
+		assertThat(host.getInjector().getInstance(SiteModuleContext.class)
+				.get(ContentFormatRendererRegistryFeature.class).registry()).isSameAs(registry);
+
+		var previous = registry.getRenderer("markdown");
+		host.shutdown();
+		var restarted = create();
+		restarted.init();
+		assertThat(restarted.getInjector().getInstance(MarkdownRenderer.class)).isNotSameAs(previous);
+	}
+
+	@Test
 	void shutdownClosesTheModuleManager() throws Exception {
 		validSite();
 		var modules = new RecordingModuleManager();
 		var host = create(injector, modules);
 		host.init();
+		var renderer = host.getInjector().getInstance(MarkdownRenderer.class);
+		new RenderContext(renderer, null, null).close();
+		verify(renderer, never()).close();
 
 		host.shutdown();
+		host.shutdown();
+		verify(renderer).close();
 		created.remove(host);
 
 		assertThat(modules.closed).isTrue();
@@ -238,6 +271,12 @@ class VHostLifecycleTest {
 
 		@Override
 		public <T extends ExtensionPoint> List<T> extensions(Class<T> type) {
+			if (type == MarkdownRendererProviderExtensionPoint.class) {
+				var provider = mock(MarkdownRendererProviderExtensionPoint.class);
+				when(provider.getName()).thenReturn("system");
+				when(provider.getRenderer()).thenReturn(mock(MarkdownRenderer.class));
+				return List.of(type.cast(provider));
+			}
 			return List.of();
 		}
 

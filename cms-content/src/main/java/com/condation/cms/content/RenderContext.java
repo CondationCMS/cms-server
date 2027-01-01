@@ -40,7 +40,7 @@ public record RenderContext(MarkdownRenderer markdownRenderer, ShortCodes shortC
 
 	@Override
 	public void close() throws Exception {
-		markdownRenderer.close();
+		// The site owns the renderer. Requests only borrow it.
 	}
 	
 	

@@ -73,6 +73,14 @@ public class SiteConfigurationTest {
 	}
 
 	@Test
+	void contentRendererSelectionsMergeAcrossProfiles(@TempDir Path site) throws IOException {
+		Files.writeString(site.resolve("site.toml"), "[content.renderers]\nmarkdown = 'system'\nhtml = 'plain'\n");
+		Files.writeString(site.resolve("site-prod.yaml"), "content:\n  renderers:\n    markdown: custom\n");
+		var properties = new ExtendedSiteProperties(ConfigurationFactory.siteConfiguration("prod", site));
+		Assertions.assertThat(properties.contentRenderers()).containsEntry("markdown", "custom").containsEntry("html", "plain");
+	}
+
+	@Test
 	public void test_hostname() {
 		var hostnames = siteProperties.hostnames();
 		

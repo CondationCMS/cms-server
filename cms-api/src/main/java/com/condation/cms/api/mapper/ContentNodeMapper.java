@@ -23,7 +23,7 @@ package com.condation.cms.api.mapper;
 import com.condation.cms.api.Constants;
 import com.condation.cms.api.content.MapAccess;
 import com.condation.cms.api.db.ContentNode;
-import com.condation.cms.api.feature.features.MarkdownRendererFeature;
+import com.condation.cms.api.feature.features.ContentFormatRendererRegistryFeature;
 import com.condation.cms.api.model.ListNode;
 import com.condation.cms.api.request.RequestContext;
 import com.condation.cms.api.repository.ContentRepository;
@@ -46,6 +46,14 @@ public class ContentNodeMapper {
 
 		var name = NodeUtil.getName(node);
 		var url = HTTPUtil.modifyUrl(node.url(), context);
+		var excerpt = NodeUtil.manualExcerpt(node, excerptLength)
+				.orElseGet(() -> automaticExcerpt(node, context, excerptLength));
+		return new ListNode(name, url, excerpt, MapAccess.of(node.data()));
+	}
+
+	private String automaticExcerpt(ContentNode node, RequestContext context, int excerptLength) {
+		var format = ContentFormatRendererRegistryFeature.formatOf(node.data(), node.path());
+		var renderer = ContentFormatRendererRegistryFeature.resolve(context, format, node.path());
 		var rawContent = "";
 		try {
 			rawContent = contentRepository.load(node)
@@ -54,10 +62,7 @@ public class ContentNodeMapper {
 		} catch (Exception ex) {
 			log.error("could not load content for {}", node.path(), ex);
 		}
-		var excerpt = NodeUtil.excerpt(node, rawContent, excerptLength,
-				context.get(MarkdownRendererFeature.class).markdownRenderer());
-		return new ListNode(name, url, excerpt, MapAccess.of(node.data()));
-
+		return renderer.excerpt(rawContent, excerptLength);
 	}
 
 	public ListNode toListNode(final ContentNode node, final RequestContext context) {

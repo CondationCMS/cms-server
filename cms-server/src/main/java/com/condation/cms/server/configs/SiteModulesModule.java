@@ -28,7 +28,6 @@ import com.condation.cms.api.extensions.TemplateEngineProviderExtensionPoint;
 import com.condation.cms.api.feature.features.ModuleManagerFeature;
 import com.condation.cms.api.hooks.HookSystem;
 import com.condation.cms.api.injector.Injector;
-import com.condation.cms.api.markdown.MarkdownRenderer;
 import com.condation.cms.api.module.SiteModuleContext;
 import com.condation.cms.api.template.TemplateEngine;
 import com.condation.cms.api.theme.Theme;
@@ -61,7 +60,6 @@ public class SiteModulesModule implements com.condation.cms.api.injector.Module 
         injector.register(SiteModuleContext.class, _ -> moduleContext()).singleton();
         injector.register(SiteContentFormatRenderers.class, _ -> new SiteContentFormatRenderers()).singleton();
         injector.register(ContentFormatRendererRegistry.class, i -> i.getInstance(SiteContentFormatRenderers.class)).singleton();
-        injector.register(MarkdownRenderer.class, i -> i.getInstance(SiteContentFormatRenderers.class).markdownRenderer()).singleton();
         injector.register(TemplateEngine.class,
                 i -> resolveTemplateEngine(i.getInstance(SiteProperties.class), i.getInstance(Theme.class),
                         i.getInstance(ModuleManager.class))).singleton();

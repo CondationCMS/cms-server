@@ -23,7 +23,6 @@ package com.condation.cms.templates.filter.impl;
 
 import com.condation.cms.api.content.ContentFormatRendererRegistry;
 import com.condation.cms.api.feature.features.ContentFormatRendererRegistryFeature;
-import com.condation.cms.api.feature.features.MarkdownRendererFeature;
 import com.condation.cms.api.request.RequestContextScope;
 import com.condation.cms.templates.filter.Filter;
 
@@ -37,15 +36,15 @@ public class MarkdownFilter implements Filter {
 
 	@Override
 	public Object apply(Object input, Object... params) {
-		if (input == null || !(input instanceof String)) {
+		if (!(input instanceof String text)) {
 			return input;
 		}
 
 		var requestContext = RequestContextScope.REQUEST_CONTEXT.get();
 
-		if (requestContext.has(ContentFormatRendererRegistryFeature.class) || requestContext.has(MarkdownRendererFeature.class)) {
+		if (requestContext.has(ContentFormatRendererRegistryFeature.class)) {
 			return ContentFormatRendererRegistryFeature.resolve(
-					requestContext, ContentFormatRendererRegistry.MARKDOWN, NAME).render((String) input);
+					requestContext, ContentFormatRendererRegistry.MARKDOWN, NAME).render(text);
 		}
 
 		return input;

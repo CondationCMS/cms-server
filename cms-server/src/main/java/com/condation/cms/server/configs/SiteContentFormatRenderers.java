@@ -25,8 +25,6 @@ import com.condation.cms.api.SiteProperties;
 import com.condation.cms.api.content.ContentFormatRenderer;
 import com.condation.cms.api.content.ContentFormatRendererRegistry;
 import com.condation.cms.api.extensions.ContentFormatRendererProviderExtensionPoint;
-import com.condation.cms.api.extensions.MarkdownRendererProviderExtensionPoint;
-import com.condation.cms.api.markdown.MarkdownRenderer;
 import com.condation.modules.api.ModuleManager;
 import java.util.Collections;
 import java.util.IdentityHashMap;
@@ -50,10 +48,6 @@ public final class SiteContentFormatRenderers implements ContentFormatRendererRe
         var providers = new TreeMap<String, Map<String, Supplier<ContentFormatRenderer>>>();
         for (var provider : modules.extensions(ContentFormatRendererProviderExtensionPoint.class)) {
             register(providers, provider.getFormat(), provider.getName(), provider::getRenderer);
-        }
-        // The module loader indexes services by their exact extension point class.
-        for (var provider : modules.extensions(MarkdownRendererProviderExtensionPoint.class)) {
-            register(providers, MARKDOWN, provider.getName(), provider::getRenderer);
         }
 
         var names = new TreeMap<>(site.contentRenderers());
@@ -110,18 +104,6 @@ public final class SiteContentFormatRenderers implements ContentFormatRendererRe
     @Override
     public Set<String> getSupportedFormats() {
         return renderers.keySet();
-    }
-
-    /** Adapt this site's Markdown choice for legacy injection and request features. */
-    MarkdownRenderer markdownRenderer() {
-        var delegate = getRenderer(MARKDOWN);
-        if (delegate instanceof MarkdownRenderer markdown) {
-            return markdown;
-        }
-        return new MarkdownRenderer() {
-            @Override public String render(String content) { return delegate.render(content); }
-            @Override public String excerpt(String content, int length) { return delegate.excerpt(content, length); }
-        };
     }
 
     @Override

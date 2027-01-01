@@ -37,19 +37,19 @@ class OtherTypesTest {
         assertThat(ExtensionTypes.all().stream().map(ExtensionType::id).toList()).containsExactlyInAnyOrderElementsOf(List.of(
                 "hook", "shortcode", "template-function", "template-component", "realtime", "api-handler",
                 "http-handler", "http-routes", "routes", "template-model", "query-operator", "variant-selector",
-                "backup-post-processing", "cache-provider", "markdown-renderer", "content-format-renderer", "template-engine",
+                "backup-post-processing", "cache-provider", "content-format-renderer", "template-engine",
                 "server-lifecycle", "server-hook", "module-lifecycle"));
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"backup-post-processing", "cache-provider", "markdown-renderer", "content-format-renderer", "template-engine",
+    @ValueSource(strings = {"backup-post-processing", "cache-provider", "content-format-renderer", "template-engine",
         "server-lifecycle", "server-hook"})
     void should_compile_when_default_values_used(String id) {
         assertCompiles(render(id));
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"backup-post-processing", "cache-provider", "markdown-renderer", "content-format-renderer", "template-engine",
+    @ValueSource(strings = {"backup-post-processing", "cache-provider", "content-format-renderer", "template-engine",
         "server-lifecycle", "server-hook"})
     void should_compile_when_value_contains_quote_and_backslash(String id) {
         var type = type(id);
@@ -58,7 +58,7 @@ class OtherTypesTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"cache-provider", "markdown-renderer", "content-format-renderer", "template-engine"})
+    @ValueSource(strings = {"cache-provider", "content-format-renderer", "template-engine"})
     void should_return_given_name_and_mark_rest_as_todo_when_provider(String id) {
         var source = render(id, "name", "my-name");
 
@@ -72,7 +72,6 @@ class OtherTypesTest {
         assertThat(render("cache-provider")).contains("extends CacheProviderExtensionPoint");
         assertThat(render("content-format-renderer")).contains("extends ContentFormatRendererProviderExtensionPoint")
                 .contains("String getFormat()");
-        assertThat(render("markdown-renderer")).contains("extends MarkdownRendererProviderExtensionPoint");
         assertThat(render("template-engine")).contains("extends TemplateEngineProviderExtensionPoint");
         assertThat(render("server-lifecycle")).contains("extends ServerLifecycleExtensionPoint")
                 .contains("void started()").contains("void stopped()");

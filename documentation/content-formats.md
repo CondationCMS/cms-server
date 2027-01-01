@@ -141,6 +141,7 @@ String html = registry.getRenderer("markdown").render(blockText);
 ```
 
 This call skips the global pipeline, hooks and shortcode expansion. The same feature is
-exported in `features.mjs`. Existing `MarkdownRendererProviderExtensionPoint` registrations,
-`MarkdownRenderer` injection and `MarkdownRendererFeature` continue to work.
+exported in `features.mjs`. To provide an alternative Markdown implementation, register
+a `ContentFormatRendererProviderExtensionPoint` whose `getFormat()` returns `"markdown"`.
+Select its name with `content.renderers.markdown`.
 When migrating a provider, switch its annotation and base class together and register it only once.

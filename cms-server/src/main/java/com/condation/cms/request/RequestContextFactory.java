@@ -37,7 +37,6 @@ import com.condation.cms.api.feature.features.ContentParserFeature;
 import com.condation.cms.api.feature.features.HookSystemFeature;
 import com.condation.cms.api.feature.features.InjectorFeature;
 import com.condation.cms.api.feature.features.IsDevModeFeature;
-import com.condation.cms.api.feature.features.MarkdownRendererFeature;
 import com.condation.cms.api.feature.features.RequestFeature;
 import com.condation.cms.api.feature.features.RepositoryFeature;
 import com.condation.cms.api.feature.features.ServerPropertiesFeature;
@@ -50,7 +49,6 @@ import com.condation.cms.api.hooks.HookSystem;
 import com.condation.cms.api.hooks.Hooks;
 import com.condation.cms.api.injector.Injector;
 import com.condation.cms.api.mapper.ContentNodeMapper;
-import com.condation.cms.api.markdown.MarkdownRenderer;
 import com.condation.cms.api.media.MediaService;
 import com.condation.cms.api.model.Parameter;
 import com.condation.cms.api.request.RequestContext;
@@ -128,7 +126,6 @@ public class RequestContextFactory {
 
 		requestContext.add(HookSystemFeature.class, new HookSystemFeature(injector.getInstance(HookSystem.class)));
 		
-		requestContext.add(MarkdownRendererFeature.class, new MarkdownRendererFeature(injector.getInstance(MarkdownRenderer.class)));
 		requestContext.add(TemplateEngineFeature.class, new TemplateEngineFeature(injector.getInstance(TemplateEngine.class)));
 		
 		return requestContext;
@@ -219,7 +216,6 @@ public class RequestContextFactory {
 
 		RenderContext renderContext = new RenderContext(initContentTags(requestContext), theme);
 		requestContext.add(RenderContext.class, renderContext);
-		requestContext.add(MarkdownRendererFeature.class, new MarkdownRendererFeature(injector.getInstance(MarkdownRenderer.class)));
 		requestContext.add(TemplateEngineFeature.class, new TemplateEngineFeature(injector.getInstance(TemplateEngine.class)));
 
 		requestContext.add(RequestExtensions.class, requestExtensions);

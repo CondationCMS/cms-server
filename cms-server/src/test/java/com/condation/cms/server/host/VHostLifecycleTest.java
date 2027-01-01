@@ -24,8 +24,8 @@ package com.condation.cms.server.host;
 import com.condation.cms.api.eventbus.EventBus;
 import com.condation.cms.api.content.ContentFormatRendererRegistry;
 import com.condation.cms.api.feature.features.ContentFormatRendererRegistryFeature;
-import com.condation.cms.api.extensions.MarkdownRendererProviderExtensionPoint;
-import com.condation.cms.api.markdown.MarkdownRenderer;
+import com.condation.cms.api.extensions.ContentFormatRendererProviderExtensionPoint;
+import com.condation.cms.api.content.ContentFormatRenderer;
 import com.condation.cms.content.shortcodes.ShortCodeParser;
 import com.condation.cms.content.shortcodes.ShortCodes;
 import com.condation.cms.api.eventbus.events.lifecycle.HostStoppedEvent;
@@ -229,8 +229,7 @@ class VHostLifecycleTest {
 		restarted.init();
 		var restartedRegistry = restarted.getInjector().getInstance(ContentFormatRendererRegistry.class);
 		assertThat(restartedRegistry.getRenderer(MARKDOWN)).isNotSameAs(previous);
-		assertThat(restarted.getInjector().getInstance(MarkdownRenderer.class).render(source))
-				.isEqualTo(restartedRegistry.getRenderer(MARKDOWN).render(source));
+		assertThat(restartedRegistry.getRenderer(MARKDOWN).render(source)).contains("<strong>hello</strong>");
 	}
 
 	@Test
@@ -239,7 +238,7 @@ class VHostLifecycleTest {
 		var modules = new RecordingModuleManager();
 		var host = create(injector, modules);
 		host.init();
-		var renderer = host.getInjector().getInstance(MarkdownRenderer.class);
+		var renderer = host.getInjector().getInstance(ContentFormatRendererRegistry.class).getRenderer(MARKDOWN);
 		verify(renderer, never()).close();
 
 		host.shutdown();
@@ -281,10 +280,11 @@ class VHostLifecycleTest {
 
 		@Override
 		public <T extends ExtensionPoint> List<T> extensions(Class<T> type) {
-			if (type == MarkdownRendererProviderExtensionPoint.class) {
-				var provider = mock(MarkdownRendererProviderExtensionPoint.class);
+			if (type == ContentFormatRendererProviderExtensionPoint.class) {
+				var provider = mock(ContentFormatRendererProviderExtensionPoint.class);
+				when(provider.getFormat()).thenReturn(MARKDOWN);
 				when(provider.getName()).thenReturn("system");
-				var renderer = mock(MarkdownRenderer.class);
+				var renderer = mock(ContentFormatRenderer.class);
 				when(provider.getRenderer()).thenReturn(renderer);
 				return List.of(type.cast(provider));
 			}

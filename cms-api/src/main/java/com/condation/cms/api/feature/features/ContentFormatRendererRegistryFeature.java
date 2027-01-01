@@ -44,14 +44,10 @@ public record ContentFormatRendererRegistryFeature(ContentFormatRendererRegistry
 	public static ContentFormatRenderer resolve(RequestContext context, String format, String path) {
 		try {
 			var feature = context.get(ContentFormatRendererRegistryFeature.class);
-			if (feature != null) {
-				return feature.registry().getRenderer(format);
+			if (feature == null) {
+				throw new IllegalArgumentException("No renderer registry available");
 			}
-			// Compatibility with request contexts created by older clients.
-			if (ContentFormatRendererRegistry.MARKDOWN.equals(format) && context.has(MarkdownRendererFeature.class)) {
-				return context.get(MarkdownRendererFeature.class).markdownRenderer();
-			}
-			throw new IllegalArgumentException("No renderer registry available");
+			return feature.registry().getRenderer(format);
 		} catch (IllegalArgumentException ex) {
 			throw new ContentFormatException(path, format, ex);
 		}

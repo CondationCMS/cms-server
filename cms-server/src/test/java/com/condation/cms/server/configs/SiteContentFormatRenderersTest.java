@@ -23,8 +23,6 @@ package com.condation.cms.server.configs;
 
 import com.condation.cms.api.content.ContentFormatRenderer;
 import com.condation.cms.api.extensions.ContentFormatRendererProviderExtensionPoint;
-import com.condation.cms.api.extensions.MarkdownRendererProviderExtensionPoint;
-import com.condation.cms.api.markdown.MarkdownRenderer;
 import com.condation.cms.server.host.HtmlTestProvider;
 import com.condation.cms.test.TestSiteProperties;
 import com.condation.modules.api.ModuleManager;
@@ -38,55 +36,56 @@ import static org.mockito.Mockito.*;
 class SiteContentFormatRenderersTest {
 
 	private final ModuleManager modules = mock(ModuleManager.class);
-	private final MarkdownRenderer legacy = mock(MarkdownRenderer.class);
+	private final ContentFormatRenderer fallback = mock(ContentFormatRenderer.class);
 	private final ContentFormatRenderer custom = mock(ContentFormatRenderer.class);
 
-	SiteContentFormatRenderersTest() {
-		var old = mock(MarkdownRendererProviderExtensionPoint.class);
-		when(old.getName()).thenReturn("legacy");
-		when(old.getRenderer()).thenReturn(legacy);
-		when(modules.extensions(MarkdownRendererProviderExtensionPoint.class)).thenReturn(List.of(old));
-	}
+	private final ContentFormatRendererProviderExtensionPoint defaultProvider = provider("markdown", "fallback", fallback);
 
 	private ContentFormatRendererProviderExtensionPoint provider(String format, String name) {
+		return provider(format, name, custom);
+	}
+
+	private ContentFormatRendererProviderExtensionPoint provider(String format, String name, ContentFormatRenderer renderer) {
 		var provider = mock(ContentFormatRendererProviderExtensionPoint.class);
 		when(provider.getFormat()).thenReturn(format);
 		when(provider.getName()).thenReturn(name);
-		when(provider.getRenderer()).thenReturn(custom);
+		when(provider.getRenderer()).thenReturn(renderer);
 		return provider;
 	}
 
 	private SiteContentFormatRenderers site(Map<String, String> selections) {
 		var registry = new SiteContentFormatRenderers();
-		registry.initialize(new TestSiteProperties(Map.of("markdown.engine", "legacy", "content.renderers", selections)), modules);
+		registry.initialize(new TestSiteProperties(Map.of("markdown.engine", "fallback", "content.renderers", selections)), modules);
 		return registry;
 	}
 
 	@Test
-	void independentSelectionsAndExplicitMarkdownAdapter() {
+	void siteSelectionOverridesMarkdownEngineWithoutAffectingOtherSites() {
 		var replacement = provider("markdown", "custom");
 		when(modules.extensions(ContentFormatRendererProviderExtensionPoint.class))
-				.thenReturn(List.of(replacement, new HtmlTestProvider()));
+				.thenReturn(List.of(defaultProvider, replacement, new HtmlTestProvider()));
 		when(custom.render("input")).thenReturn("custom output");
 		try (var first = site(Map.of()); var second = site(Map.of("markdown", "custom"))) {
-			assertThat(first.getRenderer("markdown")).isSameAs(legacy);
+			assertThat(first.getRenderer("markdown")).isSameAs(fallback);
 			assertThat(second.getRenderer("markdown")).isSameAs(custom);
-			assertThat(second.markdownRenderer().render("input")).isEqualTo("custom output");
+			assertThat(second.getRenderer("markdown").render("input")).isEqualTo("custom output");
 			assertThat(first.getRenderer("html").excerpt("<b>Text</b>", 3)).isEqualTo("Tex");
 			verify(replacement).getRenderer();
 		}
-		verify(legacy).close();
+		verify(fallback).close();
 		verify(custom).close();
 	}
 
 	@Test
-	void duplicateAcrossContractsAndMissingOrAmbiguousProvidersFailBeforeConstruction() {
-		var duplicate = provider("markdown", "legacy");
+	void duplicateMissingOrAmbiguousProvidersFailBeforeConstruction() {
+		var duplicate = provider("markdown", "fallback");
 		var plain = provider("html", "plain");
 		var alternate = provider("html", "other");
 		when(modules.extensions(ContentFormatRendererProviderExtensionPoint.class))
-				.thenReturn(List.of(duplicate)).thenReturn(List.of(plain)).thenReturn(List.of(plain, alternate));
-		assertThatThrownBy(() -> site(Map.of())).hasMessageContaining("Duplicate").hasMessageContaining("markdown/legacy");
+				.thenReturn(List.of(defaultProvider, duplicate))
+				.thenReturn(List.of(defaultProvider, plain))
+				.thenReturn(List.of(defaultProvider, plain, alternate));
+		assertThatThrownBy(() -> site(Map.of())).hasMessageContaining("Duplicate").hasMessageContaining("markdown/fallback");
 		assertThatThrownBy(() -> site(Map.of("html", "missing"))).hasMessageContaining("html").hasMessageContaining("missing");
 		assertThatThrownBy(() -> site(Map.of())).hasMessageContaining("plain").hasMessageContaining("other");
 		verify(plain, never()).getRenderer();
@@ -98,7 +97,7 @@ class SiteContentFormatRenderersTest {
 		var second = provider("b", "provider");
 		var failure = new LinkageError("Missing renderer dependency");
 		when(second.getRenderer()).thenThrow(failure);
-		when(modules.extensions(ContentFormatRendererProviderExtensionPoint.class)).thenReturn(List.of(first, second));
+		when(modules.extensions(ContentFormatRendererProviderExtensionPoint.class)).thenReturn(List.of(defaultProvider, first, second));
 
 		assertThatThrownBy(() -> site(Map.of())).isSameAs(failure);
 		verify(custom).close();
@@ -108,7 +107,7 @@ class SiteContentFormatRenderersTest {
 	void sharedInstancesCloseOnceAndPartiallyBuiltSitesReleaseResources() {
 		var first = provider("a", "provider");
 		var second = provider("b", "provider");
-		when(modules.extensions(ContentFormatRendererProviderExtensionPoint.class)).thenReturn(List.of(first, second));
+		when(modules.extensions(ContentFormatRendererProviderExtensionPoint.class)).thenReturn(List.of(defaultProvider, first, second));
 		var registry = site(Map.of());
 		registry.close();
 		registry.close();

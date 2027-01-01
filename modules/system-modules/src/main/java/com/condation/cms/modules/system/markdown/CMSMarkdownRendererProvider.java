@@ -26,10 +26,11 @@ import java.time.Duration;
 
 import com.condation.cms.api.cache.CacheManager;
 import com.condation.cms.api.cache.ICache;
-import com.condation.cms.api.extensions.MarkdownRendererProviderExtensionPoint;
+import com.condation.cms.api.extensions.ContentFormatRendererProviderExtensionPoint;
 import com.condation.cms.api.feature.features.CacheManagerFeature;
 import com.condation.cms.api.feature.features.ServerPropertiesFeature;
-import com.condation.cms.api.markdown.MarkdownRenderer;
+import com.condation.cms.api.content.ContentFormatRenderer;
+import com.condation.cms.api.content.ContentFormatRendererRegistry;
 import com.condation.cms.content.markdown.module.CMSMarkdownRenderer;
 import com.condation.cms.content.markdown.module.CachedCMSMarkdownRenderer;
 import com.condation.modules.api.annotation.Extension;
@@ -38,10 +39,13 @@ import com.condation.modules.api.annotation.Extension;
  *
  * @author t.marx
  */
-@Extension(value = MarkdownRendererProviderExtensionPoint.class, cached = Extension.Caching.TRUE)
-public class CMSMarkdownRendererProvider extends MarkdownRendererProviderExtensionPoint {
+@Extension(value = ContentFormatRendererProviderExtensionPoint.class, cached = Extension.Caching.TRUE)
+public class CMSMarkdownRendererProvider extends ContentFormatRendererProviderExtensionPoint {
 
-	private static volatile MarkdownRenderer activeRenderer;
+	@Override
+	public String getFormat() {
+		return ContentFormatRendererRegistry.MARKDOWN;
+	}
 
 	@Override
 	public String getName() {
@@ -49,31 +53,13 @@ public class CMSMarkdownRendererProvider extends MarkdownRendererProviderExtensi
 	}
 
 	@Override
-	public void init() {
-		if (activeRenderer == null) {
-			synchronized (CMSMarkdownRendererProvider.class) {
-				if (activeRenderer == null) {
-					boolean isProd = getContext().get(ServerPropertiesFeature.class)
-							.serverProperties()
-							.env()
-							.equalsIgnoreCase("prod");
-
-					if (isProd) {
-						var cacheManager = getContext().get(CacheManagerFeature.class).cacheManager();
-						ICache<String, String> cache = cacheManager.get(Constants.CacheNames.MARKDOWN,
-								new CacheManager.CacheConfig(1000L, Duration.ofMinutes(15)));
-						CMSMarkdownRendererProvider.activeRenderer = new CachedCMSMarkdownRenderer(cache);
-					} else {
-						CMSMarkdownRendererProvider.activeRenderer = new CMSMarkdownRenderer();
-					}
-				}
-			}
+	public ContentFormatRenderer getRenderer() {
+		if (!"prod".equalsIgnoreCase(getContext().get(ServerPropertiesFeature.class).serverProperties().env())) {
+			return new CMSMarkdownRenderer();
 		}
+		var cacheManager = getContext().get(CacheManagerFeature.class).cacheManager();
+		ICache<String, String> cache = cacheManager.get(Constants.CacheNames.MARKDOWN,
+				new CacheManager.CacheConfig(1000L, Duration.ofMinutes(15)));
+		return new CachedCMSMarkdownRenderer(cache);
 	}
-
-	@Override
-	public MarkdownRenderer getRenderer() {
-		return activeRenderer;
-	}
-
 }

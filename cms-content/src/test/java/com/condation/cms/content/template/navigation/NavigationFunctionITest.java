@@ -30,7 +30,8 @@ import com.condation.cms.api.feature.features.ConfigurationFeature;
 import com.condation.cms.api.feature.features.ContentNodeMapperFeature;
 import com.condation.cms.api.feature.features.ContentParserFeature;
 import com.condation.cms.api.feature.features.HookSystemFeature;
-import com.condation.cms.api.feature.features.MarkdownRendererFeature;
+import com.condation.cms.api.content.ContentFormatRendererRegistry;
+import com.condation.cms.api.feature.features.ContentFormatRendererRegistryFeature;
 import com.condation.cms.api.feature.features.SitePropertiesFeature;
 import com.condation.cms.api.mapper.ContentNodeMapper;
 import com.condation.cms.api.request.RequestContext;
@@ -114,7 +115,9 @@ public class NavigationFunctionITest {
 		requestContext.add(SitePropertiesFeature.class, new SitePropertiesFeature(siteProperties));
 		requestContext.add(ContentParserFeature.class, new ContentParserFeature(contentParser));
 		requestContext.add(ContentNodeMapperFeature.class, new ContentNodeMapperFeature(new ContentNodeMapper(contentRepository)));
-		requestContext.add(MarkdownRendererFeature.class, new MarkdownRendererFeature(new CMSMarkdownRenderer()));
+		var registry = Mockito.mock(ContentFormatRendererRegistry.class);
+		Mockito.lenient().when(registry.getRenderer(ContentFormatRendererRegistry.MARKDOWN)).thenReturn(new CMSMarkdownRenderer());
+		requestContext.add(ContentFormatRendererRegistryFeature.class, new ContentFormatRendererRegistryFeature(registry));
 		requestContext.add(HookSystemFeature.class, new HookSystemFeature(new CMSHookSystem()));
 
 		Mockito.lenient().when(request.getAttribute("_requestContext")).thenReturn(requestContext);

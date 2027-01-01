@@ -25,6 +25,7 @@ import com.condation.cms.api.feature.features.HookSystemFeature;
 import com.condation.cms.api.request.RequestContext;
 import com.condation.cms.api.template.TemplateEngine;
 import com.condation.cms.hooksystem.CMSHookSystem;
+import java.util.Map;
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
 
@@ -35,11 +36,11 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 public final class ContentPipelineFactory {
 	
-	public static ContentPipeline create (final RequestContext requestContext, final TemplateEngine.Model model) {
-		
+	public static ContentPipeline create(RequestContext requestContext, TemplateEngine.Model model,
+			String path, Map<String, Object> meta) {
 		var hookSystem = (CMSHookSystem)requestContext.get(HookSystemFeature.class).hookSystem();
 		var pipeline = new ContentPipeline(new CMSHookSystem(hookSystem), requestContext, model);
-		pipeline.init();
+		pipeline.init(path, meta);
 		
 		return pipeline;
 	}

@@ -45,8 +45,18 @@ public class TestSiteProperties implements SiteProperties {
 	}
 
 	@Override
-	public String markdownEngine() {
-		return (String) values.get("markdown.engine");
+	public Map<String, String> contentRenderers() {
+		return (Map<String, String>) values.getOrDefault("content.renderers", Map.of());
+	}
+
+	@Override
+	public boolean contentTemplateEnabled() {
+		return (boolean) values.getOrDefault("content.template", false);
+	}
+
+	@Override
+	public boolean contentShortcodesEnabled() {
+		return (boolean) values.getOrDefault("content.shortcodes", true);
 	}
 
 	@Override
@@ -97,11 +107,6 @@ public class TestSiteProperties implements SiteProperties {
 	@Override
 	public String defaultContentType() {
 		return (String) values.getOrDefault("content.type", Constants.DEFAULT_CONTENT_TYPE);
-	}
-
-	@Override
-	public List<String> contentPipeline() {
-		return (List<String>) values.getOrDefault("content.pipeline", Constants.DEFAULT_CONTENT_PIPELINE);
 	}
 
 	@Override

@@ -24,9 +24,10 @@ import com.condation.cms.api.Constants;
 import com.condation.cms.api.SiteProperties;
 import com.condation.cms.api.MultisiteProperties;
 import com.condation.cms.core.configuration.configs.SimpleConfiguration;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
-import org.eclipse.jetty.util.AtomicBiInteger;
+import java.util.Map;
 
 /**
  *
@@ -64,8 +65,33 @@ public class ExtendedSiteProperties implements SiteProperties {
 	}
 
 	@Override
-	public String markdownEngine() {
-		return configuration.getString("markdown.engine", "system");
+	public Map<String, String> contentRenderers() {
+		var renderers = new HashMap<String, String>();
+		configuration.getMap("content.renderers").forEach((format, provider) -> {
+			if (!(provider instanceof String name) || name.isBlank() || format.isBlank()) {
+				throw new IllegalArgumentException("Invalid content.renderers." + format + " for site " + id());
+			}
+			renderers.put(format, name);
+		});
+		return Map.copyOf(renderers);
+	}
+
+	@Override
+	public boolean contentTemplateEnabled() {
+		return contentFlag("content.template", false);
+	}
+
+	@Override
+	public boolean contentShortcodesEnabled() {
+		return contentFlag("content.shortcodes", true);
+	}
+
+	private boolean contentFlag(String key, boolean defaultValue) {
+		var value = configuration.getOrDefault(key, defaultValue);
+		if (value instanceof Boolean enabled) {
+			return enabled;
+		}
+		throw new IllegalArgumentException("Expected a boolean for " + key + " on site " + id());
 	}
 
 	@Override
@@ -120,15 +146,6 @@ public class ExtendedSiteProperties implements SiteProperties {
 	@Override
 	public String defaultContentType() {
 		return configuration.getString("content.type", Constants.DEFAULT_CONTENT_TYPE);
-	}
-
-	@Override
-	public List<String> contentPipeline() {
-		var pipeline = configuration.getList("content.pipeline", String.class);
-		if (!pipeline.isEmpty()) {
-			return pipeline;
-		}
-		return Constants.DEFAULT_CONTENT_PIPELINE;
 	}
 
 	@Override

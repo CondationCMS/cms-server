@@ -32,7 +32,7 @@ import com.condation.cms.api.configuration.configs.SiteConfiguration;
 import com.condation.cms.api.db.Page;
 import com.condation.cms.api.db.cms.ReadOnlyFile;
 import com.condation.cms.api.mapper.ContentNodeMapper;
-import com.condation.cms.api.markdown.MarkdownRenderer;
+import com.condation.cms.api.content.ContentFormatRenderer;
 import com.condation.cms.api.model.ListNode;
 import com.condation.cms.api.repository.ContentRepository;
 import com.condation.cms.content.DefaultContentParser;
@@ -62,7 +62,7 @@ public class NodeListFunctionBuilderNGTest {
 	static ContentRepository contentRepository;
 	
 	static DefaultContentParser parser = new DefaultContentParser();
-	static MarkdownRenderer markdownRenderer = TestHelper.getRenderer();
+	static ContentFormatRenderer markdownRenderer = TestHelper.getRenderer();
 	
 	static Path hostBase;
 	

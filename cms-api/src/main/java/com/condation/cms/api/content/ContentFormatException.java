@@ -1,4 +1,4 @@
-package com.condation.cms.api.extensions;
+package com.condation.cms.api.content;
 
 /*-
  * #%L
@@ -10,27 +10,20 @@ package com.condation.cms.api.extensions;
  * it under the terms of the GNU Affero General Public License as published by
  * the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
- * 
+ *
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
  * GNU General Public License for more details.
- * 
+ *
  * You should have received a copy of the GNU Affero General Public License
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  * #L%
  */
 
-
-import com.condation.cms.api.markdown.MarkdownRenderer;
-
-/**
- *
- * @author t.marx
- */
-public abstract class MarkdownRendererProviderExtensionPoint extends AbstractExtensionPoint {
-
-	public abstract  String getName ();
-	public abstract MarkdownRenderer getRenderer ();
-	
+/** A document cannot be rendered in its requested format. */
+public class ContentFormatException extends RuntimeException {
+	public ContentFormatException(String path, Object format, Throwable cause) {
+		super("Cannot render '" + path + "' with content.format '" + format + "': " + cause.getMessage(), cause);
+	}
 }

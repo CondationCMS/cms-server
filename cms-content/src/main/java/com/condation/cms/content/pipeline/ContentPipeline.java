@@ -21,7 +21,9 @@ package com.condation.cms.content.pipeline;
  * #L%
  */
 import com.condation.cms.api.configuration.configs.SiteConfiguration;
+import com.condation.cms.api.content.ContentFormatException;
 import com.condation.cms.api.feature.features.ConfigurationFeature;
+import com.condation.cms.api.feature.features.ContentFormatRendererRegistryFeature;
 import com.condation.cms.api.feature.features.TemplateEngineFeature;
 import com.condation.cms.api.hooks.HookSystem;
 import com.condation.cms.api.hooks.Hooks;
@@ -29,8 +31,7 @@ import com.condation.cms.api.request.RequestContext;
 import com.condation.cms.api.template.TemplateEngine;
 import com.condation.cms.content.RenderContext;
 import java.io.IOException;
-import java.util.List;
-import java.util.concurrent.atomic.AtomicInteger;
+import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
@@ -46,29 +47,42 @@ public class ContentPipeline {
 	private final RequestContext requestContext;
 	private final TemplateEngine.Model model;
 	
-	protected void init() {
+	protected void init(String path, Map<String, Object> meta) {
+		var site = requestContext.get(ConfigurationFeature.class)
+				.configuration().get(SiteConfiguration.class).siteProperties();
 
-		List<String> pipeline = requestContext.get(ConfigurationFeature.class)
-				.configuration().get(SiteConfiguration.class)
-				.siteProperties().contentPipeline();
-
-		AtomicInteger prio = new AtomicInteger(10);
-		pipeline.forEach(processor -> {
-			switch (processor) {
-				case "markdown" -> hookSystem.<String>registerFilter(Hooks.CONTENT_FILTER.hook(), ctx -> processMarkdown(ctx.value()), prio.getAndAdd(10));
-				case "shortCodes" -> hookSystem.<String>registerFilter(Hooks.CONTENT_FILTER.hook(), ctx -> processShortCodes(ctx.value()), prio.getAndAdd(10));
-				case "template" -> hookSystem.<String>registerFilter(Hooks.CONTENT_FILTER.hook(), ctx -> processTemplate(ctx.value()), prio.getAndAdd(10));
-			}
-		});
-
+		// Preserve the default hook slots when optional processing is toggled.
+		registerRenderer(path, meta, 10);
+		if (site.contentTemplateEnabled()) {
+			registerTemplate(15);
+		}
+		if (site.contentShortcodesEnabled()) {
+			registerShortcodes(20);
+		}
 	}
-	
+
+	private void registerRenderer(String path, Map<String, Object> meta, int priority) {
+		String format = ContentFormatRendererRegistryFeature.formatOf(meta, path);
+		var renderer = ContentFormatRendererRegistryFeature.resolve(requestContext, format, path);
+		hookSystem.<String>registerFilter(Hooks.CONTENT_FILTER.hook(), ctx -> {
+			try {
+				return renderer.render(ctx.value());
+			} catch (RuntimeException ex) {
+				throw new ContentFormatException(path, format, ex);
+			}
+		}, priority);
+	}
+
+	private void registerTemplate(int priority) {
+		hookSystem.<String>registerFilter(Hooks.CONTENT_FILTER.hook(), ctx -> processTemplate(ctx.value()), priority);
+	}
+
+	private void registerShortcodes(int priority) {
+		hookSystem.<String>registerFilter(Hooks.CONTENT_FILTER.hook(), ctx -> processShortCodes(ctx.value()), priority);
+	}
+
 	public String process(String rawContent) {
 		return hookSystem.doFilter(Hooks.CONTENT_FILTER.hook(), rawContent);
-	}
-
-	private String processMarkdown(String content) {
-		return requestContext.get(RenderContext.class).markdownRenderer().render(content);
 	}
 
 	private String processShortCodes(String content) {

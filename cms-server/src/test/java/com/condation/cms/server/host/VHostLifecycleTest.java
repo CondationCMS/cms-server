@@ -22,6 +22,12 @@ package com.condation.cms.server.host;
  */
 
 import com.condation.cms.api.eventbus.EventBus;
+import com.condation.cms.api.content.ContentFormatRendererRegistry;
+import com.condation.cms.api.feature.features.ContentFormatRendererRegistryFeature;
+import com.condation.cms.api.extensions.ContentFormatRendererProviderExtensionPoint;
+import com.condation.cms.api.content.ContentFormatRenderer;
+import com.condation.cms.content.shortcodes.ShortCodeParser;
+import com.condation.cms.content.shortcodes.ShortCodes;
 import com.condation.cms.api.eventbus.events.lifecycle.HostStoppedEvent;
 import com.condation.cms.api.injector.Binding;
 import com.condation.cms.api.injector.Injector;
@@ -52,7 +58,12 @@ import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.api.parallel.Resources;
 import org.quartz.Scheduler;
 
+import static com.condation.cms.api.content.ContentFormatRendererRegistry.MARKDOWN;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
@@ -195,13 +206,44 @@ class VHostLifecycleTest {
 	}
 
 	@Test
+	void discoversSystemMarkdownAndHtmlAfterModuleActivation() throws Exception {
+		validSite();
+		var host = create();
+		host.init();
+		var registry = host.getInjector().getInstance(ContentFormatRendererRegistry.class);
+		var source = "**hello**";
+		assertThat(registry.getSupportedFormats()).contains(MARKDOWN, "html");
+		assertThat(registry.getRenderer("html").render(source)).isEqualTo(source);
+		assertThat(registry.getRenderer(MARKDOWN).render(source)).contains("<strong>hello</strong>");
+		assertThat(host.getInjector().getInstance(SiteModuleContext.class)
+				.get(ContentFormatRendererRegistryFeature.class).registry()).isSameAs(registry);
+
+		var shortcodes = ShortCodes.builder(host.getInjector().getInstance(ShortCodeParser.class))
+				.register("box", params -> params.get("_content").toString()).build();
+		assertThat(shortcodes.replace("[[box render-markdown=true]]" + source + "[[/box]]"))
+				.isEqualTo(registry.getRenderer(MARKDOWN).render(source));
+
+		var previous = registry.getRenderer(MARKDOWN);
+		host.shutdown();
+		var restarted = create();
+		restarted.init();
+		var restartedRegistry = restarted.getInjector().getInstance(ContentFormatRendererRegistry.class);
+		assertThat(restartedRegistry.getRenderer(MARKDOWN)).isNotSameAs(previous);
+		assertThat(restartedRegistry.getRenderer(MARKDOWN).render(source)).contains("<strong>hello</strong>");
+	}
+
+	@Test
 	void shutdownClosesTheModuleManager() throws Exception {
 		validSite();
 		var modules = new RecordingModuleManager();
 		var host = create(injector, modules);
 		host.init();
+		var renderer = host.getInjector().getInstance(ContentFormatRendererRegistry.class).getRenderer(MARKDOWN);
+		verify(renderer, never()).close();
 
 		host.shutdown();
+		host.shutdown();
+		verify(renderer).close();
 		created.remove(host);
 
 		assertThat(modules.closed).isTrue();
@@ -238,6 +280,14 @@ class VHostLifecycleTest {
 
 		@Override
 		public <T extends ExtensionPoint> List<T> extensions(Class<T> type) {
+			if (type == ContentFormatRendererProviderExtensionPoint.class) {
+				var provider = mock(ContentFormatRendererProviderExtensionPoint.class);
+				when(provider.getFormat()).thenReturn(MARKDOWN);
+				when(provider.getName()).thenReturn("system");
+				var renderer = mock(ContentFormatRenderer.class);
+				when(provider.getRenderer()).thenReturn(renderer);
+				return List.of(type.cast(provider));
+			}
 			return List.of();
 		}
 

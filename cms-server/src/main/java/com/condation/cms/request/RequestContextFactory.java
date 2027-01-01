@@ -31,11 +31,12 @@ import com.condation.cms.api.extensions.RegisterShortCodesExtensionPoint;
 import com.condation.cms.api.feature.features.VisitorContextFeature;
 import com.condation.cms.api.feature.features.ConfigurationFeature;
 import com.condation.cms.api.feature.features.ContentNodeMapperFeature;
+import com.condation.cms.api.content.ContentFormatRendererRegistry;
+import com.condation.cms.api.feature.features.ContentFormatRendererRegistryFeature;
 import com.condation.cms.api.feature.features.ContentParserFeature;
 import com.condation.cms.api.feature.features.HookSystemFeature;
 import com.condation.cms.api.feature.features.InjectorFeature;
 import com.condation.cms.api.feature.features.IsDevModeFeature;
-import com.condation.cms.api.feature.features.MarkdownRendererFeature;
 import com.condation.cms.api.feature.features.RequestFeature;
 import com.condation.cms.api.feature.features.RepositoryFeature;
 import com.condation.cms.api.feature.features.ServerPropertiesFeature;
@@ -48,7 +49,6 @@ import com.condation.cms.api.hooks.HookSystem;
 import com.condation.cms.api.hooks.Hooks;
 import com.condation.cms.api.injector.Injector;
 import com.condation.cms.api.mapper.ContentNodeMapper;
-import com.condation.cms.api.markdown.MarkdownRenderer;
 import com.condation.cms.api.media.MediaService;
 import com.condation.cms.api.model.Parameter;
 import com.condation.cms.api.request.RequestContext;
@@ -100,6 +100,8 @@ public class RequestContextFactory {
 		addRepositories(requestContext);
 
 		requestContext.add(ThemeFeature.class, new ThemeFeature(theme));
+		requestContext.add(ContentFormatRendererRegistryFeature.class,
+				new ContentFormatRendererRegistryFeature(injector.getInstance(ContentFormatRendererRegistry.class)));
 		requestContext.add(ContentParserFeature.class, new ContentParserFeature(injector.getInstance(ContentParser.class)));
 		requestContext.add(ContentNodeMapperFeature.class, new ContentNodeMapperFeature(injector.getInstance(ContentNodeMapper.class)));
 		requestContext.add(WorkflowStatusFeature.class, new WorkflowStatusFeature(injector.getInstance(WFStatusProvider.class)));
@@ -124,7 +126,6 @@ public class RequestContextFactory {
 
 		requestContext.add(HookSystemFeature.class, new HookSystemFeature(injector.getInstance(HookSystem.class)));
 		
-		requestContext.add(MarkdownRendererFeature.class, new MarkdownRendererFeature(injector.getInstance(MarkdownRenderer.class)));
 		requestContext.add(TemplateEngineFeature.class, new TemplateEngineFeature(injector.getInstance(TemplateEngine.class)));
 		
 		return requestContext;
@@ -137,17 +138,13 @@ public class RequestContextFactory {
 		
 		requestContext.add(RequestFeature.class, new RequestFeature(request.getContext().getContextPath(), uri, queryParameters, request));
 		
-		var markdownRenderer = injector.getInstance(MarkdownRenderer.class);
 		var extensionManager = injector.getInstance(ExtensionManager.class);
 		
 		initHookSystem(requestContext);
 
 		RequestExtensions requestExtensions = extensionManager.newContext(theme, requestContext);
 
-		RenderContext renderContext = new RenderContext(
-				markdownRenderer,
-				initContentTags(requestContext),
-				theme);
+		RenderContext renderContext = new RenderContext(initContentTags(requestContext), theme);
 		requestContext.add(RenderContext.class, renderContext);
 
 		requestContext.add(RequestExtensions.class, requestExtensions);
@@ -183,7 +180,6 @@ public class RequestContextFactory {
 	private RequestContext create() throws IOException {
 
 		var theme = injector.getInstance(Theme.class);
-		var markdownRenderer = injector.getInstance(MarkdownRenderer.class);
 		var extensionManager = injector.getInstance(ExtensionManager.class);
 		var siteProperties = injector.getInstance(SiteProperties.class);
 		var siteMediaService = injector.getInstance(MediaService.class);
@@ -193,6 +189,8 @@ public class RequestContextFactory {
 		addRepositories(requestContext);
 
 		requestContext.add(ThemeFeature.class, new ThemeFeature(theme));
+		requestContext.add(ContentFormatRendererRegistryFeature.class,
+				new ContentFormatRendererRegistryFeature(injector.getInstance(ContentFormatRendererRegistry.class)));
 		requestContext.add(ContentParserFeature.class, new ContentParserFeature(injector.getInstance(ContentParser.class)));
 		requestContext.add(ContentNodeMapperFeature.class, new ContentNodeMapperFeature(injector.getInstance(ContentNodeMapper.class)));
 		requestContext.add(WorkflowStatusFeature.class, new WorkflowStatusFeature(injector.getInstance(WFStatusProvider.class)));
@@ -216,12 +214,8 @@ public class RequestContextFactory {
 
 		RequestExtensions requestExtensions = extensionManager.newContext(theme, requestContext);
 
-		RenderContext renderContext = new RenderContext(
-				markdownRenderer,
-				initContentTags(requestContext),
-				theme);
+		RenderContext renderContext = new RenderContext(initContentTags(requestContext), theme);
 		requestContext.add(RenderContext.class, renderContext);
-		requestContext.add(MarkdownRendererFeature.class, new MarkdownRendererFeature(markdownRenderer));
 		requestContext.add(TemplateEngineFeature.class, new TemplateEngineFeature(injector.getInstance(TemplateEngine.class)));
 
 		requestContext.add(RequestExtensions.class, requestExtensions);

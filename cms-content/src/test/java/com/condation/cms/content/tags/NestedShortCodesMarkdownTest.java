@@ -48,7 +48,6 @@ public class NestedShortCodesMarkdownTest extends ContentBaseTest {
 	public void init() {
 		markdownRenderer = new CMSMarkdownRenderer();
 		
-		// ShortCodeParser mit MarkdownRenderer erstellen
 		var parser = getTagParser(markdownRenderer);
 		
 		var builder = ShortCodes.builder(parser);
@@ -119,6 +118,20 @@ public class NestedShortCodesMarkdownTest extends ContentBaseTest {
 			.contains("<em>kursiver Text</em>")
 			.contains("<div class='box'>")
 			.contains("<div class='alert alert-info'>");
+	}
+
+	@Test
+	void nestedHtmlIsNeverPassedToTheParentsMarkdownRenderer() {
+		var codes = ShortCodes.builder(getTagParser(markdownRenderer))
+				.register("panel", params -> "<aside>" + params.get("_content") + "</aside>")
+				.register("example", params -> "<code>**literal** {{value}} [[example /]]</code>")
+				.build();
+		var body = "[[panel render-markdown=true]]**heading**\n\n[[example /]][[/panel]]";
+		String result = codes.replace(markdownRenderer.render(body));
+		Assertions.assertThat(result)
+				.contains("<strong>heading</strong>")
+				.contains("<code>**literal** {{value}} [[example /]]</code>")
+				.doesNotContain("<strong>literal</strong>");
 	}
 
 	/**
@@ -195,7 +208,7 @@ public class NestedShortCodesMarkdownTest extends ContentBaseTest {
 			.contains("<div class='box'>");
 		
 		// Wichtig: Das ursprüngliche < und > sollten nicht zu HTML-Entities entkommen sein
-		// (dies hängt von der MarkdownRenderer-Implementierung ab)
+		// (dies hängt von der Markdown-Implementierung ab)
 	}
 
 	/**
@@ -203,7 +216,7 @@ public class NestedShortCodesMarkdownTest extends ContentBaseTest {
 	 * Test dass Code-Blöcke NICHT gerendert werden (da render-markdown nicht gesetzt ist)
 	 * 
 	 * Mit der neuen Implementierung:
-	 * - Code-Blöcke werden standardmäßig NICHT durch MarkdownRenderer gerendert
+	 * - Code-Blöcke werden standardmäßig NICHT als Markdown gerendert
 	 * - Resultat: Keine doppelten <pre> Tags mehr! ✅
 	 */
 	@Test

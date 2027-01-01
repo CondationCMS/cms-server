@@ -24,24 +24,9 @@ package com.condation.cms.content;
 
 import com.condation.cms.api.annotations.FeatureScope;
 import com.condation.cms.api.feature.Feature;
-import com.condation.cms.api.markdown.MarkdownRenderer;
 import com.condation.cms.api.theme.Theme;
 import com.condation.cms.content.shortcodes.ShortCodes;
-import lombok.extern.slf4j.Slf4j;
 
-/**
- *
- * @author t.marx
- */
-@Slf4j
 @FeatureScope(FeatureScope.Scope.REQUEST)
-public record RenderContext(MarkdownRenderer markdownRenderer, ShortCodes shortCodes, Theme theme) 
-		implements AutoCloseable, Feature {
-
-	@Override
-	public void close() throws Exception {
-		markdownRenderer.close();
-	}
-	
-	
+public record RenderContext(ShortCodes shortCodes, Theme theme) implements Feature {
 }

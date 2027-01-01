@@ -44,7 +44,7 @@ import lombok.extern.slf4j.Slf4j;
  * Two method styles are supported for each hook type:
  * <ul>
  *   <li><b>Context style</b> – single {@code ActionContext} / {@code FilterContext} parameter (original API)</li>
- *   <li><b>Named-params style</b> (actions) – every parameter carries {@link Param}; values are resolved
+ *   <li><b>Named-params style</b> (actions) – every parameter carries {@link com.condation.cms.api.annotations.Param}; values are resolved
  *       by name from the hook's argument map at invocation time</li>
  *   <li><b>Direct-value style</b> (filters) – single non-{@code FilterContext} parameter; receives the
  *       current filter value directly</li>

@@ -172,13 +172,16 @@ public final class VHostManager {
 
 	private VHost create(SiteUtil.Site site) throws IOException {
 		var host = factory.create(site, injector, server, context);
+		boolean initialized = false;
 		try {
 			host.startUpWarmup();
 			host.init();
+			initialized = true;
 			return host;
-		} catch (IOException | RuntimeException e) {
-			host.shutdown();
-			throw e;
+		} finally {
+			if (!initialized) {
+				host.shutdown();
+			}
 		}
 	}
 

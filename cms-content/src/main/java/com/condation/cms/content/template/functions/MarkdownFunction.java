@@ -21,13 +21,13 @@ package com.condation.cms.content.template.functions;
  * #L%
  */
 
-import com.condation.cms.api.markdown.MarkdownRenderer;
+import com.condation.cms.api.content.ContentFormatRenderer;
 
 public class MarkdownFunction {
 
-    private final MarkdownRenderer renderer;
+    private final ContentFormatRenderer renderer;
 
-    public MarkdownFunction(MarkdownRenderer renderer) {
+    public MarkdownFunction(ContentFormatRenderer renderer) {
         this.renderer = renderer;
     }
 

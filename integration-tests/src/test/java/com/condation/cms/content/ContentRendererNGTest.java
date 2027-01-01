@@ -31,8 +31,16 @@ import com.condation.cms.api.Constants;
 import com.condation.cms.api.SiteProperties;
 import com.condation.cms.api.configuration.Configuration;
 import com.condation.cms.api.configuration.configs.SiteConfiguration;
+import com.condation.cms.api.content.ContentFormatException;
+import com.condation.cms.api.content.ContentFormatRenderer;
+import com.condation.cms.api.content.ContentFormatRendererRegistry;
+import com.condation.cms.api.db.ContentNode;
 import com.condation.cms.api.db.cms.ReadOnlyFile;
-import com.condation.cms.api.markdown.MarkdownRenderer;
+import com.condation.cms.api.repository.ContentDocument;
+import com.condation.cms.api.repository.ContentResource;
+import com.condation.cms.api.repository.Section;
+import com.condation.cms.content.markdown.module.CMSMarkdownRenderer;
+import java.util.List;
 import com.condation.cms.api.template.TemplateEngine;
 import com.condation.cms.api.repository.ContentRepository;
 import com.condation.cms.core.eventbus.DefaultEventBus;
@@ -62,7 +70,6 @@ import org.mockito.junit.jupiter.MockitoExtension;
 public class ContentRendererNGTest extends TemplateEngineTest {
 	
 	static DefaultContentRenderer contentRenderer;
-	static MarkdownRenderer markdownRenderer;
 	
 	static ModuleManager moduleManager = new MockModuleManager();
 	static FileDB db;
@@ -91,7 +98,6 @@ public class ContentRendererNGTest extends TemplateEngineTest {
 			}
 		}, config);
 		db.init();
-		markdownRenderer = TestHelper.getRenderer();
 		TemplateEngine templates = new TestTemplateEngine(db);
 		contentRepository = new FileSystemContentRepository(
 				db.getContent(), db.getFileSystem(),
@@ -128,6 +134,49 @@ public class ContentRendererNGTest extends TemplateEngineTest {
 		Assertions.assertThat(content).isEqualToIgnoringWhitespace(expectedHTML);
 	}
 	
+	@Test
+	void unsupportedSectionFormatFailsWithSectionPathAndFormat() throws Exception {
+		var section = new Section("test.sidebar.md", "test.md", "sidebar",
+				Map.of("template", "test.ftl", "content", Map.of("format", "unknown")), "body");
+		var registry = Mockito.mock(ContentFormatRendererRegistry.class);
+		Mockito.when(registry.getRenderer("markdown")).thenReturn(new CMSMarkdownRenderer());
+		Mockito.when(registry.getRenderer("unknown")).thenThrow(new IllegalArgumentException("Unsupported format"));
+		try (var context = TestHelper.requestContext(registry)) {
+			Assertions.assertThatThrownBy(() -> contentRenderer.renderSections(List.of(section), context))
+					.isInstanceOf(ContentFormatException.class)
+					.hasMessageContaining(section.id()).hasMessageContaining("unknown");
+		}
+	}
+
+	@Test
+	void sectionUsesItsOwnFrontmatterAndDoesNotChangeThePageFormat() throws Exception {
+		var resource = Mockito.mock(ContentResource.class);
+		Mockito.when(resource.path()).thenReturn("test.sidebar.md");
+		Mockito.when(resource.content()).thenReturn("""
+				---
+				template: test.ftl
+				content:
+				  format: html
+				---
+				**hello**
+				""");
+		var parsed = new DefaultContentParser().parse(resource);
+		var section = new Section(resource.path(), "test.md", "sidebar", parsed.meta(), parsed.content());
+		var registry = Mockito.mock(ContentFormatRendererRegistry.class);
+		var html = Mockito.mock(ContentFormatRenderer.class);
+		Mockito.when(html.render(parsed.content())).thenReturn(parsed.content());
+		Mockito.when(registry.getRenderer("html")).thenReturn(html);
+		Mockito.when(registry.getRenderer("markdown")).thenReturn(new CMSMarkdownRenderer());
+		try (var context = TestHelper.requestContext(registry)) {
+			var entries = contentRenderer.renderSections(List.of(section), context);
+			Assertions.assertThat(entries.get("sidebar").getFirst().content()).contains("**hello**");
+			var page = new ContentNode("test.md", "/test", "test.md", Map.of("template", "test.ftl"));
+			var rendered = contentRenderer.render(new ContentDocument(page, parsed.content()), context, entries);
+			Assertions.assertThat(rendered).contains("<strong>hello</strong>");
+			Mockito.verify(html).render(parsed.content());
+		}
+	}
+
 	@Test
 	public void test_subfolder() throws IOException {
 		var expectedHTML = """

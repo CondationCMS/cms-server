@@ -30,7 +30,7 @@ import com.condation.cms.api.configuration.Configuration;
 import com.condation.cms.api.configuration.configs.SiteConfiguration;
 import com.condation.cms.api.db.cms.ReadOnlyFile;
 import com.condation.cms.api.mapper.ContentNodeMapper;
-import com.condation.cms.api.markdown.MarkdownRenderer;
+import com.condation.cms.api.content.ContentFormatRenderer;
 import com.condation.cms.api.model.NavNode;
 import com.condation.cms.api.repository.ContentRepository;
 import com.condation.cms.content.DefaultContentParser;
@@ -59,7 +59,7 @@ public class NavigationFunctionNGTest {
 	static NavigationFunction navigationFunction;
 	private static FileDB db;
 	private static ContentRepository contentRepository;
-	static MarkdownRenderer markdownRenderer = TestHelper.getRenderer();
+	static ContentFormatRenderer markdownRenderer = TestHelper.getRenderer();
 	static Path hostBase = Path.of("hosts/test/");
 
 	@AfterAll

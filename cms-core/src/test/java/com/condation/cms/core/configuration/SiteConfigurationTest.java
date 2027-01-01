@@ -73,6 +73,57 @@ public class SiteConfigurationTest {
 	}
 
 	@Test
+	void contentRendererSelectionsMergeAcrossProfiles(@TempDir Path site) throws IOException {
+		Files.writeString(site.resolve("site.toml"), "[content.renderers]\nmarkdown = 'system'\nhtml = 'plain'\n");
+		Files.writeString(site.resolve("site-prod.yaml"), "content:\n  renderers:\n    markdown: custom\n");
+		var properties = new ExtendedSiteProperties(ConfigurationFactory.siteConfiguration("prod", site));
+		Assertions.assertThat(properties.contentRenderers()).containsEntry("markdown", "custom").containsEntry("html", "plain");
+	}
+
+	@Test
+	void fixedContentProcessingDefaultsAndProfileSwitches(@TempDir Path site) throws IOException {
+		Files.writeString(site.resolve("site.toml"), "id = 'example'\n");
+		var properties = new ExtendedSiteProperties(ConfigurationFactory.siteConfiguration("prod", site));
+		Assertions.assertThat(properties.contentTemplateEnabled()).isFalse();
+		Assertions.assertThat(properties.contentShortcodesEnabled()).isTrue();
+
+		Files.writeString(site.resolve("site.toml"), "[content]\nshortcodes = false\n");
+		Files.writeString(site.resolve("site-prod.yaml"), "content:\n  template: true\n");
+		properties = new ExtendedSiteProperties(ConfigurationFactory.siteConfiguration("prod", site));
+		Assertions.assertThat(properties.contentTemplateEnabled()).isTrue();
+		Assertions.assertThat(properties.contentShortcodesEnabled()).isFalse();
+	}
+
+	@Test
+	void contentSwitchesFollowProfileReload(@TempDir Path site) throws IOException {
+		Files.writeString(site.resolve("site.toml"), "[content]\nshortcodes = false\n");
+		var config = ConfigurationFactory.siteConfiguration("prod", site);
+		var properties = new ExtendedSiteProperties(config);
+		Assertions.assertThat(properties.contentTemplateEnabled()).isFalse();
+		Files.writeString(site.resolve("site-prod.yaml"), "content:\n  template: true\n");
+		config.reload();
+		Assertions.assertThat(properties.contentTemplateEnabled()).isTrue();
+		Assertions.assertThat(properties.contentShortcodesEnabled()).isFalse();
+	}
+
+	@Test
+	void invalidContentSwitchIdentifiesTheKeyAndSite(@TempDir Path site) throws IOException {
+		Files.writeString(site.resolve("site.toml"), "id = 'sample'\n[content]\ntemplate = 'false'\n");
+		var properties = new ExtendedSiteProperties(ConfigurationFactory.siteConfiguration("prod", site));
+		Assertions.assertThatThrownBy(properties::contentTemplateEnabled).isInstanceOf(IllegalArgumentException.class)
+				.hasMessageContaining("content.template").hasMessageContaining("sample");
+	}
+
+	@Test
+	void invalidProfileSwitchDoesNotFallBackToBaseValue(@TempDir Path site) throws IOException {
+		Files.writeString(site.resolve("site.toml"), "id = 'sample'\n[content]\nshortcodes = false\n");
+		Files.writeString(site.resolve("site-prod.yaml"), "content:\n  shortcodes: 'true'\n");
+		var properties = new ExtendedSiteProperties(ConfigurationFactory.siteConfiguration("prod", site));
+		Assertions.assertThatThrownBy(properties::contentShortcodesEnabled).isInstanceOf(IllegalArgumentException.class)
+				.hasMessageContaining("content.shortcodes").hasMessageContaining("sample");
+	}
+
+	@Test
 	public void test_hostname() {
 		var hostnames = siteProperties.hostnames();
 		

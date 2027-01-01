@@ -10,12 +10,12 @@ package com.condation.cms.maven.add.types;
  * it under the terms of the GNU Affero General Public License as published by
  * the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
- * 
+ *
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
  * GNU General Public License for more details.
- * 
+ *
  * You should have received a copy of the GNU Affero General Public License
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  * #L%
@@ -27,11 +27,14 @@ import com.condation.cms.maven.add.Question;
 /**
  * Provider extension, the provided implementation has to be completed.
  */
-public final class MarkdownRendererType extends BaseType {
+public final class ContentFormatRendererType extends BaseType {
 
-    public MarkdownRendererType() {
-        super("markdown-renderer", "Markdown renderer provider",
-                Question.text("name", "Name", "my-markdown"));
+    private static final String FORMAT = "format";
+
+    public ContentFormatRendererType() {
+        super("content-format-renderer", "Content format renderer provider",
+                Question.text(FORMAT, "Format", "html"),
+                Question.text("name", "Name", "my-renderer"));
     }
 
     @Override
@@ -39,12 +42,17 @@ public final class MarkdownRendererType extends BaseType {
         return fill(spec, """
                 package {{package}};
 
-                import com.condation.cms.api.markdown.MarkdownRenderer;
-                import com.condation.cms.api.extensions.MarkdownRendererProviderExtensionPoint;
+                import com.condation.cms.api.content.ContentFormatRenderer;
+                import com.condation.cms.api.extensions.ContentFormatRendererProviderExtensionPoint;
                 import com.condation.modules.api.annotation.Extension;
 
-                @Extension(MarkdownRendererProviderExtensionPoint.class)
-                public class {{class}} extends MarkdownRendererProviderExtensionPoint {
+                @Extension(ContentFormatRendererProviderExtensionPoint.class)
+                public class {{class}} extends ContentFormatRendererProviderExtensionPoint {
+
+                    @Override
+                    public String getFormat() {
+                        return "{{format}}";
+                    }
 
                     @Override
                     public String getName() {
@@ -52,11 +60,11 @@ public final class MarkdownRendererType extends BaseType {
                     }
 
                     @Override
-                    public MarkdownRenderer getRenderer() {
+                    public ContentFormatRenderer getRenderer() {
                         throw new UnsupportedOperationException("TODO");
                     }
                 }
                 """,
-                "name", literal(spec, "name"));
+                FORMAT, literal(spec, FORMAT), "name", literal(spec, "name"));
     }
 }

@@ -87,7 +87,9 @@ class DefaultSiteServiceTest {
 	private record StubSiteProperties(String id, String group, Locale locale) implements SiteProperties {
 
 		@Override public List<String> hostnames() { return List.of("localhost"); }
-		@Override public String markdownEngine() { return "system"; }
+		@Override public Map<String, String> contentRenderers() { return Map.of(); }
+		@Override public boolean contentTemplateEnabled() { return false; }
+		@Override public boolean contentShortcodesEnabled() { return true; }
 		@Override public String contextPath() { return "/"; }
 		@Override public String baseUrl() { return "https://example.test"; }
 		@Override public Object get(String field) { return null; }
@@ -96,7 +98,6 @@ class DefaultSiteServiceTest {
 		@Override public String queryIndexMode() { return "MEMORY"; }
 		@Override public String language() { return locale.getLanguage(); }
 		@Override public String defaultContentType() { return "text/markdown"; }
-		@Override public List<String> contentPipeline() { return List.of(); }
 		@Override public String cacheEngine() { return "default"; }
 		@Override public String templateEngine() { return "system"; }
 		@Override public List<String> activeModules() { return List.of(); }

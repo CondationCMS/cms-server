@@ -24,6 +24,7 @@ import com.condation.cms.api.request.RequestContextScope;
 import com.condation.cms.content.markdown.rules.block.ParagraphBlockRule;
 import com.condation.cms.content.markdown.rules.inline.TextInlineRule;
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.util.List;
 import java.util.function.Supplier;
 
@@ -86,14 +87,14 @@ public class CMSMarkdown {
 			try {
 				return renderInlineElements(content, documentOffset);
 			} catch (IOException ioe) {
-				return "";
+				throw new UncheckedIOException(ioe);
 			}
 		};
 		BlockRenderer blockRenderer = (content) -> {
 			try {
 				return this.render(content);
 			} catch (IOException e) {
-				return "";
+				throw new UncheckedIOException(e);
 			}
 		};
 

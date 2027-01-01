@@ -35,7 +35,9 @@ import com.condation.cms.api.feature.features.HookSystemFeature;
 import com.condation.cms.api.feature.features.InjectorFeature;
 import com.condation.cms.api.feature.features.IsDevModeFeature;
 import com.condation.cms.api.feature.features.IsPreviewFeature;
-import com.condation.cms.api.feature.features.MarkdownRendererFeature;
+import com.condation.cms.api.content.ContentFormatException;
+import com.condation.cms.api.content.ContentFormatRendererRegistry;
+import com.condation.cms.api.feature.features.ContentFormatRendererRegistryFeature;
 import com.condation.cms.api.feature.features.RequestFeature;
 import com.condation.cms.api.feature.features.ServerPropertiesFeature;
 import com.condation.cms.api.feature.features.SiteMediaServiceFeature;
@@ -160,6 +162,8 @@ public class DefaultContentRenderer implements ContentRenderer {
 						Constants.DEFAULT_SECTION_ENTRY_LAYOUT_ORDER);
 				renderedSections.computeIfAbsent(section.name(), ignored -> new ArrayList<>())
 						.add(new SectionEntry(section.name(), index, renderedContent, section.data()));
+			} catch (ContentFormatException ex) {
+				throw ex;
 			} catch (Exception ex) {
 				log.error("error rendering section {}", section.id(), ex);
 			}
@@ -219,12 +223,6 @@ public class DefaultContentRenderer implements ContentRenderer {
 						"",
 						Optional.of(document.node())),
 				model -> model.values.put("page", page));
-	}
-
-	private String renderContent(final String rawContent, final RequestContext context, final TemplateEngine.Model model) {
-		var pipeline = ContentPipelineFactory.create(context, model);
-		
-		return pipeline.process(rawContent);
 	}
 
 	@Override
@@ -327,7 +325,11 @@ public class DefaultContentRenderer implements ContentRenderer {
 		var modelCopy = model.copy();
 		modelCopy.values.putAll(namespace.getNamespaces());
 		
-		String content = renderContent(rawContent, context, modelCopy);
+		// A view's body is a query definition already consumed by ViewResolver.
+		Map<String, Object> bodyMeta = rawContent.isEmpty() && Constants.NodeType.VIEW.equals(meta.get(Constants.MetaFields.TYPE))
+				? Map.of() : meta;
+		var pipeline = ContentPipelineFactory.create(context, modelCopy, contentNode.map(ContentNode::path).orElse(uri), bodyMeta);
+		String content = pipeline.process(rawContent);
 		model.values.put("content", content);
 		namespace.add(Constants.TemplateNamespaces.NODE, "content", content);
 		
@@ -340,7 +342,8 @@ public class DefaultContentRenderer implements ContentRenderer {
 	}
 
 	protected MarkdownFunction createMarkdownFunction(final RequestContext context) {
-		return new MarkdownFunction(context.get(MarkdownRendererFeature.class).markdownRenderer());
+		return new MarkdownFunction(ContentFormatRendererRegistryFeature.resolve(
+				context, ContentFormatRendererRegistry.MARKDOWN, "cms.markdown"));
 	}
 
 	protected QueryFunction createQueryFunction(final ContentNode currentNode, final RequestContext context) {

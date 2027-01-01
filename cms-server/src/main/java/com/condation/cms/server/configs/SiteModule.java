@@ -50,7 +50,7 @@ import com.condation.cms.api.mail.MailService;
 import com.condation.cms.api.menu.Menu;
 import com.condation.cms.api.menu.MenuService;
 import com.condation.cms.api.mapper.ContentNodeMapper;
-import com.condation.cms.api.markdown.MarkdownRenderer;
+import com.condation.cms.api.content.ContentFormatRendererRegistry;
 import com.condation.cms.api.media.MediaService;
 import com.condation.cms.api.messages.MessageSource;
 import com.condation.cms.api.messaging.Messaging;
@@ -138,7 +138,7 @@ public class SiteModule implements com.condation.cms.api.injector.Module {
 		injector.register(ContentParser.class,
 				i -> contentParser(i.getInstance(Configuration.class), i.getInstance(CacheManager.class))).singleton();
 		injector.register(ShortCodeParser.class,
-				i -> ShortCodeParser(i.getInstance(Configuration.class), i.getInstance(MarkdownRenderer.class))).singleton();
+				i -> shortCodeParser(i.getInstance(Configuration.class), i.getInstance(ContentFormatRendererRegistry.class))).singleton();
 		injector.register(SiteCronJobScheduler.class,
 				i -> new SiteCronJobScheduler(siteId, i.getInstance(Scheduler.class),
 						i.getInstance(CronJobContext.class))).singleton();
@@ -234,7 +234,7 @@ public class SiteModule implements com.condation.cms.api.injector.Module {
 		}
 	}
     
-	public ShortCodeParser ShortCodeParser (Configuration configuration, MarkdownRenderer markdownRenderer) {
+	private ShortCodeParser shortCodeParser(Configuration configuration, ContentFormatRendererRegistry registry) {
 		var engine = new JexlBuilder()
 				.strict(true)
 				.cache(512);
@@ -247,7 +247,7 @@ public class SiteModule implements com.condation.cms.api.injector.Module {
 			engine.silent(true);
 		}
 		
-		return new ShortCodeParser(engine.create(), markdownRenderer);
+		return new ShortCodeParser(engine.create(), registry.getRenderer(ContentFormatRendererRegistry.MARKDOWN));
 	}
 	
 	public ConfigManagement configurationManagement(SiteCronJobScheduler scheduler, EventBus eventBus) throws IOException {

@@ -34,7 +34,6 @@ import com.condation.cms.api.content.RedirectContentResponse;
 import com.condation.cms.api.db.cms.ReadOnlyFile;
 import com.condation.cms.api.feature.features.IsPreviewFeature;
 import com.condation.cms.api.feature.features.RequestFeature;
-import com.condation.cms.api.markdown.MarkdownRenderer;
 import com.condation.cms.api.template.TemplateEngine;
 import com.condation.cms.api.repository.ContentRepository;
 import static com.condation.cms.content.ContentRendererNGTest.contentRenderer;
@@ -60,7 +59,6 @@ import org.mockito.Mockito;
  */
 public class ContentResolverTest {
 
-	static MarkdownRenderer markdownRenderer;
 	static ContentResolver contentResolver;
 	static FileDB db;
 	static ContentRepository contentRepository;
@@ -85,7 +83,6 @@ public class ContentResolverTest {
 			}
 		}, config);
 		db.init();
-		markdownRenderer = TestHelper.getRenderer();
 		TemplateEngine templates = new TestTemplateEngine(db);
 		contentRepository = new FileSystemContentRepository(
 				db.getContent(), db.getFileSystem(),

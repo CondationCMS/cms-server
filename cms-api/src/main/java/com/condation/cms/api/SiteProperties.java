@@ -24,6 +24,7 @@ package com.condation.cms.api;
 
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 /**
  *
@@ -33,7 +34,12 @@ public interface SiteProperties {
 	
 	public List<String> hostnames ();
 	
-	public String markdownEngine ();
+	/** Explicit provider selections by body format. */
+	Map<String, String> contentRenderers();
+
+	boolean contentTemplateEnabled();
+
+	boolean contentShortcodesEnabled();
 	
 	public String contextPath ();
 	
@@ -55,8 +61,6 @@ public interface SiteProperties {
 	public String language();
 	
 	public String defaultContentType ();
-	
-	public List<String> contentPipeline ();
 	
 	public String cacheEngine();
 	

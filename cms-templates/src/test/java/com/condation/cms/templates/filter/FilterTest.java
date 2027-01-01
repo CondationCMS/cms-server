@@ -20,8 +20,9 @@ package com.condation.cms.templates.filter;
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  * #L%
  */
-import com.condation.cms.api.feature.features.MarkdownRendererFeature;
-import com.condation.cms.api.markdown.MarkdownRenderer;
+import com.condation.cms.api.content.ContentFormatRenderer;
+import com.condation.cms.api.content.ContentFormatRendererRegistry;
+import com.condation.cms.api.feature.features.ContentFormatRendererRegistryFeature;
 import com.condation.cms.api.request.RequestContext;
 import com.condation.cms.api.request.RequestContextScope;
 import com.condation.cms.templates.filter.impl.DateFilter;
@@ -114,17 +115,19 @@ public class FilterTest {
 	}
 
 	@Test
-	void markdown() {
+	void markdownUsesTheConfiguredRenderer() {
 		FilterRegistry registry = new FilterRegistry();
 		FilterPipeline pipeline = new FilterPipeline(registry);
 		registry.register(MarkdownFilter.NAME, new MarkdownFilter());
 		pipeline.addStep("markdown");
 
-		var markdownRenderer = Mockito.mock(MarkdownRenderer.class);
+		var renderers = Mockito.mock(ContentFormatRendererRegistry.class);
+		var markdownRenderer = Mockito.mock(ContentFormatRenderer.class);
+		Mockito.when(renderers.getRenderer(ContentFormatRendererRegistry.MARKDOWN)).thenReturn(markdownRenderer);
 		Mockito.when(markdownRenderer.render(Mockito.any())).thenReturn("");
 
 		RequestContext context = new RequestContext();
-		context.add(MarkdownRendererFeature.class, new MarkdownRendererFeature(markdownRenderer));
+		context.add(ContentFormatRendererRegistryFeature.class, new ContentFormatRendererRegistryFeature(renderers));
 		ScopedValue.where(RequestContextScope.REQUEST_CONTEXT, context).run(() -> {
 			String input = "input string";
 			pipeline.execute(input);

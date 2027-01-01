@@ -66,6 +66,7 @@ import com.condation.cms.media.ThemeMediaManager;
 import com.condation.cms.request.RequestContextFactory;
 import com.condation.cms.server.FileFolderPathResource;
 import com.condation.cms.server.configs.SiteModulesModule;
+import com.condation.cms.server.configs.SiteContentFormatRenderers;
 import com.condation.cms.server.configs.SiteConfigInitializer;
 import com.condation.cms.server.configs.SiteGlobalModule;
 import com.condation.cms.server.configs.SiteHandlerModule;
@@ -183,11 +184,12 @@ public class VHost {
     }
 
     // Each step runs on its own so one failure cannot keep the remaining resources open.
-    // Modules go first: they may still use the FileDB while deactivating.
+    // Renderers may need their module during close. Modules may still use FileDB while deactivating.
     private void release() {
         if (released.getAndSet(true)) {
             return;
         }
+        close("content renderers", () -> injector.getInstance(SiteContentFormatRenderers.class));
         close("modules", () -> injector.getInstance(ModuleManager.class));
         close("FileDB", () -> injector.getInstance(FileDB.class));
         run("remove jobs", () -> injector.getInstance(SiteCronJobScheduler.class).unscheduleAll());
@@ -282,6 +284,8 @@ public class VHost {
                 log.error("Cannot activate module {}", moduleId, ex);
             }
         }
+
+        injector.getInstance(SiteContentFormatRenderers.class).initialize(injector.getInstance(SiteProperties.class), moduleManager);
 
         injector.getInstance(EventBus.class).register(InvalidateContentCacheEvent.class, (EventListener<InvalidateContentCacheEvent>) (InvalidateContentCacheEvent event) -> {
             log.debug("invalidate content cache");

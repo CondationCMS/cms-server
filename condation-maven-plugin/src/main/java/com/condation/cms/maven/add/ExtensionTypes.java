@@ -27,7 +27,7 @@ import com.condation.cms.maven.add.types.CacheProviderType;
 import com.condation.cms.maven.add.types.HookType;
 import com.condation.cms.maven.add.types.HttpHandlerType;
 import com.condation.cms.maven.add.types.HttpRoutesType;
-import com.condation.cms.maven.add.types.MarkdownRendererType;
+import com.condation.cms.maven.add.types.ContentFormatRendererType;
 import com.condation.cms.maven.add.types.ModuleLifeCycleType;
 import com.condation.cms.maven.add.types.QueryOperatorType;
 import com.condation.cms.maven.add.types.RealtimeType;
@@ -63,7 +63,7 @@ public final class ExtensionTypes {
             new VariantSelectorType(),
             new BackupPostProcessingType(),
             new CacheProviderType(),
-            new MarkdownRendererType(),
+            new ContentFormatRendererType(),
             new TemplateEngineType(),
             new ServerLifecycleType(),
             new ServerHookType(),
